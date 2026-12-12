@@ -13,7 +13,7 @@ const ar = () => window.YallaApp && window.YallaApp.state().lang === 'ar';
 
 // Everything below is a no-op until the Supabase URL and anon key are set in config.js
 const noop = async () => ({ ok: false, msg: 'Cloud sync is not set up yet.' });
-Object.assign(YC, { saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
+Object.assign(YC, { cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
 
 if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')) {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
@@ -61,7 +61,7 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
 
   // ---- writers (each returns quickly; the work continues in the background) ----
   async function insertBooking(b) {
-    const row = { local_id: b.id, kind: b.kind, ride: b.ride || null, title: b.title, subtitle: b.sub, total_egp: b.total,
+    const row = { local_id: b.id, provider_id: b.pid || null, kind: b.kind, ride: b.ride || null, title: b.title, subtitle: b.sub, total_egp: b.total,
       start_code: b.code, status: b.status, scheduled_for: b.when || null };
     const { data, error } = await sb.from('bookings').insert(row).select('id').single();
     if (error) throw error;
@@ -92,6 +92,14 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
       await insertReport(r, b && b.cloudId); r.synced = true; window.YallaApp.save();
     } else if (job.t === 'sos') {
       await insertSOS(job.pos ? { coords: job.pos } : null, job.booking ? { id: job.booking } : null);
+    } else if (job.t === 'cancel') {
+      const b = S.bookings.find(x => x.id === job.id); if (!b || !b.cloudId) return;
+      const { error } = await sb.from('bookings').update({ status: 'cancelled' }).eq('id', b.cloudId);
+      if (error) throw error;
+    } else if (job.t === 'review') {
+      if (!job.data.provider_id) return;
+      const { error } = await sb.from('reviews').insert(job.data);
+      if (error) throw error;
     } else if (job.t === 'apply') {
       const { error } = await sb.from('provider_applications').insert(job.data);
       if (error) throw error;
@@ -114,6 +122,8 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
   YC.saveBooking = b => enqueue({ t: 'booking', id: b.id });
   YC.saveReport = r => enqueue({ t: 'report', id: r.id });
   YC.saveApplication = a => enqueue({ t: 'apply', data: a });
+  YC.cancelBooking = b => enqueue({ t: 'cancel', id: b.id });
+  YC.saveReview = r => enqueue({ t: 'review', data: r });
   YC.saveProfile = (p, lang) => enqueue({ t: 'profile', data: { name: p.name || null, nationality: p.nationality, purpose: p.purpose,
     travel_party: p.who, budget: p.budget, step_free: !!p.access, language: lang } });
   YC.sendSOS = booking => new Promise(resolve => {

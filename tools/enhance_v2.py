@@ -171,3 +171,78 @@ rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',wxGiza:'الطقس ف
 # ---------- 11. Desktop: the phone frame scrolls with the page instead of cutting content off ----------
 rep("@media(min-width:900px){body{padding:24px 0}#app{min-height:calc(100vh - 48px);border-radius:28px;overflow:hidden}}",
     "@media(min-width:900px){body{padding:24px 0 0;height:auto;min-height:100%}html{height:auto}#app{min-height:calc(100vh - 24px);border-radius:28px 28px 0 0;overflow:visible}}")
+
+# ---------- 12. Missing features: date check, cancel, rate, search, share, privacy, more currencies ----------
+# helpers
+rep("const conv=", "const minWhen=()=>{const d=new Date(Date.now()+60*60*1000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};\n"
+    "const fmtWhen=w=>{if(!w)return '';const d=new Date(w);if(isNaN(d))return '';return d.toLocaleString(S.lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};\n"
+    "const canCancel=b=>b.status==='confirmed'&&(!b.when||new Date(b.when)-Date.now()>24*3600*1000);\nconst conv=")
+# more currencies (rates are updated live)
+rep("const RATES={EGP:1,USD:0.02,EUR:0.019,GBP:0.016,SAR:0.077};", "const RATES={EGP:1,USD:0.02,EUR:0.019,GBP:0.016,SAR:0.077,AED:0.075,KWD:0.0063,CNY:0.15,JPY:3.1,INR:1.75,RUB:1.6,TRY:0.7,CHF:0.017,CAD:0.028,AUD:0.031};")
+rep("const SYM={EGP:'EGP',USD:'$',EUR:'€',GBP:'£',", "const SYM={EGP:'EGP',USD:'$',EUR:'€',GBP:'£',AED:'AED ',KWD:'KWD ',CNY:'¥',JPY:'¥',INR:'₹',RUB:'₽',TRY:'₺',CHF:'CHF ',CAD:'C$',AUD:'A$',")
+
+# checkout: date can't be in the past; guide bookings need a date; remember provider + group size
+rep('<input type="datetime-local" id="c-when" style="width:auto;height:40px">', '<input type="datetime-local" id="c-when" min="${minWhen()}" style="width:auto;height:40px">')
+rep("case 'bookGuide':{const g=GUIDES.find(x=>x.id===d.id);const nm=S.lang==='ar'?g.ar:g.name;go('checkout',{kind:'guide',",
+    "case 'bookGuide':{const g=GUIDES.find(x=>x.id===d.id);const nm=S.lang==='ar'?g.ar:g.name;go('checkout',{kind:'guide',pid:g.id,")
+rep("case 'pay':{const b=view.p;const tot=b.lines.reduce((s,l)=>s+l[1],0);const nb=addBooking({kind:b.kind,ride:b.ride,title:b.title,sub:b.sub,total:tot,when:(document.getElementById('c-when')||{}).value||''});",
+    "case 'pay':{const b=view.p;const tot=b.lines.reduce((s,l)=>s+l[1],0);const wh=(document.getElementById('c-when')||{}).value||'';"
+    "if(b.kind==='guide'&&!wh){toast(t('pickWhen'));const w=document.getElementById('c-when');if(w)w.focus();break}"
+    "if(wh&&new Date(wh)<Date.now()){toast(t('pastWhen'));break}"
+    "const nb=addBooking({kind:b.kind,pid:b.pid||null,ride:b.ride,title:b.title,sub:b.sub,total:tot,when:wh,people:+((document.getElementById('c-ppl')||{}).value||1)});")
+
+# bookings: show date, cancel (free until 24h before), rate the guide
+rep("""<span>${egp(b.total)} · ${t('startCode')}: <b>${b.code}</b></span><div class="row" style="gap:6px">""",
+    """<span>${egp(b.total)} · ${t('startCode')}: <b class="ltr">${b.code}</b>${b.when?`<br><span class="xs muted">${fmtWhen(b.when)}</span>`:''}</span><div class="row wrap" style="gap:6px;justify-content:flex-end">${canCancel(b)?`<button class="pill" style="${view.p.cx===b.id?'background:#B91C1C;color:#fff;border-color:#B91C1C':''}" data-act="cancelBk" data-id="${b.id}">${view.p.cx===b.id?t('cancelSure'):t('cancelBk')}</button>`:''}${b.kind==='guide'&&b.status!=='cancelled'&&!b.rated?`<button class="pill" data-act="go" data-v="rate" data-id="${b.id}">★ ${t('rateBtn')}</button>`:''}${b.rated?`<span class="tag gold">${'★'.repeat(b.rated)}</span>`:''}""")
+rep("case 'sendReport':{", """case 'cancelBk':{const b=S.bookings.find(x=>x.id===d.id);if(!b)break;if(view.p.cx!==b.id){view.p.cx=b.id;render();break}
+ b.status='cancelled';view.p.cx=null;save();if(window.YC&&YC.cancelBooking)YC.cancelBooking(b);toast(t('cancelDone'));render();break}
+ case 'star':view.p.stars=+d.n;render();break;
+ case 'rateSend':{const b=S.bookings.find(x=>x.id===view.p.id);const n=view.p.stars||0;if(!n){toast(t('pickStars'));break}
+ const c=((document.getElementById('rv-txt')||{}).value||'').trim().slice(0,500);if(b){b.rated=n;save();if(window.YC&&YC.saveReview)YC.saveReview({provider_id:b.pid,booking_id:b.cloudId||null,stars:n,comment:c})}
+ toast(t('rateThanks'));back();break}
+ case 'shareTrip':{const lines=S.itin.map((day,i)=>t('day',{n:i+1})+': '+day.map(a=>a.time+' '+L(PLACES[a.id])).join(' → ')).join('\\n');const txt=t('shareHead')+'\\n'+lines+'\\n'+location.href.split('?')[0];
+ if(navigator.share)navigator.share({title:'Yalla',text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast(t('copied'))).catch(()=>toast(txt));else toast(txt);break}
+ case 'sendReport':{""")
+rep("V.settings=", """V.rate=()=>{const b=S.bookings.find(x=>x.id===view.p.id)||{};const n=view.p.stars||0;return topbar(t('rateT'))+`<main class="stack"><div class="card"><div class="b">${esc(b.title||'')}</div><div class="xs muted">${esc(b.sub||'')}</div></div>
+ <div class="card" style="text-align:center"><div class="b">${t('rateQ')}</div><div class="row" style="justify-content:center;gap:4px;margin-top:10px" dir="ltr">${[1,2,3,4,5].map(i=>`<button data-act="star" data-n="${i}" aria-label="${i}" style="border:none;background:none;font-size:38px;line-height:1;color:${i<=n?'#C98A2E':'#D9D2C5'}">★</button>`).join('')}</div></div>
+ <label class="f">${t('rateC')}<textarea id="rv-txt" placeholder="${t('rateCPh')}"></textarea></label><button class="btn" data-act="rateSend">${t('rateSend')}</button><div class="xs muted">${t('rateNote')}</div></main>`};
+V.privacy=()=>topbar(t('privT'))+`<main class="stack"><div class="card stack small" style="line-height:1.6;gap:10px">${t('privBody').map(p=>`<p style="margin:0">${p}</p>`).join('')}</div><div class="xs muted">${t('privUpd')}</div></main>`;
+V.settings=""")
+rep("""${t('resetDemo')}</button>""", """${t('resetDemo')}</button><button class="btn sec" data-act="go" data-v="privacy">${t('privT')}</button>""")
+rep("""<div class="xs muted">${t('jNote')}</div>""", """<div class="xs muted">${t('jNote')} <a href="#" data-act="go" data-v="privacy">${t('privT')}</a></div>""")
+
+# explore: search box
+rep("""<div class="scroll-x" style="margin-top:12px">${['all','sight','food','useful']""",
+    """<input id="xq" type="search" placeholder="${t('searchPlace')}" value="${esc(view.p.q||'')}" aria-label="${t('searchPlace')}" style="margin-top:12px"><div class="scroll-x" style="margin-top:10px">${['all','sight','food','useful']""")
+rep("const keys=Object.keys(PLACES).filter(k=>(cat==='all'||PLACES[k].cat===cat)&&(!acc||PLACES[k].access));\n return topbar(t('exploreT')",
+    "const q=(view.p.q||'').toLowerCase().trim();const keys=Object.keys(PLACES).filter(k=>(cat==='all'||PLACES[k].cat===cat)&&(!acc||PLACES[k].access)&&(!q||(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k].area)).toLowerCase().includes(q)));\n return topbar(t('exploreT')")
+rep("document.addEventListener('input',e=>{if(e.target&&e.target.id==='f-hotel')",
+    "document.addEventListener('input',e=>{if(e.target&&e.target.id==='xq'){view.p.q=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById('xq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}return}if(e.target&&e.target.id==='f-hotel')")
+
+# my trip: share
+rep("""<button class="pill" data-act="addDay" aria-label="Add day">+</button></div>""",
+    """<button class="pill" data-act="addDay" aria-label="Add day">+</button><button class="pill" data-act="shareTrip">${ic('share','currentColor',14)} ${t('shareTrip')}</button></div>""")
+
+# stays: remove leftover "(sample)"
+rep("""<div class="b">${L(x)} <span class="xs muted">(${t('sample')})</span></div><div class="xs muted">${L(x.area)}""", """<div class="b">${L(x)}</div><div class="xs muted">${L(x.area)}""")
+
+_N_EN = ("pickWhen:'Please choose the date and time first.',pastWhen:'That time has passed. Please choose a later time.',cancelBk:'Cancel',cancelSure:'Tap again to cancel',cancelDone:'Booking cancelled. Nothing to pay.',"
+         "rateBtn:'Rate',rateT:'Rate your guide',rateQ:'How was it?',rateC:'Tell other visitors (optional)',rateCPh:'What went well? What could be better?',rateSend:'Send rating',rateNote:'Ratings help us keep only the best providers.',pickStars:'Tap the stars to choose a rating.',rateThanks:'Thank you for your rating!',"
+         "searchPlace:'Search places',shareTrip:'Share',shareHead:'My Egypt trip with Yalla:',copied:'Trip copied. Paste it anywhere to share.',"
+         "privT:'Privacy',privUpd:'Updated December 2026 · Early version for a university project.',"
+         "privBody:['Yalla keeps your trip, bookings and settings on your phone first. With an internet connection they are also saved to our secure database so you do not lose them.',"
+         "'We only save what the app needs: your bookings, reports, ratings, trip preferences and, when you press SOS, your location at that moment.',"
+         "'Provider applications (name, phone, licence) are only seen by the Yalla team to check and contact the provider.',"
+         "'We do not sell your data and we do not show ads. Anti-bot protection is provided by Cloudflare Turnstile.',"
+         "'To delete your data, use Settings → Clear data on this phone, and ask the Yalla team to remove your cloud copy.'],")
+_N_AR = ("pickWhen:'من فضلك اختار اليوم والساعة الأول.',pastWhen:'الوقت ده عدّى. اختار وقت بعد كده.',cancelBk:'إلغاء',cancelSure:'اضغط تاني للإلغاء',cancelDone:'اتلغى الحجز. مفيش أي دفع.',"
+         "rateBtn:'قيّم',rateT:'قيّم المرشد',rateQ:'كانت التجربة إزاي؟',rateC:'قول للزوار التانيين (اختياري)',rateCPh:'إيه اللي كان كويس؟ وإيه اللي ممكن يتحسن؟',rateSend:'ابعت التقييم',rateNote:'التقييمات بتساعدنا نحتفظ بأحسن مقدّمي الخدمة بس.',pickStars:'اضغط على النجوم عشان تختار التقييم.',rateThanks:'شكرًا على تقييمك!',"
+         "searchPlace:'ابحث عن مكان',shareTrip:'مشاركة',shareHead:'رحلتي لمصر مع يلا:',copied:'الرحلة اتنسخت. الصقها في أي مكان للمشاركة.',"
+         "privT:'الخصوصية',privUpd:'آخر تحديث ديسمبر ٢٠٢٦ · نسخة أولى لمشروع جامعي.',"
+         "privBody:['يلا بيحفظ رحلتك وحجوزاتك وإعداداتك على تليفونك الأول. ولما يكون فيه إنترنت بتتحفظ كمان في قاعدة بيانات آمنة عشان متضيعش.',"
+         "'بنحفظ بس اللي التطبيق محتاجه: الحجوزات والبلاغات والتقييمات وتفضيلات الرحلة، ولما تضغط على زر الطوارئ بنحفظ مكانك في اللحظة دي.',"
+         "'طلبات مقدّمي الخدمة (الاسم والتليفون والرخصة) بيشوفها فريق يلا بس عشان يراجع ويتواصل.',"
+         "'مبنبيعش بياناتك ومفيش إعلانات. الحماية من البوتات عن طريق \u2066Cloudflare Turnstile\u2069.',"
+         "'لمسح بياناتك: الإعدادات ← مسح البيانات من التليفون، واطلب من فريق يلا يمسح النسخة اللي على السيرفر.'],")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',status_cancelled:'Cancelled',status_started:'Started'," + _N_EN)
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',status_cancelled:'ملغي',status_started:'بدأ'," + _N_AR)

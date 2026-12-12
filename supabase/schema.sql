@@ -167,3 +167,19 @@ drop policy if exists "anyone signed in can apply" on public.provider_applicatio
 create policy "anyone signed in can apply" on public.provider_applications for insert to authenticated with check (user_id = auth.uid());
 grant insert on public.provider_applications to authenticated;
 revoke select, update, delete on public.provider_applications from anon, authenticated;
+
+-- ========== visitors can cancel their own bookings ==========
+drop policy if exists "own bookings cancel" on public.bookings;
+create policy "own bookings cancel" on public.bookings for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and status = 'cancelled');
+
+-- ========== provider rating = average of real reviews ==========
+create or replace function public.refresh_provider_rating() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.providers p set
+    rating = coalesce((select round(avg(stars)::numeric, 1) from public.reviews r where r.provider_id = p.id), p.rating),
+    reviews_count = (select count(*) from public.reviews r where r.provider_id = p.id)
+  where p.id = new.provider_id and exists (select 1 from public.reviews r where r.provider_id = p.id);
+  return new;
+end $$;
+drop trigger if exists reviews_refresh_rating on public.reviews;
+create trigger reviews_refresh_rating after insert on public.reviews for each row execute function public.refresh_provider_rating();
