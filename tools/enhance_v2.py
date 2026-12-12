@@ -301,3 +301,29 @@ rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _X_AR)
 rep("contactD:'WhatsApp: [support number] · Email: [support email] (demo)'", "contactD:'Report a problem from My bookings and the Yalla team replies within 24 hours. In an emergency, hold SOS.'")
 s = _re.sub(r"contactD:'[^']*\[[^']*'", "contactD:'بلّغ عن أي مشكلة من حجوزاتي وفريق يلا يرد خلال ٢٤ ساعة. في الطوارئ اضغط مطولًا على زر الطوارئ.'", s)
 rep("html.big #app{zoom:1.15}", "html.big #app{zoom:1.15}html.dark [style*='#8A2E0A']{color:#FFB79C!important}html.dark [style*='#F5C8B2']{border-color:#6B2A14!important}")
+
+# ---------- 14. Six languages: English, Arabic + French, German, Russian, Chinese (loaded on demand from lang/*.json) ----------
+rep("const conv=", "const LANGS={en:'English',ar:'العربية',fr:'Français',de:'Deutsch',ru:'Русский',zh:'中文'};const LSHORT={en:'EN',ar:'ع',fr:'FR',de:'DE',ru:'RU',zh:'中'};\n"
+    "const DICT={},PHR={};const LOCALE={ar:'ar-EG',fr:'fr-FR',de:'de-DE',ru:'ru-RU',zh:'zh-CN'};\n"
+    "function loadLang(l){if(l==='en'||l==='ar'||T[l])return Promise.resolve();return fetch('lang/'+l+'.json').then(r=>r.json()).then(j=>{T[l]=j.t;DICT[l]=j.d;PHR[l]=j.p})}\n"
+    "function langSheet(){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class=\"sheet stack\" role=\"dialog\" aria-label=\"${t('language')}\"><div class=\"b\" style=\"font-size:17px\">${t('language')}</div>${Object.keys(LANGS).map(k=>`<button class=\"opt ${S.lang===k?'on':''}\" data-act=\"pickLang\" data-l=\"${k}\" lang=\"${k}\"><b>${LANGS[k]}</b></button>`).join('')}</div>`;o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o)}\n"
+    "const conv=")
+rep("const L=o=>o?(S.lang==='ar'&&o.ar?o.ar:o.en):'';",
+    "const L=o=>o?(S.lang==='ar'&&o.ar?o.ar:(S.lang!=='en'&&DICT[S.lang]&&DICT[S.lang][o.en])||o.en):'';")
+rep("function setLang(l){S.lang=l;save();render()}",
+    "function setLang(l){if(!LANGS[l])l='en';loadLang(l).then(()=>{S.lang=l;save();render()}).catch(()=>toast(t('error')))}")
+rep("case 'lang':setLang(S.lang==='en'?'ar':'en');break;", "case 'lang':langSheet();break;\n case 'pickLang':{const o=el.closest('.overlay');if(o)o.remove();setLang(d.l);break}")
+s = s.replace("${S.lang==='en'?'عربي':'EN'}</button>", "${ic('globe','currentColor',16)} ${LSHORT[S.lang]||'EN'}</button>")
+rep("""<select id="s-lang"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="ar" ${S.lang==='ar'?'selected':''}>العربية</option></select>""",
+    """<select id="s-lang">${Object.keys(LANGS).map(k=>`<option value="${k}" ${S.lang===k?'selected':''}>${LANGS[k]}</option>`).join('')}</select>""")
+rep(".lang{", ".lang{display:inline-flex;align-items:center;gap:5px;")
+rep("""PHRASES.map(p=>`<div class="row between small"><span dir="ltr" lang="en">${p[0]}</span>""",
+    """PHRASES.map((p,i)=>`<div class="row between small"><span>${(PHR[S.lang]&&PHR[S.lang][i])||p[0]}</span>""")
+rep("return d.toLocaleString(S.lang==='ar'?'ar-EG':'en-GB',", "return d.toLocaleString(LOCALE[S.lang]||'en-GB',")
+rep("[S.lang==='ar'?'رسوم الخدمة (مضمنة)':'Service fee (included)',0]", "[t('feeIncl'),0]")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',feeIncl:'Service fee (included)',")
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',feeIncl:'رسوم الخدمة (مضمنة)',")
+# open in the saved language (or the phone's language the very first time)
+rep("window.dispatchEvent(new Event('yalla-app-ready'));",
+    "(function(){if(!S.langChosen){const nl=(navigator.language||'en').slice(0,2);if(LANGS[nl]&&nl!==S.lang&&!S.onboarded){S.lang=nl}S.langChosen=true;save()}if(!['en','ar'].includes(S.lang))loadLang(S.lang).then(render).catch(()=>{S.lang='en';render()})})();\n"
+    "window.dispatchEvent(new Event('yalla-app-ready'));")

@@ -59,6 +59,11 @@ To change the app: edit `prototype/src.html`, run `python3 tools/build_index.py`
 
 ---
 
+## Languages
+
+English, Arabic, French, German, Russian and Chinese. Tap the 🌐 button at the top of any screen. The app opens in the phone's language the first time.
+Translations live in `lang/src/<code>.txt` (one line per text). After editing, run `python3 tools/build_langs.py` – it checks nothing is missing – then commit.
+
 ## Team dashboard
 
 **https://tamerrrabee-sketch.github.io/yalla-app/admin.html** – for the Yalla team only.

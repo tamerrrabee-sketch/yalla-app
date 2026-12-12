@@ -35,7 +35,7 @@ jobs:
       - name: Copy the web app into the Android project
         run: |
           mkdir -p www
-          cp -r index.html config.js manifest.webmanifest sw.js js icons photos www/
+          cp -r index.html config.js manifest.webmanifest sw.js js icons photos lang www/
           npx cap add android
           npx @capacitor/assets generate --android --iconBackgroundColor '#FFFFFF' --splashBackgroundColor '#F7F1E6' || echo "Icon generation skipped"
           npx cap sync android
