@@ -59,6 +59,14 @@ To change the app: edit `prototype/src.html`, run `python3 tools/build_index.py`
 
 ---
 
+## Team dashboard
+
+**https://tamerrrabee-sketch.github.io/yalla-app/admin.html** – for the Yalla team only.
+Shows open SOS alerts (with a map link), complaints, bookings, provider applications and ratings; change a status with one click; new SOS alerts appear instantly.
+
+To get access: create an account in the app (Settings → Your account), confirm the email, then in Supabase → SQL Editor run
+`insert into public.admins (email) values ('your@email.com');`
+
 ## Adding a real provider
 
 1. A provider applies in the app (Help → Join Yalla as a provider). It appears in `provider_applications`.

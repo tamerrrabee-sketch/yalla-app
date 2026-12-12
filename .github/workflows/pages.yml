@@ -22,7 +22,7 @@ jobs:
       - name: Collect the web app
         run: |
           mkdir -p site
-          cp -r index.html config.js manifest.webmanifest sw.js js icons photos site/
+          cp -r index.html admin.html config.js manifest.webmanifest sw.js js icons photos site/
           touch site/.nojekyll
 
       - name: Publish to the gh-pages branch

@@ -183,3 +183,32 @@ begin
 end $$;
 drop trigger if exists reviews_refresh_rating on public.reviews;
 create trigger reviews_refresh_rating after insert on public.reviews for each row execute function public.refresh_provider_rating();
+
+-- ========== Yalla team dashboard (admin.html) ==========
+-- Only emails in this table can use the dashboard. Add yours with:
+--   insert into public.admins (email) values ('you@example.com');
+create table if not exists public.admins (email text primary key, added_at timestamptz default now());
+alter table public.admins enable row level security;  -- no policies: invisible to the app
+
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins a where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', '')))
+$$;
+grant execute on function public.is_admin() to authenticated;
+
+do $$ declare t text; begin
+  foreach t in array array['bookings','reports','sos_events','provider_applications','reviews','profiles'] loop
+    execute format('drop policy if exists "team reads %1$s" on public.%1$I', t);
+    execute format('create policy "team reads %1$s" on public.%1$I for select to authenticated using (public.is_admin())', t);
+  end loop;
+  foreach t in array array['bookings','reports','sos_events','provider_applications'] loop
+    execute format('drop policy if exists "team updates %1$s" on public.%1$I', t);
+    execute format('create policy "team updates %1$s" on public.%1$I for update to authenticated using (public.is_admin()) with check (public.is_admin())', t);
+  end loop;
+end $$;
+drop policy if exists "team manages providers" on public.providers;
+create policy "team manages providers" on public.providers for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, update on public.provider_applications to authenticated;
+grant update on public.reports, public.sos_events to authenticated;
+grant insert, update on public.providers to authenticated;
+-- new SOS alerts appear instantly on the team dashboard
+do $$ begin alter publication supabase_realtime add table public.sos_events; exception when others then null; end $$;

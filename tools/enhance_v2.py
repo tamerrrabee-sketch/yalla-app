@@ -246,3 +246,58 @@ _N_AR = ("pickWhen:'من فضلك اختار اليوم والساعة الأو�
          "'لمسح بياناتك: الإعدادات ← مسح البيانات من التليفون، واطلب من فريق يلا يمسح النسخة اللي على السيرفر.'],")
 rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',status_cancelled:'Cancelled',status_started:'Started'," + _N_EN)
 rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',status_cancelled:'ملغي',status_started:'بدأ'," + _N_AR)
+
+# ---------- 13. Dark mode, larger text, phrase audio, add to calendar, prayer times ----------
+rep("hr.s{", "html.dark{--sand:#0F1A21;--ink:#E7EDEF;--muted:#9AA8B0;--line:#24343E;--teal:#1E8C8A;--teal-l:#123A3D;--teal-d:#9FDAD4;--gold-l:#3A2D14;--sos-l:#3B1B11;color-scheme:dark}"
+    "html.dark body{background:#071016}html.dark #app{box-shadow:none}"
+    "html.dark .card,html.dark .list-item,html.dark .qa,html.dark .opt,html.dark .check,html.dark input,html.dark select,html.dark textarea,html.dark .iconbtn,html.dark .pill,html.dark .btn.sec,html.dark .lang,html.dark .sheet .card{background:#16242D;color:var(--ink);border-color:var(--line)}"
+    "html.dark .nav{background:rgba(15,26,33,.96);border-color:var(--line)}html.dark .top{background:rgba(15,26,33,.94)}"
+    "html.dark .pill.on{background:var(--ink);color:#0F1A21}html.dark .seg{background:#1C2B34}html.dark .seg button.on{background:#2A3B45;color:var(--ink)}"
+    "html.dark .warn{color:#FFB79C}html.dark .info{color:#A8E0DA}html.dark .tag.demo{background:#22323C;color:#9AA8B0}html.dark .tag.gold{color:#F1C77A}"
+    "html.dark img[alt^='Yalla']{filter:brightness(1.9) saturate(.8)}html.dark .opt.on{background:#123A3D}html.dark .empty{color:var(--muted)}"
+    "html.big #app{zoom:1.15}"
+    ".say{border:none;background:var(--teal-l);color:var(--teal-d);width:34px;height:34px;border-radius:17px;display:inline-grid;place-items:center;flex:none;margin-inline-start:8px}"
+    "hr.s{")
+# apply theme + text size on every render
+rep("app.innerHTML=html;bindInputs();initMap();",
+    "app.innerHTML=html;bindInputs();initMap();{const dk=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dk);document.documentElement.classList.toggle('big',S.textSize==='big');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0F1A21':'#0E6E6B'}")
+rep("""<button class="btn sec" data-act="redoOb">${t('ob1')}</button>""",
+    """<label class="f">${t('theme')}<select id="s-theme">${['light','dark','auto'].map(v=>`<option value="${v}" ${(S.theme||'light')===v?'selected':''}>${t('th_'+v)}</option>`).join('')}</select></label><label class="f">${t('textSize')}<select id="s-size"><option value="normal" ${S.textSize!=='big'?'selected':''}>${t('ts_normal')}</option><option value="big" ${S.textSize==='big'?'selected':''}>${t('ts_big')}</option></select></label><button class="btn sec" data-act="redoOb">${t('ob1')}</button>""")
+rep("document.addEventListener('change',e=>{if(e.target&&e.target.id==='f-hotel'",
+    "document.addEventListener('change',e=>{if(e.target&&e.target.id==='s-theme'){S.theme=e.target.value;save();render();return}if(e.target&&e.target.id==='s-size'){S.textSize=e.target.value;save();render();return}if(e.target&&e.target.id==='f-hotel'")
+
+# phrasebook: tap to hear it in Arabic
+rep("""<span style="text-align:end"><b lang="ar" dir="rtl" style="font-family:'IBM Plex Sans Arabic'">${p[1]}</b><br><span class="xs muted" dir="ltr">${p[2]}</span></span>""",
+    """<span class="row" style="gap:0"><span style="text-align:end"><b lang="ar" dir="rtl" style="font-family:'IBM Plex Sans Arabic'">${p[1]}</b><br><span class="xs muted" dir="ltr">${p[2]}</span></span>${'speechSynthesis' in window?`<button class="say" data-act="say" data-txt="${esc(p[1])}" aria-label="${t('listen')}">${ic('sound','currentColor',16)}</button>`:''}</span>""")
+rep("const ICONS={", "const ICONS={sound:'<path d=\"M11 5L6 9H2v6h4l5 4V5z\"/><path d=\"M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14\"/>',cal:'<rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/>',moon:'<path d=\"M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z\"/>',")
+
+# bookings: add to calendar
+rep("""${b.rated?`<span class="tag gold">${'★'.repeat(b.rated)}</span>`:''}""",
+    """${b.rated?`<span class="tag gold">${'★'.repeat(b.rated)}</span>`:''}${b.when&&b.status!=='cancelled'?`<button class="pill" data-act="ics" data-id="${b.id}" aria-label="${t('addCal')}">${ic('cal','currentColor',14)} ${t('addCal')}</button>`:''}""")
+rep("case 'sendReport':{", """case 'say':{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.txt);const vs=speechSynthesis.getVoices();u.voice=vs.find(v=>/^ar-EG/i.test(v.lang))||vs.find(v=>/^ar/i.test(v.lang))||null;u.lang=u.voice?u.voice.lang:'ar-EG';u.rate=.85;speechSynthesis.speak(u);if(!u.voice&&vs.length)toast(t('noArVoice'))}catch(_){toast(t('noArVoice'))}break}
+ case 'ics':{const b=S.bookings.find(x=>x.id===d.id);if(!b||!b.when)break;const st=new Date(b.when),en=new Date(st.getTime()+(b.kind==='guide'?4:1)*3600000);const f=x=>x.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}/,'');
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Yalla//EN','BEGIN:VEVENT','UID:'+b.id+'@yalla','DTSTAMP:'+f(new Date()),'DTSTART:'+f(st),'DTEND:'+f(en),'SUMMARY:Yalla · '+b.title.replace(/[,;]/g,' '),'DESCRIPTION:'+(b.sub||'').replace(/[,;]/g,' ')+' · '+t('startCode')+' '+b.code,'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Yalla','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\\r\\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='yalla-booking.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);break}
+ case 'sendReport':{""")
+
+# help: prayer times today in Cairo (free, live)
+_hs = s.find('V.help='); _he = s.find('<button class="list-item" data-act="go" data-v="join"', _hs)
+s = s[:_he] + """<div class="card" style="margin-top:8px"><div class="row between"><div class="b row" style="gap:8px">${ic('moon','#055C66',18)}${t('prayerT')}</div><span class="xs muted">${t('cairo')}</span></div>${LIVE.prayer?`<div class="row between" style="margin-top:10px;text-align:center" dir="ltr">${['Fajr','Dhuhr','Asr','Maghrib','Isha'].map(k=>`<div style="flex:1"><div class="xs muted">${t('pr_'+k)}</div><div class="b small">${LIVE.prayer[k]}</div></div>`).join('')}</div>`:`<div class="xs muted" style="margin-top:8px">${t('prayerLoading')}</div>`}<div class="xs muted" style="margin-top:8px;line-height:1.5">${t('prayerTip')}</div></div>""" + s[_he:]
+rep("setTemp(c,mx,mn){", "setPrayer(p){LIVE.prayer=p;if(view.name==='help')render()},setTemp(c,mx,mn){")
+rep("if('serviceWorker' in navigator&&location.protocol==='https:'", "(function(){const ck='yalla-prayer',dt=new Date().toISOString().slice(0,10);try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c&&c.d===dt){YallaApp.setPrayer(c.p);return}}catch(_){}"
+    "fetch('https://api.aladhan.com/v1/timingsByCity?city=Cairo&country=Egypt&method=5').then(r=>r.json()).then(j=>{const tm=j&&j.data&&j.data.timings;if(!tm)return;const p={};['Fajr','Dhuhr','Asr','Maghrib','Isha'].forEach(k=>p[k]=String(tm[k]).slice(0,5));YallaApp.setPrayer(p);try{localStorage.setItem(ck,JSON.stringify({d:dt,p}))}catch(_){}}).catch(()=>{})})();\n"
+    "if('serviceWorker' in navigator&&location.protocol==='https:'")
+
+_X_EN = ("theme:'Appearance',th_light:'Light',th_dark:'Dark',th_auto:'Same as my phone',textSize:'Text size',ts_normal:'Normal',ts_big:'Larger',listen:'Listen',noArVoice:'Your phone has no Arabic voice. Add one in your phone settings.',"
+         "addCal:'Calendar',prayerT:'Prayer times today',cairo:'Cairo',prayerLoading:'Loading…',pr_Fajr:'Fajr',pr_Dhuhr:'Dhuhr',pr_Asr:'Asr',pr_Maghrib:'Maghrib',pr_Isha:'Isha',"
+         "prayerTip:'Mosques may close to visitors for about 20 minutes at prayer time, and all day on Friday until after the noon prayer. Dress modestly; women cover their hair.',")
+_X_AR = ("theme:'المظهر',th_light:'فاتح',th_dark:'داكن',th_auto:'زي التليفون',textSize:'حجم الخط',ts_normal:'عادي',ts_big:'أكبر',listen:'استمع',noArVoice:'تليفونك مفيهوش صوت عربي. ضيفه من إعدادات التليفون.',"
+         "addCal:'التقويم',prayerT:'مواعيد الصلاة النهارده',cairo:'القاهرة',prayerLoading:'جاري التحميل…',pr_Fajr:'الفجر',pr_Dhuhr:'الظهر',pr_Asr:'العصر',pr_Maghrib:'المغرب',pr_Isha:'العشاء',"
+         "prayerTip:'المساجد ممكن تقفل للزوار حوالي ٢٠ دقيقة وقت الصلاة، ويوم الجمعة لحد بعد صلاة الضهر. البس محتشم، والستات يغطّوا الشعر.',")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _X_EN)
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _X_AR)
+
+# support text without placeholders; readable SOS box in dark mode
+rep("contactD:'WhatsApp: [support number] · Email: [support email] (demo)'", "contactD:'Report a problem from My bookings and the Yalla team replies within 24 hours. In an emergency, hold SOS.'")
+s = _re.sub(r"contactD:'[^']*\[[^']*'", "contactD:'بلّغ عن أي مشكلة من حجوزاتي وفريق يلا يرد خلال ٢٤ ساعة. في الطوارئ اضغط مطولًا على زر الطوارئ.'", s)
+rep("html.big #app{zoom:1.15}", "html.big #app{zoom:1.15}html.dark [style*='#8A2E0A']{color:#FFB79C!important}html.dark [style*='#F5C8B2']{border-color:#6B2A14!important}")

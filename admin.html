@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Yalla · Team dashboard</title>
+<link rel="icon" type="image/png" href="icons/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--teal:#055C66;--teal-d:#04464E;--teal-l:#E3EFEE;--ink:#13202B;--muted:#5A6670;--sand:#F7F3EC;--line:#E6DFD2;--gold:#C98A2E;--gold-l:#FBF1DC;--sos:#C2410C;--sos-l:#FFF1EA;--ok:#15803D;--ok-l:#E7F6EC}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--sand);color:var(--ink)}
+header{display:flex;align-items:center;gap:14px;padding:14px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header img{height:34px}header h1{font:700 18px 'Space Grotesk',sans-serif;margin:0;flex:1}header .who{font-size:13px;color:var(--muted)}
+button{font:inherit;cursor:pointer}.btn{height:40px;border-radius:10px;border:none;background:var(--teal);color:#fff;font-weight:700;padding:0 16px}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #D9D2C5}.btn.sm{height:32px;padding:0 10px;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;text-align:left}
+.kpi .n{font:700 32px 'Space Grotesk',sans-serif;margin-top:4px}.kpi .l{font-size:13px;color:var(--muted);font-weight:600}
+.kpi.alert{background:var(--sos-l);border-color:#F5C8B2}.kpi.alert .n{color:var(--sos)}
+.tabs{display:flex;gap:8px;margin:22px 0 12px;flex-wrap:wrap}.tab{height:36px;border-radius:18px;border:1px solid #D9D2C5;background:#fff;padding:0 14px;font-weight:600;font-size:13px}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:#FBF9F5}
+tr:last-child td{border-bottom:none}.muted{color:var(--muted)}.xs{font-size:12px}
+.tag{display:inline-block;padding:3px 8px;border-radius:9px;font-size:12px;font-weight:700;background:var(--teal-l);color:var(--teal-d)}
+.tag.new,.tag.open{background:var(--sos-l);color:var(--sos)}.tag.closed,.tag.resolved,.tag.approved,.tag.completed{background:var(--ok-l);color:var(--ok)}.tag.cancelled,.tag.rejected{background:#EEE9E0;color:#5A6670}
+select{height:32px;border-radius:8px;border:1px solid #D9D2C5;background:#fff;font:inherit;font-size:13px;padding:0 6px}
+a{color:var(--teal);font-weight:600}.empty{padding:28px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #D9D2C5;border-radius:16px}
+.login{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px}
+.login h2{font:700 22px 'Space Grotesk',sans-serif;margin:0 0 6px}.login input{width:100%;height:44px;border-radius:10px;border:1px solid #D9D2C5;padding:0 12px;font:inherit;margin-top:6px}
+.login label{display:block;font-size:14px;font-weight:600;margin-top:14px}.msg{margin-top:12px;font-size:13px;color:var(--sos)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px}
+@media(max-width:760px){th:nth-child(n+5),td:nth-child(n+5){display:none}main{padding:14px}}
+</style>
+</head>
+<body>
+<header><img src="icons/logo.png" alt="Yalla"><h1>Team dashboard</h1><span class="who" id="who"></span><button class="btn sec sm" id="out" hidden>Sign out</button></header>
+<div id="root"></div>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const cfg = window.YALLA_CONFIG || {};
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, storageKey: 'yalla-team-auth' } });
+const root = document.getElementById('root');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = d => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+const REPORT_TYPES = { r_over: 'Asked for more money', r_noshow: 'Did not show up', r_unsafe: 'Felt unsafe', r_notdesc: 'Not as described', r_other: 'Other' };
+let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [] }, tab = 'sos';
+
+function captcha() {
+  if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
+  return new Promise(res => {
+    const go = () => { const box = document.getElementById('cf'); window.turnstile.render(box, { sitekey: cfg.turnstileSiteKey, appearance: 'interaction-only', callback: res, 'error-callback': () => res(undefined) }); };
+    if (window.turnstile) return go();
+    const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = go; s.onerror = () => res(undefined); document.head.appendChild(s);
+  });
+}
+
+function login(msg = '') {
+  document.getElementById('out').hidden = true; document.getElementById('who').textContent = '';
+  root.innerHTML = `<div class="login"><h2>Sign in</h2><div class="muted xs">For the Yalla team only. Use the email and password of your Yalla account.</div>
+  <label>Email<input id="em" type="email" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+  <div id="cf" style="margin-top:12px"></div><button class="btn" id="go" style="width:100%;margin-top:14px">Sign in</button><div class="msg">${esc(msg)}</div></div>`;
+  document.getElementById('go').onclick = async () => {
+    const b = document.getElementById('go'); b.disabled = true; b.textContent = 'Checking…';
+    const captchaToken = await captcha();
+    const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value, options: { captchaToken } });
+    if (error) return login(error.message);
+    start();
+  };
+}
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  const u = data.session && data.session.user;
+  if (!u || u.is_anonymous) return login();
+  const { data: ok } = await sb.rpc('is_admin');
+  if (!ok) { await sb.auth.signOut(); return login(`${u.email} is not on the Yalla team list yet. Ask the project owner to add it in Supabase (table: admins).`); }
+  document.getElementById('who').textContent = u.email; const out = document.getElementById('out'); out.hidden = false; out.onclick = async () => { await sb.auth.signOut(); login(); };
+  await load(); render();
+  sb.channel('team').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sos_events' }, async () => { toast('New SOS!'); await load(); render(); }).subscribe();
+  setInterval(async () => { await load(); render(); }, 30000);
+}
+
+async function load() {
+  const q = (t, o = 'created_at') => sb.from(t).select('*').order(o, { ascending: false }).limit(200);
+  const [s, r, b, a, v] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews')]);
+  D = { sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [] };
+}
+
+const sel = (table, id, cur, opts) => `<select data-t="${table}" data-id="${id}">${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+const VIEWS = {
+  sos: () => D.sos.length ? `<table><tr><th>When</th><th>Status</th><th>Location</th><th>Language</th><th>Booking</th></tr>${D.sos.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('sos_events', x.id, x.status, ['new', 'contacted', 'closed'])}</td><td>${x.lat ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}">Open map</a> <span class="xs muted">±${x.accuracy_m || '?'} m</span>` : '<span class="muted">No location shared</span>'}</td><td>${esc(x.language)}</td><td class="xs muted">${esc(x.booking_local_id || '—')}</td></tr>`).join('')}</table>` : `<div class="empty">No SOS alerts. 🎉</div>`,
+  reports: () => D.reports.length ? `<table><tr><th>Case</th><th>Status</th><th>Problem</th><th>Details</th><th>When</th></tr>${D.reports.map(x => `<tr><td><b>${esc(x.case_no)}</b></td><td>${sel('reports', x.id, x.status, ['open', 'in_progress', 'refunded', 'resolved'])}</td><td>${esc(REPORT_TYPES[x.type] || x.type)}</td><td>${esc(x.details) || '<span class="muted">—</span>'}</td><td>${when(x.created_at)}</td></tr>`).join('')}</table>` : `<div class="empty">No complaints.</div>`,
+  bookings: () => D.bookings.length ? `<table><tr><th>When booked</th><th>Status</th><th>Service</th><th>Price</th><th>Date</th><th>Code</th></tr>${D.bookings.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('bookings', x.id, x.status, ['confirmed', 'started', 'completed', 'reported', 'cancelled'])}</td><td><b>${esc(x.title)}</b><div class="xs muted">${esc(x.subtitle)}</div></td><td>EGP ${Number(x.total_egp || 0).toLocaleString()}</td><td>${x.scheduled_for ? when(x.scheduled_for) : '<span class="muted">now</span>'}</td><td>${esc(x.start_code)}</td></tr>`).join('')}</table>` : `<div class="empty">No bookings yet.</div>`,
+  apps: () => D.apps.length ? `<table><tr><th>Applied</th><th>Status</th><th>Name</th><th>Contact</th><th>Offers</th><th>Languages · Licence</th><th></th></tr>${D.apps.map(x => { const ph = (x.phone || '').replace(/[^\d+]/g, ''); return `<tr><td>${when(x.created_at)}</td><td>${sel('provider_applications', x.id, x.status, ['new', 'called', 'vetting', 'approved', 'rejected'])}</td><td><b>${esc(x.name)}</b><div class="xs muted">${esc(x.city)}</div></td><td><a href="tel:${esc(ph)}">${esc(x.phone)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a></td><td>${esc(x.kind)}</td><td class="xs">${esc(x.languages) || '—'}<br>${esc(x.licence_no) || '<span class="muted">no licence given</span>'}</td><td><button class="btn sm" data-add="${x.id}">List as provider</button></td></tr>`; }).join('')}</table>` : `<div class="empty">No applications yet. Providers apply in the app: Help → Join Yalla as a provider.</div>`,
+  reviews: () => D.reviews.length ? `<table><tr><th>When</th><th>Provider</th><th>Stars</th><th>Comment</th></tr>${D.reviews.map(x => `<tr><td>${when(x.created_at)}</td><td>${esc(x.provider_id)}</td><td style="color:var(--gold)">${'★'.repeat(x.stars)}</td><td>${esc(x.comment) || '<span class="muted">—</span>'}</td></tr>`).join('')}</table>` : `<div class="empty">No ratings yet.</div>`
+};
+
+function render() {
+  const n = { sos: D.sos.filter(x => x.status === 'new').length, reports: D.reports.filter(x => x.status === 'open').length, apps: D.apps.filter(x => x.status === 'new').length };
+  const rev = D.reviews.length ? (D.reviews.reduce((a, x) => a + x.stars, 0) / D.reviews.length).toFixed(1) : '—';
+  const k = (id, label, num, alert) => `<button class="kpi ${alert ? 'alert' : ''}" data-tab="${id}"><div class="l">${label}</div><div class="n">${num}</div></button>`;
+  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('apps', 'New provider applications', n.apps)}${k('reviews', 'Average rating', rev)}</div>
+  <div class="tabs">${[['sos', 'SOS'], ['reports', 'Complaints'], ['bookings', 'Bookings'], ['apps', 'Provider applications'], ['reviews', 'Ratings']].map(([id, l]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}">${l}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  ${VIEWS[tab]()}<p class="xs muted" style="margin-top:14px">Updates every 30 seconds. New SOS alerts appear instantly while this page is open.</p></main>`;
+}
+
+root.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; render(); return; }
+  if (e.target.id === 'rf') { await load(); render(); toast('Updated'); return; }
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    const a = D.apps.find(x => x.id === add.dataset.add); if (!a) return;
+    const id = (a.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'provider') + '-' + a.id.slice(0, 4);
+    const kind = a.kind === 'driver' ? 'driver' : a.kind === 'camel' ? 'camel' : a.kind === 'felucca' ? 'felucca' : 'guide';
+    const { error } = await sb.from('providers').insert({ id, name: a.name, kind, languages: (a.languages || '').split(/[,\s]+/).filter(Boolean).map(x => x.toUpperCase()).slice(0, 6), price_egp: 1000, service_en: (a.kind || 'Guide').replace(/^./, c => c.toUpperCase()) + (a.city ? ' · ' + a.city : ''), verified: true, active: false });
+    if (error) return toast(error.message);
+    await sb.from('provider_applications').update({ status: 'approved' }).eq('id', a.id);
+    toast('Added to providers (hidden). Set the price, then active = true in Supabase.'); await load(); render();
+  }
+});
+root.addEventListener('change', async e => {
+  const s = e.target.closest('select[data-t]'); if (!s) return;
+  const { error } = await sb.from(s.dataset.t).update({ status: s.value }).eq('id', s.dataset.id);
+  toast(error ? error.message : 'Saved'); if (!error) { await load(); render(); }
+});
+
+if (!cfg.supabaseUrl) root.innerHTML = '<div class="login">Cloud is not set up (config.js).</div>'; else start();
+</script>
+</body>
+</html>
