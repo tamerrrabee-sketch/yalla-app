@@ -34,6 +34,10 @@ s = re.sub(r'const ICON = "data:image/png;base64,__MARK__";', 'const ICON = "ico
 s = re.sub(r'const LOGO = "data:image/png;base64,__LOGO__";', 'const LOGO = "icons/logo.png";', s)
 
 # ---- wording: real app, not a demo ----
+rep("p2d:'See the full price first and pay in the app. No haggling.'","p2d:'See the full, fixed price before you book. No haggling.'")
+rep("p2d:'اعرف السعر كاملًا وادفع في التطبيق. بدون فصال.'","p2d:'اعرف السعر كامل وثابت قبل ما تحجز. بدون فصال.'")
+rep("You pay in the app, so there is nothing to negotiate on the spot.","The price is fixed in the app, so there is nothing to negotiate on the spot.")
+rep("تدفع في التطبيق فلا داعي للتفاوض.","السعر ثابت في التطبيق فلا داعي للتفاوض.")
 rep("resetDemo:'Reset demo data'","resetDemo:'Clear data on this phone'")
 rep("resetDemo:'إعادة ضبط البيانات التجريبية'","resetDemo:'مسح البيانات من التليفون'")
 rep("demo:'Demo',demoNote:'Demo prototype · sample data · no real bookings or payments'",
