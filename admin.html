@@ -49,7 +49,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const when = d => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
 const REPORT_TYPES = { r_over: 'Asked for more money', r_noshow: 'Did not show up', r_unsafe: 'Felt unsafe', r_notdesc: 'Not as described', r_other: 'Other' };
-let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [] }, tab = 'sos';
+let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [], care: [] }, tab = 'sos';
 
 function captcha() {
   if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
@@ -88,8 +88,8 @@ async function start() {
 
 async function load() {
   const q = (t, o = 'created_at') => sb.from(t).select('*').order(o, { ascending: false }).limit(200);
-  const [s, r, b, a, v] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews')]);
-  D = { sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [] };
+  const [s, r, b, a, v, c] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews'), q('care_requests')]);
+  D = { sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [], care: c.data || [] };
 }
 
 const sel = (table, id, cur, opts) => `<select data-t="${table}" data-id="${id}">${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
@@ -98,6 +98,7 @@ const VIEWS = {
   reports: () => D.reports.length ? `<table><tr><th>Case</th><th>Status</th><th>Problem</th><th>Details</th><th>When</th></tr>${D.reports.map(x => `<tr><td><b>${esc(x.case_no)}</b></td><td>${sel('reports', x.id, x.status, ['open', 'in_progress', 'refunded', 'resolved'])}</td><td>${esc(REPORT_TYPES[x.type] || x.type)}</td><td>${esc(x.details) || '<span class="muted">—</span>'}</td><td>${when(x.created_at)}</td></tr>`).join('')}</table>` : `<div class="empty">No complaints.</div>`,
   bookings: () => D.bookings.length ? `<table><tr><th>When booked</th><th>Status</th><th>Service</th><th>Price</th><th>Date</th><th>Code</th></tr>${D.bookings.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('bookings', x.id, x.status, ['confirmed', 'started', 'completed', 'reported', 'cancelled'])}</td><td><b>${esc(x.title)}</b><div class="xs muted">${esc(x.subtitle)}</div></td><td>EGP ${Number(x.total_egp || 0).toLocaleString()}</td><td>${x.scheduled_for ? when(x.scheduled_for) : '<span class="muted">now</span>'}</td><td>${esc(x.start_code)}</td></tr>`).join('')}</table>` : `<div class="empty">No bookings yet.</div>`,
   apps: () => D.apps.length ? `<table><tr><th>Applied</th><th>Status</th><th>Name</th><th>Contact</th><th>Offers</th><th>Languages · Licence</th><th></th></tr>${D.apps.map(x => { const ph = (x.phone || '').replace(/[^\d+]/g, ''); return `<tr><td>${when(x.created_at)}</td><td>${sel('provider_applications', x.id, x.status, ['new', 'called', 'vetting', 'approved', 'rejected'])}</td><td><b>${esc(x.name)}</b><div class="xs muted">${esc(x.city)}</div></td><td><a href="tel:${esc(ph)}">${esc(x.phone)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a></td><td>${esc(x.kind)}</td><td class="xs">${esc(x.languages) || '—'}<br>${esc(x.licence_no) || '<span class="muted">no licence given</span>'}</td><td><button class="btn sm" data-add="${x.id}">List as provider</button></td></tr>`; }).join('')}</table>` : `<div class="empty">No applications yet. Providers apply in the app: Help → Join Yalla as a provider.</div>`,
+  care: () => D.care.length ? `<table><tr><th>Received</th><th>Status</th><th>Hospital</th><th>Treatment</th><th>When</th><th>Contact</th></tr>${D.care.map(x => { const c = x.contact || ''; const ph = c.replace(/[^\d+]/g, ''); const link = c.includes('@') ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : `<a href="tel:${esc(ph)}">${esc(c)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a>`; return `<tr><td>${when(x.created_at)}</td><td>${sel('care_requests', x.id, x.status, ['new', 'contacted', 'quoted', 'booked', 'closed'])}</td><td>${esc(x.hospital)}</td><td>${esc(x.treatment)}</td><td>${esc(x.preferred_when) || '—'}</td><td>${link}</td></tr>`; }).join('')}</table>` : `<div class="empty">No care requests yet. Visitors send them from Care → Request quote.</div>`,
   reviews: () => D.reviews.length ? `<table><tr><th>When</th><th>Provider</th><th>Stars</th><th>Comment</th></tr>${D.reviews.map(x => `<tr><td>${when(x.created_at)}</td><td>${esc(x.provider_id)}</td><td style="color:var(--gold)">${'★'.repeat(x.stars)}</td><td>${esc(x.comment) || '<span class="muted">—</span>'}</td></tr>`).join('')}</table>` : `<div class="empty">No ratings yet.</div>`
 };
 
@@ -105,9 +106,9 @@ function render() {
   const n = { sos: D.sos.filter(x => x.status === 'new').length, reports: D.reports.filter(x => x.status === 'open').length, apps: D.apps.filter(x => x.status === 'new').length };
   const rev = D.reviews.length ? (D.reviews.reduce((a, x) => a + x.stars, 0) / D.reviews.length).toFixed(1) : '—';
   const k = (id, label, num, alert) => `<button class="kpi ${alert ? 'alert' : ''}" data-tab="${id}"><div class="l">${label}</div><div class="n">${num}</div></button>`;
-  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('apps', 'New provider applications', n.apps)}${k('reviews', 'Average rating', rev)}</div>
-  <div class="tabs">${[['sos', 'SOS'], ['reports', 'Complaints'], ['bookings', 'Bookings'], ['apps', 'Provider applications'], ['reviews', 'Ratings']].map(([id, l]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}">${l}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
-  ${VIEWS[tab]()}<p class="xs muted" style="margin-top:14px">Updates every 30 seconds. New SOS alerts appear instantly while this page is open.</p></main>`;
+  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('reviews', 'Average rating', rev)}</div>
+  <div class="tabs">${[['sos', 'SOS'], ['reports', 'Complaints'], ['care', 'Care requests'], ['bookings', 'Bookings'], ['apps', 'Provider applications'], ['reviews', 'Ratings']].map(([id, l]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}">${l}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  ${VIEWS[tab]()}<p class="xs muted" style="margin-top:14px">Updates every 30 seconds. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
 }
 
 root.addEventListener('click', async e => {

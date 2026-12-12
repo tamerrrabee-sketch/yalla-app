@@ -13,7 +13,7 @@ const ar = () => window.YallaApp && window.YallaApp.state().lang === 'ar';
 
 // Everything below is a no-op until the Supabase URL and anon key are set in config.js
 const noop = async () => ({ ok: false, msg: 'Cloud sync is not set up yet.' });
-Object.assign(YC, { cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
+Object.assign(YC, { saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
 
 if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')) {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
@@ -100,6 +100,9 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
       if (!job.data.provider_id) return;
       const { error } = await sb.from('reviews').insert(job.data);
       if (error) throw error;
+    } else if (job.t === 'care') {
+      const { error } = await sb.from('care_requests').insert(job.data);
+      if (error) throw error;
     } else if (job.t === 'apply') {
       const { error } = await sb.from('provider_applications').insert(job.data);
       if (error) throw error;
@@ -122,6 +125,7 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
   YC.saveBooking = b => enqueue({ t: 'booking', id: b.id });
   YC.saveReport = r => enqueue({ t: 'report', id: r.id });
   YC.saveApplication = a => enqueue({ t: 'apply', data: a });
+  YC.saveCare = r => enqueue({ t: 'care', data: r });
   YC.cancelBooking = b => enqueue({ t: 'cancel', id: b.id });
   YC.saveReview = r => enqueue({ t: 'review', data: r });
   YC.saveProfile = (p, lang) => enqueue({ t: 'profile', data: { name: p.name || null, nationality: p.nationality, purpose: p.purpose,

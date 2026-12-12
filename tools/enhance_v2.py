@@ -372,3 +372,33 @@ rep('<meta name="theme-color" content="#0E6E6B">', '<meta name="theme-color" con
     '<meta property="og:url" content="https://tamerrrabee-sketch.github.io/yalla-app/">\n<meta name="twitter:card" content="summary_large_image">')
 # one message at a time
 rep("function toast(msg){const d=document.createElement('div');", "function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');")
+
+# ---------- 16. Real care quote requests + real visa reminder ----------
+rep("case 'quote':S.care.hospital=+d.i;if(S.care.step<1)S.care.step=1;save();toast(t('quoteReq'));render();break;",
+    "case 'quote':go('careReq',{i:+d.i});break;\n"
+    " case 'careSend':{const h=HOSP[view.p.i]||{};const g=id=>((document.getElementById(id)||{}).value||'').trim();const r={hospital:h.en||'',treatment:g('cr-what'),preferred_when:g('cr-when'),contact:g('cr-contact'),language:S.lang};"
+    "if(r.treatment.length<2||r.contact.length<5){toast(t('crMissing'));break}if(!(document.getElementById('cr-ok')||{}).checked){toast(t('jNeedOk'));break}"
+    "S.care.hospital=view.p.i;if(S.care.step<1)S.care.step=1;save();if(window.YC&&YC.saveCare)YC.saveCare(r);toast(t('crSent'));back();break}\n"
+    " case 'visaRemind':{const a=S.profile.arrive;if(!a){toast(t('remindNeed'));go('ob1');break}const d=new Date(a+'T10:00');d.setDate(d.getDate()-14);if(d<new Date()){toast(t('remindLate'));break}"
+    "const f=x=>x.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}/,'');const en=new Date(d.getTime()+30*60000);"
+    "const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Yalla//EN','BEGIN:VEVENT','UID:visa-'+a+'@yalla','DTSTAMP:'+f(new Date()),'DTSTART:'+f(d),'DTEND:'+f(en),'SUMMARY:Yalla · '+t('remindTitle'),'DESCRIPTION:https://visa2egypt.gov.eg','BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Yalla','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\\r\\n');"
+    "const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));l.download='yalla-visa-reminder.ics';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},1000);toast(t('remindSaved'));break}")
+rep("""<button class="btn sec" data-act="toast" data-msg="${esc(t('remind'))} ✓">${t('remind')}</button>""",
+    """<button class="btn sec" data-act="visaRemind">${ic('cal','currentColor',18)} ${t('remind')}</button>""")
+rep("V.settings=", """V.careReq=()=>{const h=HOSP[view.p.i]||{};return topbar(t('crT'))+`<main class="stack"><div class="card"><div class="b">${L(h)}</div><div class="xs muted">${L(h.area||{})} · ${t('hospVet')}</div></div>
+ <label class="f">${t('crWhat')}<textarea id="cr-what" placeholder="${t('crWhatPh')}"></textarea></label>
+ <label class="f">${t('crWhen')}<input id="cr-when" placeholder="${t('crWhenPh')}"></label>
+ <label class="f">${t('crContact')}<input id="cr-contact" dir="ltr" placeholder="+49 151 2345678 · name@email.com" autocomplete="email"></label>
+ <label class="check"><input type="checkbox" id="cr-ok"> <span>${t('crOk')}</span></label>
+ <button class="btn" data-act="careSend">${t('crSend')}</button><div class="xs muted">${t('noAdvice')} <a href="#" data-act="go" data-v="privacy">${t('privT')}</a></div></main>`};
+V.settings=""")
+rep("quoteReq:'Quote requested (demo)'", "quoteReq:'Quote requested'")
+s = _re.sub(r"quoteReq:'[^']*\(تجريبي\)'", "quoteReq:'تم طلب عرض السعر'", s)
+_C_EN = ("crT:'Request a quote',crWhat:'What treatment do you need?',crWhatPh:'e.g. knee replacement, dental implants, IVF consultation',crWhen:'When would you like to come?',crWhenPh:'e.g. March 2027',"
+         "crContact:'WhatsApp or email',crSend:'Send request',crOk:'Yalla may share my request with this hospital and contact me about it.',crSent:'Request sent. A Yalla care coordinator will contact you within 24 hours.',crMissing:'Please describe the treatment and add a WhatsApp number or email.',"
+         "remindNeed:'Add your arrival date first, then tap the reminder again.',remindLate:'Your arrival is less than 2 weeks away. Apply for the visa now.',remindTitle:'Check your Egypt visa',remindSaved:'Reminder saved. Open the file to add it to your calendar.',")
+_C_AR = ("crT:'اطلب عرض سعر',crWhat:'محتاج علاج إيه؟',crWhatPh:'مثال: تغيير مفصل الركبة، زراعة أسنان، استشارة حقن مجهري',crWhen:'عايز تيجي إمتى؟',crWhenPh:'مثال: مارس ٢٠٢٧',"
+         "crContact:'واتساب أو إيميل',crSend:'ابعت الطلب',crOk:'موافق إن يلا يبعت طلبي للمستشفى دي ويتواصل معايا بخصوصه.',crSent:'اتبعت الطلب. منسّق علاج من يلا هيكلمك خلال ٢٤ ساعة.',crMissing:'من فضلك اكتب العلاج المطلوب ورقم واتساب أو إيميل.',"
+         "remindNeed:'ضيف تاريخ وصولك الأول، وبعدين اضغط على التذكير تاني.',remindLate:'وصولك بعد أقل من أسبوعين. قدّم على التأشيرة دلوقتي.',remindTitle:'راجع تأشيرة مصر',remindSaved:'التذكير اتحفظ. افتح الملف عشان تضيفه للتقويم.',")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _C_EN)
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _C_AR)

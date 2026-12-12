@@ -212,3 +212,52 @@ grant update on public.reports, public.sos_events to authenticated;
 grant insert, update on public.providers to authenticated;
 -- new SOS alerts appear instantly on the team dashboard
 do $$ begin alter publication supabase_realtime add table public.sos_events; exception when others then null; end $$;
+
+-- ========== medical-care quote requests (Care → Request quote) ==========
+create table if not exists public.care_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid default auth.uid() references auth.users (id) on delete set null,
+  hospital text,
+  treatment text not null check (char_length(treatment) between 2 and 500),
+  preferred_when text,
+  contact text not null check (char_length(contact) between 5 and 120),
+  language text,
+  status text not null default 'new',   -- new | contacted | quoted | booked | closed
+  created_at timestamptz default now()
+);
+alter table public.care_requests enable row level security;
+drop policy if exists "visitors send care requests" on public.care_requests;
+create policy "visitors send care requests" on public.care_requests for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "team reads care_requests" on public.care_requests;
+create policy "team reads care_requests" on public.care_requests for select to authenticated using (public.is_admin());
+drop policy if exists "team updates care_requests" on public.care_requests;
+create policy "team updates care_requests" on public.care_requests for update to authenticated using (public.is_admin()) with check (public.is_admin());
+grant insert, select, update on public.care_requests to authenticated;
+
+-- ========== phone alerts for the team (free ntfy app: subscribe to the topic below) ==========
+create extension if not exists pg_net with schema extensions;
+create table if not exists public.app_settings (key text primary key, value text);
+alter table public.app_settings enable row level security;   -- private
+-- Set your own secret topic name (keep it private, anyone who knows it can read the alerts):
+--   insert into public.app_settings (key, value) values ('ntfy_topic', 'yalla-team-<random>') on conflict (key) do update set value = excluded.value;
+
+create or replace function public.notify_team() returns trigger language plpgsql security definer set search_path = public, extensions as $$
+declare topic text; ttl text; msg text; prio int := 3; tag text;
+begin
+  select value into topic from public.app_settings where key = 'ntfy_topic';
+  if topic is null or topic = '' then return new; end if;
+  if tg_table_name = 'sos_events' then ttl := 'SOS alert'; msg := 'A visitor pressed SOS. Open the dashboard now.'; prio := 5; tag := 'rotating_light';
+  elsif tg_table_name = 'reports' then ttl := 'New complaint ' || coalesce(new.case_no, ''); msg := 'Type: ' || coalesce(new.type, ''); prio := 4; tag := 'warning';
+  elsif tg_table_name = 'care_requests' then ttl := 'New care request'; msg := coalesce(new.hospital, '') || ' · ' || left(coalesce(new.treatment, ''), 80); tag := 'hospital';
+  elsif tg_table_name = 'provider_applications' then ttl := 'New provider application'; msg := coalesce(new.kind, '') || ' · ' || coalesce(new.city, ''); tag := 'handshake';
+  else return new; end if;
+  perform net.http_post(url := 'https://ntfy.sh', body := jsonb_build_object('topic', topic, 'title', 'Yalla · ' || ttl, 'message', msg, 'priority', prio, 'tags', jsonb_build_array(tag), 'click', 'https://tamerrrabee-sketch.github.io/yalla-app/admin.html'), headers := '{"Content-Type":"application/json"}'::jsonb);
+  return new;
+exception when others then return new;  -- an alert problem must never block the visitor
+end $$;
+do $$ declare t text; begin
+  foreach t in array array['sos_events','reports','care_requests','provider_applications'] loop
+    execute format('drop trigger if exists notify_team_%1$s on public.%1$I', t);
+    execute format('create trigger notify_team_%1$s after insert on public.%1$I for each row execute function public.notify_team()', t);
+  end loop;
+end $$;
