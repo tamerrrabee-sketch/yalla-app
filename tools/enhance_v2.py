@@ -402,3 +402,12 @@ _C_AR = ("crT:'اطلب عرض سعر',crWhat:'محتاج علاج إيه؟',crW
          "remindNeed:'ضيف تاريخ وصولك الأول، وبعدين اضغط على التذكير تاني.',remindLate:'وصولك بعد أقل من أسبوعين. قدّم على التأشيرة دلوقتي.',remindTitle:'راجع تأشيرة مصر',remindSaved:'التذكير اتحفظ. افتح الملف عشان تضيفه للتقويم.',")
 rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _C_EN)
 rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _C_AR)
+
+# ---------- 17. Last untranslated bits: visa type and "Any time" ----------
+rep("const opt={DE:'e-Visa / visa on arrival',GB:'e-Visa / visa on arrival',US:'e-Visa / visa on arrival',IT:'e-Visa / visa on arrival',FR:'e-Visa / visa on arrival',CN:'e-Visa',SA:'Entry rules for GCC residents',IN:'e-Visa',NG:'Visa from embassy'}[n];",
+    "const optK={DE:'voa',GB:'voa',US:'voa',IT:'voa',FR:'voa',CN:'ev',SA:'gcc',IN:'ev',NG:'emb'}[n]||'ev';const opt=t('vo_'+optK);")
+rep("${opt&&opt.startsWith('e-Visa')?t('visaFee'):opt==='Visa from embassy'?t('visaEmb'):t('visaGcc')}",
+    "${optK==='voa'||optK==='ev'?t('visaFee'):optK==='emb'?t('visaEmb'):t('visaGcc')}")
+rep("hours:'Any time'", "hours:'24/7'")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',vo_voa:'e-Visa or visa on arrival',vo_ev:'e-Visa',vo_gcc:'Entry rules for GCC residents',vo_emb:'Visa from the embassy',")
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',vo_voa:'تأشيرة إلكترونية أو تأشيرة عند الوصول',vo_ev:'تأشيرة إلكترونية',vo_gcc:'قواعد الدخول لمقيمي الخليج',vo_emb:'تأشيرة من السفارة',")

@@ -59,6 +59,10 @@ To change the app: edit `prototype/src.html`, run `python3 tools/build_index.py`
 
 ---
 
+## Automatic checks
+
+After every change GitHub runs `tests/smoke.py` (Actions → "Test app"): it opens all screens in the 6 languages and tests booking and SOS. A red ✗ means something broke.
+
 ## Languages
 
 English, Arabic, French, German, Russian and Chinese. Tap the 🌐 button at the top of any screen. The app opens in the phone's language the first time.

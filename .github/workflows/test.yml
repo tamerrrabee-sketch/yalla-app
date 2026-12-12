@@ -1,0 +1,23 @@
+# Checks the app after every change: all screens in 6 languages, booking and SOS.
+name: Test app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Run smoke test
+        run: |
+          python -m http.server 8765 &
+          sleep 1
+          python tests/smoke.py
