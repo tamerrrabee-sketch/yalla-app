@@ -61,11 +61,24 @@ To change the app: edit `prototype/src.html`, run `python3 tools/build_index.py`
 
 ## Free live data the app uses
 
-Exchange rates (open.er-api.com), Giza weather and 16-day forecast (Open-Meteo), Egyptian public holidays (Nager.Date), prayer times (Aladhan), map (OpenStreetMap). No keys or fees.
+Exchange rates (open.er-api.com), Giza weather and 16-day forecast (Open-Meteo), Egyptian public holidays (Nager.Date), prayer times, Ramadan and Eid dates (Aladhan), sunrise and sunset (Open-Meteo), embassies in Cairo (OpenStreetMap via Overpass), map (OpenStreetMap). No keys or fees.
 
 ## Automatic checks
 
 After every change GitHub runs `tests/smoke.py` (Actions → "Test app"): it opens all screens in the 6 languages and tests booking and SOS. A red ✗ means something broke.
+Every morning "Uptime check" also confirms the live app is online; if it fails, GitHub emails you.
+
+## Travel tools
+
+Home → Travel tools (also in Help). All free, no account needed:
+
+- **Safety:** safe ride check-in (sends your location to your emergency contact by WhatsApp, asks "arrived safely?" when time is up, opens SOS after 10 minutes without an answer), fake call, embassy finder for your nationality.
+- **Plan:** ready-made Cairo plans that load into My Trip, "Before you go" countdown and to-do list with Ramadan/Eid warnings for your dates, packing list by season, Ramadan and Eid tips with today's iftar time.
+- **Get around:** Cairo metro guide, airport and intercity guide, shopping guide.
+- **My trip:** Egypt passport with badges and a shareable trip card image, travel journal, medicine reminders with calendar alarms.
+- **Also:** shortest-route button in My Trip, best time to visit and walking/driving directions on each sight, receipts for bookings (print or PDF), medical visa letter and companion help in care requests.
+
+Texts for these tools are in `tools/enhance_v3_text.py` (all 6 languages, checked when the app is built).
 
 ## Languages
 
@@ -75,7 +88,7 @@ Translations live in `lang/src/<code>.txt` (one line per text). After editing, r
 ## Team dashboard
 
 **https://tamerrrabee-sketch.github.io/yalla-app/admin.html** – for the Yalla team only.
-Shows open SOS alerts (with a map link), complaints, bookings, provider applications and ratings; change a status with one click; new SOS alerts appear instantly.
+Starts with an Overview (last 30 days: bookings, value, cancellations, complaints per booking, average rating, plus a 14-day bookings chart). Shows open SOS alerts (with a map link), complaints, bookings, provider applications and ratings; change a status with one click; new SOS alerts appear instantly.
 
 To get access: create an account in the app (Settings → Your account), confirm the email, then in Supabase → SQL Editor run
 `insert into public.admins (email) values ('your@email.com');`
