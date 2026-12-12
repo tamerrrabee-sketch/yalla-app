@@ -139,8 +139,10 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
     if (!email || (password || '').length < 6) return { ok: false, msg: msg('Enter an email and a password of 6+ characters.', 'اكتب الإيميل وكلمة سر ٦ حروف أو أكثر.') };
     // A guest keeps all their bookings: the guest account is upgraded in place.
     const u = await ensureUser();
-    const r = u && u.is_anonymous ? await sb.auth.updateUser({ email, password })
-      : await sb.auth.signUp({ email, password, options: { captchaToken: await captcha() } });
+    // After the confirmation email, come back to the app itself (not the bare github.io address)
+    const emailRedirectTo = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const r = u && u.is_anonymous ? await sb.auth.updateUser({ email, password }, { emailRedirectTo })
+      : await sb.auth.signUp({ email, password, options: { emailRedirectTo, captchaToken: await captcha() } });
     if (r.error) return { ok: false, msg: r.error.message };
     return { ok: true, msg: msg('Check your email to confirm your account.', 'افتح إيميلك وأكّد الحساب.') };
   };
