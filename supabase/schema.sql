@@ -247,9 +247,9 @@ begin
   select value into topic from public.app_settings where key = 'ntfy_topic';
   if topic is null or topic = '' then return new; end if;
   if tg_table_name = 'sos_events' then ttl := 'SOS alert'; msg := 'A visitor pressed SOS. Open the dashboard now.'; prio := 5; tag := 'rotating_light';
-  elsif tg_table_name = 'reports' then ttl := 'New complaint ' || coalesce(new.case_no, ''); msg := 'Type: ' || coalesce(new.type, ''); prio := 4; tag := 'warning';
-  elsif tg_table_name = 'care_requests' then ttl := 'New care request'; msg := coalesce(new.hospital, '') || ' · ' || left(coalesce(new.treatment, ''), 80); tag := 'hospital';
-  elsif tg_table_name = 'provider_applications' then ttl := 'New provider application'; msg := coalesce(new.kind, '') || ' · ' || coalesce(new.city, ''); tag := 'handshake';
+  elsif tg_table_name = 'reports' then ttl := 'New complaint ' || coalesce(new.case_no, ''); msg := 'Open the dashboard to handle it.'; prio := 4; tag := 'warning';
+  elsif tg_table_name = 'care_requests' then ttl := 'New care request'; msg := 'A visitor asked for a hospital quote. Open the dashboard.'; tag := 'hospital';
+  elsif tg_table_name = 'provider_applications' then ttl := 'New provider application'; msg := 'Open the dashboard to review it.'; tag := 'handshake';
   else return new; end if;
   perform net.http_post(url := 'https://ntfy.sh', body := jsonb_build_object('topic', topic, 'title', 'Yalla · ' || ttl, 'message', msg, 'priority', prio, 'tags', jsonb_build_array(tag), 'click', 'https://tamerrrabee-sketch.github.io/yalla-app/admin.html'), headers := '{"Content-Type":"application/json"}'::jsonb);
   return new;
