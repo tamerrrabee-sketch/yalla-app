@@ -71,7 +71,7 @@ rep1("""<button class="iconbtn" style="width:36px;height:36px" data-act="rm" dat
 rep1(r"""COORDS[x.id].join('\\,'):''),'END:VEVENT']""", r"""COORDS[x.id].join('\\,'):''),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Yalla','END:VALARM','END:VEVENT']""")
 # spending categories
 rep1("""<input id="sp-note" placeholder="${t('spendNote')}" style="flex:1">""", """<select id="sp-cat" aria-label="${t('spCat')}" style="width:112px">${tl('catL').map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select><input id="sp-note" placeholder="${t('spendNote')}" style="flex:1 1 100%;order:3;min-width:0">""")
-rep1("""<div class="row" style="gap:8px"><input id="sp-amt"""", """<div class="row wrap" style="gap:8px"><input id="sp-amt"""")
+rep1('<div class="row" style="gap:8px"><input id="sp-amt"', '<div class="row wrap" style="gap:8px"><input id="sp-amt"')
 rep1("S.spend.push({a:Math.round(a),n,d:view.p.day||0,at:Date.now()})", "S.spend.push({a:Math.round(a),n,d:view.p.day||0,at:Date.now(),c:+((document.getElementById('sp-cat')||{}).value||5)})")
 # passport: visited date
 rep1("<span>${L(PLACES[k])}</span></label>", "<span>${L(PLACES[k])}${S.visitedAt&&S.visitedAt[k]?`<br><span class=\"xs muted\">${t('visitedOn',{d:dshort(new Date(S.visitedAt[k]))})}</span>`:''}</span></label>")
