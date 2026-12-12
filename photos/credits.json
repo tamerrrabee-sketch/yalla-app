@@ -1,0 +1,42 @@
+{
+ "pyramids": {
+  "by": "Ricardo Liberato",
+  "lic": "CC BY-SA 2.0",
+  "src": "https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg"
+ },
+ "gem": {
+  "by": "Amr F.Nagy",
+  "lic": "Public domain",
+  "src": "https://commons.wikimedia.org/wiki/File:Grand_Egyptian_Museum_2025_(70046).jpg"
+ },
+ "khan": {
+  "by": "V Manninen from Funland",
+  "lic": "CC BY 2.0",
+  "src": "https://commons.wikimedia.org/wiki/File:The_Khan_el-Khalili_market_in_Cairo,_Egypt_(2743501345).jpg"
+ },
+ "azhar": {
+  "by": "Synaps commons",
+  "lic": "CC BY-SA 4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Azhar_Park_in_Cairo,_Egypt.jpg"
+ },
+ "coptic": {
+  "by": "Ovedc",
+  "lic": "CC BY-SA 4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:By_ovedc_-_Hanging_Church_(Cairo)_-_01.jpg"
+ },
+ "tahrir": {
+  "by": "Diego Delso",
+  "lic": "CC BY-SA 3.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Facade_of_the_Egyptian_Museum,_Tahrir_Square,_Cairo,_Egypt1.jpg"
+ },
+ "felucca": {
+  "by": "Myousry6666",
+  "lic": "CC BY-SA 4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:FELUCCA_NILE_TRIP_(2).jpg"
+ },
+ "citadel": {
+  "by": "kallerna",
+  "lic": "CC BY-SA 3.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Muhammad_Ali_Mosque_1.jpg"
+ }
+}

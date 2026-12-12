@@ -145,3 +145,25 @@ grant usage on schema public to anon, authenticated;
 grant select on public.providers to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.bookings, public.reports, public.sos_events, public.reviews to authenticated;
 revoke all on public.provider_vetting from anon, authenticated;
+
+-- ========== provider applications ("Join Yalla as a provider" form) ==========
+-- Anyone using the app can send one; nobody can read them through the app. You see them in Table Editor.
+create table if not exists public.provider_applications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid default auth.uid() references auth.users (id) on delete set null,
+  name text not null check (char_length(name) between 2 and 120),
+  phone text not null check (char_length(phone) between 8 and 30),
+  kind text,
+  city text,
+  languages text,
+  licence_no text,
+  language text,
+  status text not null default 'new',            -- new | called | vetting | approved | rejected
+  notes text,
+  created_at timestamptz default now()
+);
+alter table public.provider_applications enable row level security;
+drop policy if exists "anyone signed in can apply" on public.provider_applications;
+create policy "anyone signed in can apply" on public.provider_applications for insert to authenticated with check (user_id = auth.uid());
+grant insert on public.provider_applications to authenticated;
+revoke select, update, delete on public.provider_applications from anon, authenticated;

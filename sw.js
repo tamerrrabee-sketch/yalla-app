@@ -1,7 +1,8 @@
 // Yalla service worker: the app opens instantly and works offline.
-const VERSION = 'yalla-v4';
+const VERSION = 'yalla-v6';
 const SHELL = ['./', 'index.html', 'config.js', 'js/cloud.js', 'manifest.webmanifest',
-  'icons/logo.png', 'icons/mark.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png', 'icons/icon-32.png'];
+  'icons/logo.png', 'icons/mark.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png', 'icons/icon-32.png',
+  ...['pyramids','gem','khan','azhar','coptic','tahrir','felucca','citadel'].map(k => `photos/${k}-t.webp`)];
 // Libraries and fonts from these hosts are cached after first use; live data (Supabase, rates, weather, map tiles) is not.
 const CDN = ['esm.sh', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

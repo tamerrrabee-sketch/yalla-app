@@ -104,3 +104,55 @@ rep("Toyota · white · [plate] · ${t('sampleRating')}", "Toyota · white · ${
 rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',plateLater:'plate in the app',")
 rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',plateLater:'رقم اللوحة في التطبيق',")
 rep(".sos-hint{", ".nav .sos-fab{background:var(--sos);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:800;letter-spacing:.04em;box-shadow:0 8px 22px rgba(194,65,12,.4)}.nav .sos-fab:active{transform:scale(.94)}.sos-hint{")
+
+# ---------- 8. Real photos for the sights (Wikimedia Commons, credited on each place page) ----------
+import json as _json
+_cr=_json.loads((ROOT / 'photos' / 'credits.json').read_text(encoding='utf-8'))
+rep("const conv=", "const PHOTOS="+_json.dumps(_cr,ensure_ascii=False)+";\nconst thumbBg=(k,c,dim)=>PHOTOS[k]?`background:${dim?'linear-gradient(rgba(19,32,43,.38),rgba(19,32,43,.38)),':''}url(photos/${k}-t.webp) center/cover,${c}`:`background:${c}`;\nconst conv=")
+rep('<div class="thumb" style="background:${pl.color}">${a.time}</div>', '<div class="thumb" style="${thumbBg(a.id,pl.color,1)}">${a.time}</div>')
+rep('<div class="thumb" style="background:${p.color}">${ic(p.cat===\'food\'?\'food\':p.cat===\'useful\'?\'heart\':\'map\',\'#fff\')}</div>',
+    '<div class="thumb" style="${thumbBg(k,p.color)}">${PHOTOS[k]?\'\':ic(p.cat===\'food\'?\'food\':p.cat===\'useful\'?\'heart\':\'map\',\'#fff\')}</div>')
+rep('<div class="thumb" style="background:${PLACES[k].color}">${ic(\'plus\',\'#fff\')}</div>', '<div class="thumb" style="${thumbBg(k,PLACES[k].color,1)}">${ic(\'plus\',\'#fff\')}</div>')
+rep('<div style="height:150px;border-radius:var(--r);background:linear-gradient(150deg,${p.color},#13202B);display:flex;align-items:flex-end;padding:16px;color:#fff"><div><div class="h-display b" style="font-size:22px">${L(p)}</div><div class="small">${L(p.area)}</div></div></div>',
+    '<div class="hero-photo" style="background:${PHOTOS[k]?`linear-gradient(to top,rgba(19,32,43,.82),rgba(19,32,43,.05) 62%),url(photos/${k}.webp) center/cover,${p.color}`:`linear-gradient(150deg,${p.color},#13202B)`}"><div><div class="h-display b" style="font-size:26px;text-shadow:0 2px 12px rgba(0,0,0,.35)">${L(p)}</div><div class="small" style="opacity:.92">${L(p.area)}</div></div></div>${PHOTOS[k]?`<a class="credit" href="${PHOTOS[k].src}" target="_blank" rel="noopener">${t(\'photoBy\')} ${esc(PHOTOS[k].by)} · ${PHOTOS[k].lic} · Wikimedia Commons</a>`:\'\'}')
+rep(".tel{", ".hero-photo{height:230px;border-radius:var(--r);display:flex;align-items:flex-end;padding:18px;color:#fff;box-shadow:0 10px 30px rgba(19,32,43,.18)}"
+    ".credit{display:block;font-size:10.5px;color:var(--muted);text-decoration:none;margin-top:-6px}.credit:hover{text-decoration:underline}"
+    ".thumb{background-size:cover!important;text-shadow:0 1px 6px rgba(0,0,0,.4)}.tel{")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',photoBy:'Photo:',")
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',photoBy:'تصوير:',")
+
+# Arabic credit line keeps the photographer's name readable
+rep('<a class="credit" href="${PHOTOS[k].src}"', '<a class="credit" dir="ltr" style="text-align:${S.lang===\'ar\'?\'right\':\'left\'}" href="${PHOTOS[k].src}"')
+
+# ---------- 9. Supply side: "Join Yalla as a provider" (applications go to a private Supabase table) ----------
+_JOIN = r"""V.join=()=>topbar(t('joinT'))+`<main class="stack"><div class="hero"><div class="xs b" style="letter-spacing:.06em;opacity:.85">${t('joinKick').toUpperCase()}</div><div class="h-display" style="font-size:22px;font-weight:700;margin-top:6px">${t('joinH')}</div><div class="small" style="margin-top:6px;opacity:.92">${t('joinD')}</div></div>
+ <label class="f">${t('jName')}<input id="j-name" autocomplete="name"></label>
+ <label class="f">${t('jPhone')}<input id="j-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+20 1xx xxx xxxx" dir="ltr"></label>
+ <label class="f">${t('jKind')}<select id="j-kind">${['guide','driver','camel','felucca','hotel','clinic','other'].map(k=>`<option value="${k}">${t('jk_'+k)}</option>`).join('')}</select></label>
+ <label class="f">${t('jCity')}<input id="j-city" placeholder="${t('jCityPh')}"></label>
+ <label class="f">${t('jLangs')}<input id="j-langs" placeholder="EN, DE, FR" dir="ltr"></label>
+ <label class="f">${t('jLic')}<input id="j-lic" placeholder="${t('jLicPh')}"></label>
+ <label class="check"><input type="checkbox" id="j-ok"> <span>${t('jOk')}</span></label>
+ <button class="btn" data-act="joinSend">${t('jSend')}</button><div class="xs muted">${t('jNote')}</div></main>`;
+V.settings="""
+rep("V.settings=", _JOIN)
+_hs = s.find('V.help='); _he = s.find('</main>`', _hs)
+s = s[:_he] + """<button class="list-item" data-act="go" data-v="join" style="margin-top:8px"><div class="thumb" style="background:var(--gold)">${ic('guide','#fff')}</div><div style="flex:1"><div class="b">${t('joinT')}</div><div class="xs muted">${t('joinSub')}</div></div></button>""" + s[_he:]
+rep("case 'sendReport':{", """case 'joinSend':{const g=id=>((document.getElementById(id)||{}).value||'').trim();const a={name:g('j-name'),phone:g('j-phone'),kind:g('j-kind'),city:g('j-city'),languages:g('j-langs'),licence_no:g('j-lic'),language:S.lang};
+ if(!a.name||a.phone.replace(/\\D/g,'').length<8){toast(t('jMissing'));break}if(!(document.getElementById('j-ok')||{}).checked){toast(t('jNeedOk'));break}
+ if(window.YC&&YC.saveApplication)YC.saveApplication(a);S.applied=true;save();toast(t('jThanks'));back();break}
+ case 'sendReport':{""")
+_JEN = ("joinT:'Join Yalla as a provider',joinSub:'Guides, drivers, boats, hotels and clinics',joinKick:'For providers',joinH:'Get bookings from visitors, at fair fixed prices',"
+        "joinD:'Apply in 2 minutes. We check your ID and licence, meet you, then list you for free.',jName:'Full name',jPhone:'Mobile (WhatsApp)',jKind:'What do you offer?',"
+        "jk_guide:'Tour guide',jk_driver:'Driver',jk_camel:'Camel or horse ride',jk_felucca:'Felucca or boat',jk_hotel:'Hotel or apartment',jk_clinic:'Clinic or hospital',jk_other:'Other',"
+        "jCity:'City or area',jCityPh:'e.g. Giza',jLangs:'Languages you speak',jLic:'Licence number (if you have one)',jLicPh:'Tourism licence, driving licence…',"
+        "jOk:'Yalla may contact me about my application.',jSend:'Send application',jNote:'Your details are only seen by the Yalla team.',"
+        "jMissing:'Please add your name and a mobile number.',jNeedOk:'Please tick the box so we can contact you.',jThanks:'Thank you! We will call you within 3 working days.',")
+_JAR = ("joinT:'انضم ليلا كمقدّم خدمة',joinSub:'مرشدين وسواقين ومراكب وفنادق وعيادات',joinKick:'لمقدّمي الخدمة',joinH:'احصل على حجوزات من الزوار بأسعار عادلة وثابتة',"
+        "joinD:'قدّم في دقيقتين. بنراجع البطاقة والرخصة ونقابلك، وبعدها نعرضك مجانًا.',jName:'الاسم بالكامل',jPhone:'الموبايل (واتساب)',jKind:'بتقدّم إيه؟',"
+        "jk_guide:'مرشد سياحي',jk_driver:'سائق',jk_camel:'ركوب جمل أو حصان',jk_felucca:'فلوكة أو مركب',jk_hotel:'فندق أو شقة',jk_clinic:'عيادة أو مستشفى',jk_other:'حاجة تانية',"
+        "jCity:'المدينة أو المنطقة',jCityPh:'مثال: الجيزة',jLangs:'اللغات اللي بتتكلمها',jLic:'رقم الرخصة (لو موجود)',jLicPh:'رخصة إرشاد، رخصة قيادة…',"
+        "jOk:'موافق إن يلا يتواصل معايا بخصوص الطلب.',jSend:'ابعت الطلب',jNote:'بياناتك بيشوفها فريق يلا بس.',"
+        "jMissing:'من فضلك اكتب اسمك ورقم موبايل.',jNeedOk:'من فضلك علّم على الموافقة عشان نقدر نكلمك.',jThanks:'شكرًا! هنكلمك خلال ٣ أيام عمل.',")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _JEN)
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _JAR)

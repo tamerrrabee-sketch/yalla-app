@@ -39,6 +39,7 @@ Supabase → **Table Editor**:
 - `sos_events` – SOS presses with GPS location
 - `profiles` – visitor preferences from onboarding
 - `providers` – the guides shown in the app (edit here to add real providers)
+- `provider_applications` – guides, drivers, boats, hotels and clinics who applied through **Help → Join Yalla as a provider** (only you can see these)
 - `provider_vetting` – private licence and ID checks (never visible to the app)
 
 ---
@@ -55,3 +56,27 @@ Supabase → **Table Editor**:
 | `supabase/schema.sql` | Tables and security rules (each visitor sees only their own data) |
 
 To change the app: edit `prototype/src.html`, run `python3 tools/build_index.py`, commit and push. The site and the APK update by themselves in a few minutes.
+
+---
+
+## Adding a real provider
+
+1. A provider applies in the app (Help → Join Yalla as a provider). It appears in `provider_applications`.
+2. Call them, check their ID and licence, and note it in `provider_vetting` (private).
+3. Add them to `providers` with `active = true` and `verified = true`. The app shows them on next open.
+4. Set the sample providers (`mona`, `salma`, `ahmed`, `hassan`, `youssef`) to `active = false` when you have real ones.
+
+## Photo credits
+
+Photos of the sights are from Wikimedia Commons, resized for the app.
+
+| Place | Photographer | Licence | |
+|---|---|---|---|
+| Pyramids of Giza | Ricardo Liberato | CC BY-SA 2.0 | [source](https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg) |
+| Grand Egyptian Museum | Amr F.Nagy | Public domain | [source](https://commons.wikimedia.org/wiki/File:Grand_Egyptian_Museum_2025_(70046).jpg) |
+| Khan El Khalili | V Manninen from Funland | CC BY 2.0 | [source](https://commons.wikimedia.org/wiki/File:The_Khan_el-Khalili_market_in_Cairo,_Egypt_(2743501345).jpg) |
+| Al-Azhar Park | Synaps commons | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:Azhar_Park_in_Cairo,_Egypt.jpg) |
+| Hanging Church, Coptic Cairo | Ovedc | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:By_ovedc_-_Hanging_Church_(Cairo)_-_01.jpg) |
+| Egyptian Museum, Tahrir | Diego Delso | CC BY-SA 3.0 | [source](https://commons.wikimedia.org/wiki/File:Facade_of_the_Egyptian_Museum,_Tahrir_Square,_Cairo,_Egypt1.jpg) |
+| Felucca on the Nile | Myousry6666 | CC BY-SA 4.0 | [source](https://commons.wikimedia.org/wiki/File:FELUCCA_NILE_TRIP_(2).jpg) |
+| Muhammad Ali Mosque, Citadel | kallerna | CC BY-SA 3.0 | [source](https://commons.wikimedia.org/wiki/File:Muhammad_Ali_Mosque_1.jpg) |
