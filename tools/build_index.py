@@ -110,7 +110,7 @@ ACTS = """ case 'install':if(window.__bip){window.__bip.prompt();window.__bip.us
 rep(" case 'resetAll':", ACTS + " case 'resetAll':")
 
 # ---- app API for the cloud module + live data ----
-API = """window.YallaApp={render:()=>render(),save:()=>save(),state:()=>S,toast,
+API = """window.YallaApp={render:()=>render(),save:()=>save(),state:()=>S,toast,go:(n,p)=>go(n,p||{}),
  setGuides(list){if(Array.isArray(list)&&list.length){GUIDES.splice(0,GUIDES.length,...list);if(['guides','home'].includes(view.name))render()}},
  setTemp(c){LIVE.temp=c;if(view.name==='home')render()},
  setRates(r){Object.keys(RATES).forEach(k=>{if(k!=='EGP'&&r[k])RATES[k]=r[k]})}};
@@ -124,6 +124,8 @@ window.dispatchEvent(new Event('yalla-app-ready'));
 """
 rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();",
     "window.addEventListener('offline',()=>toast(t('offline')));\nrender();\n" + API)
+
+exec((ROOT / 'tools' / 'enhance_v2.py').read_text(encoding='utf-8'))
 
 assert '__MARK__' not in s and '__LOGO__' not in s
 (ROOT / 'index.html').write_text(s, encoding='utf-8')
