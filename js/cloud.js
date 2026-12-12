@@ -29,11 +29,32 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
     push(job) { const a = this.read(); a.push(job); this.write(a); }
   };
 
+  // Bot protection (free Cloudflare Turnstile): an invisible check gives a one-time token for each sign-in.
+  let tsLoad = null;
+  function captcha() {
+    if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
+    tsLoad = tsLoad || new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+    return tsLoad.then(() => new Promise(res => {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9999';
+      document.body.appendChild(box);
+      const done = t => { setTimeout(() => box.remove(), 0); res(t); };
+      window.turnstile.render(box, { sitekey: cfg.turnstileSiteKey, size: 'flexible', appearance: 'interaction-only',
+        callback: done, 'error-callback': () => done(undefined), 'timeout-callback': () => done(undefined) });
+    })).catch(() => undefined);
+  }
+  YC.captcha = captcha;
+
   // Make sure there is a user: a free anonymous guest account until the visitor signs up.
   async function ensureUser() {
     const { data } = await sb.auth.getSession();
     if (data.session) { YC.user = data.session.user; return YC.user; }
-    const r = await sb.auth.signInAnonymously().catch(e => ({ error: e }));
+    const captchaToken = await captcha();
+    const r = await sb.auth.signInAnonymously({ options: { captchaToken } }).catch(e => ({ error: e }));
     if (!r.error && r.data && r.data.user) YC.user = r.data.user;
     return YC.user;
   }
@@ -104,12 +125,13 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
     if (!email || (password || '').length < 6) return { ok: false, msg: msg('Enter an email and a password of 6+ characters.', 'اكتب الإيميل وكلمة سر ٦ حروف أو أكثر.') };
     // A guest keeps all their bookings: the guest account is upgraded in place.
     const u = await ensureUser();
-    const r = u && u.is_anonymous ? await sb.auth.updateUser({ email, password }) : await sb.auth.signUp({ email, password });
+    const r = u && u.is_anonymous ? await sb.auth.updateUser({ email, password })
+      : await sb.auth.signUp({ email, password, options: { captchaToken: await captcha() } });
     if (r.error) return { ok: false, msg: r.error.message };
     return { ok: true, msg: msg('Check your email to confirm your account.', 'افتح إيميلك وأكّد الحساب.') };
   };
   YC.signIn = async (email, password) => {
-    const r = await sb.auth.signInWithPassword({ email, password });
+    const r = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: await captcha() } });
     if (r.error) return { ok: false, msg: r.error.message };
     await pullBookings();
     return { ok: true, msg: msg('Signed in.', 'تم تسجيل الدخول.') };
