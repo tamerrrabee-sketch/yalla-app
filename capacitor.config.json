@@ -1,0 +1,8 @@
+{
+  "appId": "app.yalla.egypt",
+  "appName": "Yalla",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F7F1E6"
+  }
+}

@@ -1,0 +1,141 @@
+-- Yalla database (Supabase free tier)
+-- Run once: Supabase dashboard → SQL Editor → New query → paste this file → Run.
+-- Safe to run again: it only creates what is missing and refreshes the sample providers.
+
+-- ========== tables ==========
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  name text,
+  nationality text,
+  purpose text,
+  travel_party text,
+  budget text,
+  step_free boolean default false,
+  language text default 'en',
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.providers (
+  id text primary key,
+  name text not null,
+  name_ar text,
+  kind text not null default 'guide',          -- guide | driver | camel | felucca | ...
+  female boolean default false,
+  languages text[] default '{}',
+  rating numeric(2,1) default 0,
+  reviews_count int default 0,
+  price_egp int not null,
+  service_en text not null,
+  service_ar text,
+  bio_en text,
+  bio_ar text,
+  verified boolean default false,
+  active boolean default true,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  local_id text,
+  kind text not null,                           -- guide | ride
+  provider_id text references public.providers (id),
+  ride text,
+  title text,
+  subtitle text,
+  total_egp int,
+  start_code text,
+  status text not null default 'confirmed',     -- confirmed | started | completed | reported | cancelled
+  scheduled_for text,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  case_no text unique,
+  booking_id uuid references public.bookings (id) on delete set null,
+  type text not null,                           -- r_over | r_noshow | r_unsafe | r_notdesc | r_other
+  details text,
+  status text not null default 'open',          -- open | in_progress | refunded | resolved
+  created_at timestamptz default now(),
+  resolved_at timestamptz
+);
+
+create table if not exists public.sos_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  lat double precision,
+  lng double precision,
+  accuracy_m int,
+  booking_local_id text,
+  language text,
+  status text not null default 'new',           -- new | contacted | closed
+  created_at timestamptz default now()
+);
+
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  provider_id text not null references public.providers (id),
+  booking_id uuid references public.bookings (id) on delete set null,
+  stars int not null check (stars between 1 and 5),
+  comment text,
+  created_at timestamptz default now()
+);
+
+-- ========== security: each visitor sees only their own data ==========
+alter table public.profiles   enable row level security;
+alter table public.providers  enable row level security;
+alter table public.bookings   enable row level security;
+alter table public.reports    enable row level security;
+alter table public.sos_events enable row level security;
+alter table public.reviews    enable row level security;
+
+drop policy if exists "providers are public" on public.providers;
+create policy "providers are public" on public.providers for select to anon, authenticated using (active);
+
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile" on public.profiles for all to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "own bookings read" on public.bookings;
+create policy "own bookings read" on public.bookings for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own bookings insert" on public.bookings;
+create policy "own bookings insert" on public.bookings for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists "own reports read" on public.reports;
+create policy "own reports read" on public.reports for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own reports insert" on public.reports;
+create policy "own reports insert" on public.reports for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists "own sos insert" on public.sos_events;
+create policy "own sos insert" on public.sos_events for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "own sos read" on public.sos_events;
+create policy "own sos read" on public.sos_events for select to authenticated using (user_id = auth.uid());
+
+drop policy if exists "own reviews" on public.reviews;
+create policy "own reviews" on public.reviews for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Private vetting records (licence, ID check, visit date). RLS is on with no policy,
+-- so only you (in the Supabase dashboard) can read or edit them; the app never can.
+create table if not exists public.provider_vetting (
+  provider_id text primary key references public.providers (id) on delete cascade,
+  licence_no text,
+  id_checked boolean default false,
+  training_done boolean default false,
+  visit_date date,
+  notes text
+);
+alter table public.provider_vetting enable row level security;
+
+-- ========== sample providers (replace with your real, vetted providers) ==========
+insert into public.providers (id, name, name_ar, kind, female, languages, rating, reviews_count, price_egp, service_en, service_ar, bio_en, bio_ar, verified) values
+ ('mona',    'Mona',    'منى',  'guide',   true,  '{EN,DE}',    4.9, 212, 1400, 'Licensed Egyptologist · Pyramids & GEM', 'مرشدة مرخصة · الأهرامات والمتحف الكبير', 'Egyptologist with 9 years guiding. Calm pace, great with first-timers.', 'مرشدة سياحية بخبرة ٩ سنوات.', true),
+ ('salma',   'Salma',   'سلمى', 'guide',   true,  '{EN,FR,AR}', 4.8, 156, 1300, 'Islamic Cairo & Khan El Khalili', 'القاهرة الإسلامية وخان الخليلي', 'Grew up near Al-Muizz Street. Food and bazaar evenings.', 'نشأت قرب شارع المعز.', true),
+ ('ahmed',   'Ahmed',   'أحمد', 'guide',   false, '{EN,ES}',    4.9, 301, 1500, 'Full-day Giza & Saqqara', 'يوم كامل الجيزة وسقارة', 'Licensed guide, ex-archaeology student, loves Saqqara.', 'مرشد مرخص.', true),
+ ('hassan',  'Hassan',  'حسن',  'camel',   false, '{EN,AR}',    4.7,  98,  600, 'Camel ride, 30 min · fixed route', 'ركوب جمل ٣٠ دقيقة · مسار ثابت', 'Family business at the Giza plateau. Photos included.', 'عمل عائلي في هضبة الجيزة.', true),
+ ('youssef', 'Youssef', 'يوسف', 'felucca', false, '{EN,IT}',    4.8, 120,  800, 'Felucca captain · 1 hour', 'ريّس فلوكة · ساعة', 'Third-generation Nile sailor.', 'بحّار نيل من الجيل الثالث.', true)
+on conflict (id) do update set
+  name = excluded.name, name_ar = excluded.name_ar, kind = excluded.kind, female = excluded.female, languages = excluded.languages,
+  rating = excluded.rating, reviews_count = excluded.reviews_count, price_egp = excluded.price_egp,
+  service_en = excluded.service_en, service_ar = excluded.service_ar, bio_en = excluded.bio_en, bio_ar = excluded.bio_ar;

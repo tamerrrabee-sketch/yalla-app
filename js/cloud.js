@@ -1,0 +1,149 @@
+// Yalla cloud layer: Supabase (free tier) for accounts, bookings, reports, SOS and the provider list.
+// The app works fully offline without it: everything is saved on the phone first, then synced.
+// Failed writes wait in an outbox and are retried when the phone is back online.
+const cfg = window.YALLA_CONFIG || {};
+const YC = { enabled: false, user: null, ready: false };
+window.YC = YC;
+
+const OUTBOX = 'yalla-outbox';
+const emit = () => window.dispatchEvent(new Event('yalla-cloud'));
+const appReady = () => new Promise(res => (window.YallaApp ? res() : window.addEventListener('yalla-app-ready', res, { once: true })));
+const toast = m => window.YallaApp && window.YallaApp.toast(m);
+const ar = () => window.YallaApp && window.YallaApp.state().lang === 'ar';
+
+// Everything below is a no-op until the Supabase URL and anon key are set in config.js
+const noop = async () => ({ ok: false, msg: 'Cloud sync is not set up yet.' });
+Object.assign(YC, { saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
+
+if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')) {
+  const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+  const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'yalla-auth' }
+  });
+  YC.sb = sb;
+  YC.enabled = true;
+
+  const outbox = {
+    read() { try { return JSON.parse(localStorage.getItem(OUTBOX) || '[]'); } catch (_) { return []; } },
+    write(a) { try { localStorage.setItem(OUTBOX, JSON.stringify(a)); } catch (_) {} },
+    push(job) { const a = this.read(); a.push(job); this.write(a); }
+  };
+
+  // Make sure there is a user: a free anonymous guest account until the visitor signs up.
+  async function ensureUser() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) { YC.user = data.session.user; return YC.user; }
+    const r = await sb.auth.signInAnonymously().catch(e => ({ error: e }));
+    if (!r.error && r.data && r.data.user) YC.user = r.data.user;
+    return YC.user;
+  }
+
+  // ---- writers (each returns quickly; the work continues in the background) ----
+  async function insertBooking(b) {
+    const row = { local_id: b.id, kind: b.kind, ride: b.ride || null, title: b.title, subtitle: b.sub, total_egp: b.total,
+      start_code: b.code, status: b.status, scheduled_for: b.when || null };
+    const { data, error } = await sb.from('bookings').insert(row).select('id').single();
+    if (error) throw error;
+    return data.id;
+  }
+  async function insertReport(r, cloudBookingId) {
+    const { error } = await sb.from('reports').insert({ case_no: r.id, type: r.type, details: r.text || '', booking_id: cloudBookingId || null });
+    if (error) throw error;
+  }
+  async function insertSOS(pos, booking) {
+    const { error } = await sb.from('sos_events').insert({
+      lat: pos ? pos.coords.latitude : null, lng: pos ? pos.coords.longitude : null,
+      accuracy_m: pos ? Math.round(pos.coords.accuracy) : null, booking_local_id: booking ? booking.id : null,
+      language: ar() ? 'ar' : 'en'
+    });
+    if (error) throw error;
+  }
+
+  async function run(job) {
+    if (!(await ensureUser())) throw new Error('no user');
+    const S = window.YallaApp.state();
+    if (job.t === 'booking') {
+      const b = S.bookings.find(x => x.id === job.id); if (!b || b.cloudId) return;
+      b.cloudId = await insertBooking(b); window.YallaApp.save();
+    } else if (job.t === 'report') {
+      const r = S.reports.find(x => x.id === job.id); if (!r || r.synced) return;
+      const b = r.booking ? S.bookings.find(x => x.id === r.booking) : null;
+      await insertReport(r, b && b.cloudId); r.synced = true; window.YallaApp.save();
+    } else if (job.t === 'sos') {
+      await insertSOS(job.pos ? { coords: job.pos } : null, job.booking ? { id: job.booking } : null);
+    } else if (job.t === 'profile') {
+      const { error } = await sb.from('profiles').upsert({ id: YC.user.id, ...job.data });
+      if (error) throw error;
+    }
+  }
+  async function enqueue(job) {
+    try { await run(job); emit(); return true; }
+    catch (e) { outbox.push(job); return false; }
+  }
+  async function flush() {
+    const jobs = outbox.read(); if (!jobs.length || !navigator.onLine) return;
+    outbox.write([]);
+    for (const j of jobs) { try { await run(j); } catch (_) { outbox.push(j); } }
+    emit();
+  }
+
+  YC.saveBooking = b => enqueue({ t: 'booking', id: b.id });
+  YC.saveReport = r => enqueue({ t: 'report', id: r.id });
+  YC.saveProfile = (p, lang) => enqueue({ t: 'profile', data: { name: p.name || null, nationality: p.nationality, purpose: p.purpose,
+    travel_party: p.who, budget: p.budget, step_free: !!p.access, language: lang } });
+  YC.sendSOS = booking => new Promise(resolve => {
+    const send = pos => enqueue({ t: 'sos', booking: booking ? booking.id : null,
+      pos: pos ? { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy } : null }).then(resolve);
+    if (!navigator.geolocation) return send(null);
+    navigator.geolocation.getCurrentPosition(send, () => send(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  });
+
+  // ---- accounts ----
+  const msg = (en, arb) => (ar() ? arb : en);
+  YC.signUp = async (email, password) => {
+    if (!email || (password || '').length < 6) return { ok: false, msg: msg('Enter an email and a password of 6+ characters.', 'اكتب الإيميل وكلمة سر ٦ حروف أو أكثر.') };
+    // A guest keeps all their bookings: the guest account is upgraded in place.
+    const u = await ensureUser();
+    const r = u && u.is_anonymous ? await sb.auth.updateUser({ email, password }) : await sb.auth.signUp({ email, password });
+    if (r.error) return { ok: false, msg: r.error.message };
+    return { ok: true, msg: msg('Check your email to confirm your account.', 'افتح إيميلك وأكّد الحساب.') };
+  };
+  YC.signIn = async (email, password) => {
+    const r = await sb.auth.signInWithPassword({ email, password });
+    if (r.error) return { ok: false, msg: r.error.message };
+    await pullBookings();
+    return { ok: true, msg: msg('Signed in.', 'تم تسجيل الدخول.') };
+  };
+  YC.signOut = async () => { await sb.auth.signOut(); YC.user = null; await ensureUser(); emit(); };
+
+  // Bookings made on another phone appear here after sign-in.
+  async function pullBookings() {
+    const { data, error } = await sb.from('bookings').select('*').order('created_at');
+    if (error || !data) return;
+    const S = window.YallaApp.state();
+    for (const row of data) {
+      if (S.bookings.find(b => b.cloudId === row.id || b.id === row.local_id)) continue;
+      S.bookings.push({ id: row.local_id || ('c' + row.id), cloudId: row.id, kind: row.kind, ride: row.ride, title: row.title, sub: row.subtitle,
+        total: row.total_egp, code: row.start_code, status: row.status, when: row.scheduled_for || '' });
+    }
+    window.YallaApp.save(); emit();
+  }
+
+  // Verified providers come from the database (falls back to the built-in list offline).
+  async function loadProviders() {
+    const { data, error } = await sb.from('providers').select('*').eq('active', true).order('rating', { ascending: false });
+    if (error || !data || !data.length) return;
+    window.YallaApp.setGuides(data.map(p => ({ id: p.id, name: p.name, ar: p.name_ar || p.name, f: !!p.female, langs: p.languages || [],
+      rating: Number(p.rating) || 0, n: p.reviews_count || 0, price: p.price_egp,
+      svc: { en: p.service_en, ar: p.service_ar || p.service_en }, bio: { en: p.bio_en || '', ar: p.bio_ar || p.bio_en || '' } })));
+  }
+
+  sb.auth.onAuthStateChange((_e, session) => { YC.user = session ? session.user : null; emit(); });
+  window.addEventListener('online', flush);
+
+  await appReady();
+  await ensureUser();
+  YC.ready = true; emit();
+  loadProviders().catch(() => {});
+  flush().catch(() => {});
+}

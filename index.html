@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E6E6B">
+<meta name="description" content="Yalla: one trusted app for every visitor to Egypt. Verified guides and drivers, fixed prices, SOS and help in your language.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Yalla">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<script src="config.js"></script>
+<script type="module" src="js/cloud.js"></script>
+<title>Yalla – Let’s go, Egypt</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{--teal:#055C66;--teal-d:#04464E;--teal-l:#E3EFEE;--ink:#13202B;--muted:#5A6670;--sand:#F7F3EC;--line:#E6DFD2;--gold:#C98A2E;--gold-l:#FBF1DC;--sos:#C2410C;--sos-l:#FFF1EA;--white:#fff;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#E9E3D7}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);display:flex;justify-content:center}
+[dir=rtl] body,[dir=rtl] button,[dir=rtl] input,[dir=rtl] select,[dir=rtl] textarea{font-family:'IBM Plex Sans Arabic',Inter,sans-serif}
+#app{width:100%;max-width:440px;min-height:100%;background:var(--sand);position:relative;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.08)}
+@media(min-width:900px){body{padding:24px 0}#app{min-height:calc(100vh - 48px);border-radius:28px;overflow:hidden}}
+.h-display{font-family:'Space Grotesk',sans-serif}
+[dir=rtl] .h-display{font-family:'IBM Plex Sans Arabic',sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--teal)}
+.top{display:flex;align-items:center;gap:10px;padding:14px 16px;position:sticky;top:0;background:rgba(247,243,236,.94);backdrop-filter:blur(8px);z-index:5}
+.top h1{font-size:18px;margin:0;flex:1}
+.iconbtn{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none}
+.pill{height:36px;padding:0 14px;border-radius:18px;border:1px solid #D9D2C5;background:#fff;font-weight:600;font-size:13px;white-space:nowrap}
+.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{flex:1;padding:4px 16px 120px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{flex-wrap:wrap}
+.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.btn{height:52px;border-radius:14px;border:none;background:var(--teal);color:#fff;font-weight:700;font-size:16px;width:100%}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #D9D2C5}
+.btn.dark{background:var(--ink)}
+.btn.sm{height:42px;font-size:14px;width:auto;padding:0 16px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.xs{font-size:12px}
+.b{font-weight:700}
+.sec-title{font-weight:700;font-size:16px;margin:18px 0 10px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:10px;background:var(--teal-l);color:var(--teal-d);font-size:12px;font-weight:600}
+.tag.gold{background:var(--gold-l);color:#7A4E10}
+.tag.demo{background:#EEE9E0;color:#5A6670}
+.banner{border-radius:var(--r);padding:16px;background:var(--teal);color:#fff;display:flex;gap:12px;align-items:flex-start}
+.warn{border-radius:12px;padding:12px 14px;background:var(--sos-l);color:#8A2E0A;font-size:13px;line-height:1.5}
+.info{border-radius:12px;padding:12px 14px;background:var(--teal-l);color:var(--teal-d);font-size:13px;line-height:1.5}
+.qa{height:84px;border-radius:14px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:12px;text-align:center;padding:4px}
+.qa svg{width:24px;height:24px}
+.list-item{display:flex;gap:12px;align-items:center;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;width:100%;text-align:start}
+.avatar{width:48px;height:48px;border-radius:24px;background:var(--teal-l);color:var(--teal);display:grid;place-items:center;font-weight:700;flex:none}
+.thumb{width:56px;height:56px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;font-weight:700}
+.nav{position:fixed;bottom:0;width:100%;max-width:440px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);height:68px;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{border:none;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted)}
+.nav button.on{color:var(--teal)}
+.nav svg{width:22px;height:22px}
+.sos-fab{position:fixed;bottom:80px;z-index:11;width:60px;height:60px;border-radius:30px;border:none;background:var(--sos);color:#fff;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(194,65,12,.35);user-select:none;-webkit-user-select:none;touch-action:none}
+.sos-fab .ring{position:absolute;inset:-4px;border-radius:50%;border:4px solid rgba(194,65,12,.25)}
+input,select,textarea{font:inherit;height:48px;border-radius:12px;border:1px solid #D9D2C5;padding:0 12px;background:#fff;width:100%;color:var(--ink)}
+textarea{height:96px;padding:12px;resize:none}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.check{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px}
+.check input{width:22px;height:22px;flex:none}
+.opt{border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;text-align:start;width:100%}
+.opt.on{border:2px solid var(--teal);background:var(--teal-l)}
+.progress{display:flex;gap:6px}.progress span{flex:1;height:4px;border-radius:2px;background:#D9D2C5}.progress span.on{background:var(--teal)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;z-index:50;max-width:380px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.overlay{position:fixed;inset:0;background:rgba(19,32,43,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--sand);width:100%;max-width:440px;border-radius:24px 24px 0 0;padding:20px 16px 28px;max-height:88vh;overflow:auto}
+.spinner{width:36px;height:36px;border-radius:50%;border:4px solid var(--teal-l);border-top-color:var(--teal);animation:spin 1s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{height:76px;border-radius:14px;background:linear-gradient(90deg,#eee8dd,#f7f2ea,#eee8dd);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.map{position:relative;height:300px;border-radius:var(--r);overflow:hidden;background:#EAE3D2;border:1px solid var(--line)}
+.pin{position:absolute;transform:translate(-50%,-100%);border:none;background:none;padding:0}
+.pin span{display:block;width:28px;height:28px;border-radius:14px 14px 14px 2px;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.hero{border-radius:24px;padding:24px;background:linear-gradient(160deg,#138A85,#073F3D);color:#fff}
+.code{font-family:'Space Grotesk',monospace;font-size:34px;letter-spacing:.3em;font-weight:700}
+.seg{display:flex;background:#EAE3D7;border-radius:12px;padding:4px}
+.seg button{flex:1;height:36px;border:none;border-radius:9px;background:none;font-weight:600;font-size:13px}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.lang{height:36px;padding:0 12px;border-radius:18px;border:1px solid #D9D2C5;background:#fff;font-weight:700;font-size:13px}
+.scroll-x{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.scroll-x::-webkit-scrollbar{display:none}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--teal);flex:none}
+hr.s{border:none;border-top:1px solid var(--line);margin:4px 0}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<script>
+(function(){
+const ICON = "icons/mark.png";
+const LOGO = "icons/logo.png";
+// ---------------- storage ----------------
+const KEY='yalla-demo-v1';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const defaultItin=[[{id:'pyramids',time:'08:00'},{id:'gem',time:'13:00'},{id:'khan',time:'19:00'}],[{id:'coptic',time:'09:30'},{id:'tahrir',time:'12:30'},{id:'felucca',time:'17:30'}],[]];
+let S=load()||{lang:'en',onboarded:false,profile:{name:'',nationality:'DE',purpose:'ancient',who:'solo',budget:'mid',access:false,arrive:'',days:3,interests:['history','food']},currency:'EUR',itin:defaultItin,bookings:[],reports:[],visa:{},depart:{},care:{step:0,hospital:null}};
+let view={name:S.onboarded?'home':'welcome',p:{}},stack=[];
+// ---------------- i18n ----------------
+const T={
+en:{appTag:'Let’s go, Egypt',demo:'Sample',demoNote:'Early version · sample providers and prices',getStarted:'Get started',skip:'Skip',next:'Next',back:'Back',done:'Done',save:'Save',cancel:'Cancel',continue:'Continue',
+p1:'Verified people',p1d:'Every driver, guide and operator is ID-checked and rated.',p2:'Fixed prices',p2d:'See the full price first and pay in the app. No haggling.',p3:'Help in your language',p3d:'SOS and 24/7 support, wherever you are.',
+ob1:'About your trip',nationality:'Nationality',name:'Your first name',arrive:'Arrival date',days:'Number of days',ob2:'What brings you to Egypt?',who:'Who’s travelling?',ob3:'Budget & needs',budget:'Budget',stepfree:'I need step-free access',interests:'Interests',
+purpose_ancient:'History & culture',purpose_sea:'Beach & sea',purpose_medical:'Medical',purpose_study:'Study',purpose_business:'Business',purpose_family:'Visiting family',
+who_solo:'Just me',who_couple:'Couple',who_family:'Family',who_group:'Group',budget_low:'Budget',budget_mid:'Mid-range',budget_high:'Premium',
+int_history:'History',int_food:'Food',int_markets:'Markets',int_nile:'Nile',int_nature:'Nature',int_shopping:'Shopping',
+welcomeName:'Welcome to Cairo',dayOf:'Day {a} of {b}',home:'Home',explore:'Explore',mytrip:'My Trip',help:'Help',
+bannerT:'Verified & fixed price',bannerD:'Every provider here is ID-checked. You pay in the app, so there is nothing to negotiate on the spot.',
+heatT:'Heat alert',heatD:'38°C expected at Giza after 12:00. Visit early, carry water, find shade.',
+qa_plan:'Plan',qa_move:'Move',qa_guides:'Guides',qa_eat:'Eat',qa_stay:'Stay',qa_explore:'Explore',qa_price:'Fair price',qa_visa:'Visa',qa_care:'Care',qa_arrival:'Arrival',qa_bookings:'Bookings',qa_tips:'Travel tips',
+today:'Today',seeTrip:'Open My Trip',nothingToday:'Nothing planned today.',free6:'Have 6 free hours?',free6d:'Pyramids at sunrise → Grand Egyptian Museum → Khan El Khalili evening.',addPlan:'Add this plan',
+visaT:'Visa guide',yourVisa:'Your visa option (sample)',visaSample:'Sample guidance — always confirm on the official portal before you travel.',docs:'Documents checklist',d1:'Passport valid 6+ months',d2:'Return or onward ticket',d3:'Hotel booking or address',d4:'Card for the visa fee',visaWarn:'At the airport, pay visa fees only at official bank counters. Ignore anyone offering to “speed up” your visa.',officialPortal:'Official e-visa portal',remind:'Remind me 2 weeks before',
+arrivalT:'Arrival mode',arrivalHi:'Welcome to Egypt',pickup:'Your pickup',noPickup:'No pickup booked yet.',bookPickup:'Book airport pickup',simT:'SIM / eSIM',simD:'Buy at official shops in arrivals.',cashT:'Cash',cashD:'Use bank ATMs inside the terminal.',toutT:'Ignore touts',toutD:'Your driver is already booked. A polite “No, thank you” is enough.',tipT:'Tipping',tipD:'Small tips are normal. See the tipping guide.',showDriver:'Show this to your driver',hotelAddr:'[Your hotel name], Giza',
+tripT:'My Trip',day:'Day {n}',addActivity:'Add activity',remove:'Remove',up:'Move up',down:'Move down',emptyDay:'No activities yet. Add one from the suggestions.',suggestions:'Suggestions',added:'Added to Day {n}',reset:'Reset sample plan',
+exploreT:'Explore',list:'List',mapV:'Map',all:'All',cat_sight:'Sights',cat_food:'Food',cat_useful:'Useful',accessible:'Step-free',mapNote:'Illustrative map · sample locations',
+entry:'Official entry',hours:'Opening hours',camera:'Camera fee',fakeFees:'Nobody official asks for extra “fees” at the gate. Tickets are sold only at the counter or online.',addToTrip:'Add to My Trip',bookGuide:'Book a licensed guide',
+guidesT:'Verified guides',female:'Female guide',langs:'Languages',fromPrice:'From',book:'Book',verified:'Verified',sampleRating:'sample rating',about:'About',reviewsSample:'Sample reviews',
+moveT:'Move',from:'From',to:'To',options:'Choose a ride',estimate:'estimate',seeOptions:'See prices',searching:'Finding verified drivers…',
+t_metro:'Metro / public transport',t_metroD:'Cheapest, can be crowded',t_eco:'Economy ride',t_ecoD:'Verified driver, standard car',t_private:'Private verified driver',t_privateD:'English-speaking, A/C, waits for you',t_premium:'Premium ride',t_premiumD:'Larger car, top-rated drivers',t_airport:'Airport pickup',t_airportD:'Meet & greet at arrivals',
+noMetroBook:'Public transport can’t be booked in the app. Tap for route tips.',
+checkoutT:'Confirm booking',total:'Total, final',inCurrency:'In your currency',guarantee:'Yalla Guarantee',guaranteeD:'No extra charges on the day. If anything goes wrong, we fix it or refund you within 48 hours.',cancelPolicy:'Free cancellation until 24 hours before. You’ll get a 4-digit start code to give your provider when you meet.',pay:'Confirm booking',payNote:'You pay the provider this fixed price when you meet. Online payment is coming soon.',when:'When',people:'People',
+confirmed:'Booking confirmed',startCode:'Your start code',startCodeD:'Give this code to your provider only when you meet.',viewBookings:'My bookings',
+rideT:'Your ride',arriving:'Arriving in {m} min',onTrip:'On the way',arrived:'Arrived',shareTrip:'Share trip',chat:'Chat (translated)',report:'Report issue',demoShare:'Trip link copied (demo).',
+bookingsT:'My bookings',noBookings:'No bookings yet.',findGuide:'Find a guide',status_confirmed:'Confirmed',status_reported:'Issue reported',
+reportT:'Report an issue',whatHappened:'What happened?',r_over:'Asked to pay more than the fixed price',r_noshow:'Provider didn’t show up',r_unsafe:'I felt unsafe or harassed',r_notdesc:'Service not as described',r_other:'Something else',moreDetails:'Tell us more (any language)',sendReport:'Send report',reportSent:'Report received',caseNo:'Case number',reportSLA:'We reply within 1 hour and decide within 48 hours. Don’t pay anything extra.',
+priceT:'Fair Price Check',searchItem:'Search an item or service',sampleData:'Sample ranges for testing, not official prices.',tipCalc:'Tipping calculator',bill:'Bill amount (EGP)',tipPct:'Tip',tipIs:'Suggested tip',tipGuide:'Who to tip',
+eatT:'Eat like a local',stayT:'Stay',priceRange:'Price',dist:'away',halal:'Halal',veg:'Vegetarian',filterBudget:'Budget',
+careT:'Care Journey',careD:'Compare accredited hospitals, get a quote and one coordinator from arrival to recovery.',compare:'Compare hospitals (sample)',requestQuote:'Request quote',quoteReq:'Quote requested (demo)',tracker:'Your journey',c1:'Send reports & doctor opinion',c2:'Medical visa letter',c3:'Airport pickup + translator',c4:'Treatment',c5:'Recovery stay',c6:'Follow-up video call',noAdvice:'Yalla coordinates bookings and does not give medical advice.',
+helpT:'Help',sosHold:'Hold for SOS',sosHoldD:'Hold the SOS button for 3 seconds. In this demo no alert is sent.',emergency:'Emergency numbers',police:'Police',ambulance:'Ambulance',touristPolice:'Tourist police',verifyNums:'Placeholder numbers — confirm before launch.',faq:'Questions',phrase:'Phrasebook (offline)',tips:'Travel tips',departure:'Departure checklist',dep1:'Check out & settle hotel bill',dep2:'Airport transfer booked',dep3:'Leave 3+ hours before international flights',dep4:'Keep some EGP for tips',dep5:'Rate your providers',flightCard:'Flight update (sample)',flightD:'MS 785 · Cairo → Berlin · On time (sample)',transferCard:'Airport transfer',contact:'Contact support',contactD:'WhatsApp: [support number] · Email: [support email] (demo)',
+sosT:'SOS',sosSent:'Help is on the way (demo)',sosSentD:'Your SOS and location have been sent to the Yalla team. If you are in danger, call the numbers below now.',callTP:'Call tourist police',cancelSos:'I’m safe — cancel',holding:'Keep holding…',
+tipsList:['Agree nothing outside the app: the price in Yalla is final.','At sites, buy tickets only at the official counter or online.','Say “No, thank you” firmly and keep walking.','Dress modestly at mosques and churches; carry a scarf.','Small tips are customary for services; see the tipping guide.','Carry small notes; many places don’t have change.'],
+faqs:[['Is the price really final?','Yes. Providers cannot ask for more. If they do, report it and we refund you.'],['What if my driver doesn’t come?','Tap Report issue. You get a replacement or full refund plus 10% credit.'],['Can I choose a female guide?','Yes. Use the “Female guide” filter.']],
+settings:'Settings',currency:'Currency',language:'Language',resetDemo:'Clear data on this phone',resetDone:'Demo data reset',loading:'Loading…',error:'Something went wrong. Please try again.',retry:'Try again',offline:'You’re offline. Saved bookings and tips still work.',minutes:'min',
+pendingSOS:'SOS',sample:'sample'},
+ar:{appTag:'يلا نكتشف مصر',demo:'مثال',demoNote:'نسخة أولى · مقدّمو خدمة وأسعار للتجربة',getStarted:'ابدأ',skip:'تخطي',next:'التالي',back:'رجوع',done:'تم',save:'حفظ',cancel:'إلغاء',continue:'متابعة',
+p1:'أشخاص موثّقون',p1d:'كل سائق ومرشد ومقدّم خدمة تم التحقق من هويته وتقييمه.',p2:'أسعار ثابتة',p2d:'اعرف السعر كاملًا وادفع في التطبيق. بدون فصال.',p3:'مساعدة بلغتك',p3d:'زر طوارئ ودعم على مدار الساعة أينما كنت.',
+ob1:'عن رحلتك',nationality:'الجنسية',name:'اسمك الأول',arrive:'تاريخ الوصول',days:'عدد الأيام',ob2:'ما سبب زيارتك لمصر؟',who:'من المسافر؟',ob3:'الميزانية والاحتياجات',budget:'الميزانية',stepfree:'أحتاج إلى وصول بدون درج',interests:'الاهتمامات',
+purpose_ancient:'التاريخ والثقافة',purpose_sea:'البحر والشواطئ',purpose_medical:'علاج',purpose_study:'دراسة',purpose_business:'عمل',purpose_family:'زيارة عائلية',
+who_solo:'أنا فقط',who_couple:'زوجان',who_family:'عائلة',who_group:'مجموعة',budget_low:'اقتصادية',budget_mid:'متوسطة',budget_high:'فاخرة',
+int_history:'التاريخ',int_food:'الطعام',int_markets:'الأسواق',int_nile:'النيل',int_nature:'الطبيعة',int_shopping:'التسوق',
+welcomeName:'أهلًا بك في القاهرة',dayOf:'اليوم {a} من {b}',home:'الرئيسية',explore:'استكشف',mytrip:'رحلتي',help:'مساعدة',
+bannerT:'موثّق وبسعر ثابت',bannerD:'كل مقدّم خدمة هنا تم التحقق منه. تدفع في التطبيق فلا داعي للتفاوض.',
+heatT:'تنبيه حرارة',heatD:'متوقع ٣٨° في الجيزة بعد الظهر. زُر مبكرًا واحمل الماء.',
+qa_plan:'خطط',qa_move:'تنقّل',qa_guides:'مرشدون',qa_eat:'أكل',qa_stay:'إقامة',qa_explore:'استكشف',qa_price:'سعر عادل',qa_visa:'التأشيرة',qa_care:'العلاج',qa_arrival:'الوصول',qa_bookings:'حجوزاتي',qa_tips:'نصائح السفر',
+today:'اليوم',seeTrip:'افتح رحلتي',nothingToday:'لا شيء مخطط اليوم.',free6:'عندك ٦ ساعات فراغ؟',free6d:'الأهرامات عند الشروق ← المتحف المصري الكبير ← خان الخليلي مساءً.',addPlan:'أضف هذه الخطة',
+visaT:'دليل التأشيرة',yourVisa:'خيار التأشيرة (مثال)',visaSample:'إرشادات تجريبية — تأكد دائمًا من البوابة الرسمية قبل السفر.',docs:'قائمة المستندات',d1:'جواز سفر صالح لأكثر من ٦ أشهر',d2:'تذكرة عودة أو مغادرة',d3:'حجز فندق أو عنوان',d4:'بطاقة لدفع رسوم التأشيرة',visaWarn:'في المطار ادفع رسوم التأشيرة فقط في البنوك الرسمية. تجاهل من يعرض "تسريع" التأشيرة.',officialPortal:'بوابة التأشيرة الإلكترونية الرسمية',remind:'ذكّرني قبل السفر بأسبوعين',
+arrivalT:'وضع الوصول',arrivalHi:'أهلًا بك في مصر',pickup:'سائقك',noPickup:'لا يوجد حجز استقبال بعد.',bookPickup:'احجز الاستقبال من المطار',simT:'شريحة / eSIM',simD:'اشترِ من المتاجر الرسمية في صالة الوصول.',cashT:'النقود',cashD:'استخدم ماكينات البنوك داخل المبنى.',toutT:'تجاهل الوسطاء',toutD:'سائقك محجوز بالفعل. يكفي أن تقول "لا، شكرًا" بلطف.',tipT:'البقشيش',tipD:'البقشيش الصغير معتاد. راجع دليل البقشيش.',showDriver:'اعرض هذا على السائق',hotelAddr:'[اسم الفندق]، الجيزة',
+tripT:'رحلتي',day:'اليوم {n}',addActivity:'أضف نشاطًا',remove:'حذف',up:'لأعلى',down:'لأسفل',emptyDay:'لا توجد أنشطة بعد. أضف من الاقتراحات.',suggestions:'اقتراحات',added:'أُضيف إلى اليوم {n}',reset:'إعادة الخطة التجريبية',
+exploreT:'استكشف',list:'قائمة',mapV:'خريطة',all:'الكل',cat_sight:'معالم',cat_food:'طعام',cat_useful:'خدمات',accessible:'بدون درج',mapNote:'خريطة توضيحية · مواقع تجريبية',
+entry:'سعر الدخول الرسمي',hours:'مواعيد العمل',camera:'رسوم التصوير',fakeFees:'لا يطلب أي موظف رسمي "رسومًا" إضافية عند البوابة. التذاكر تُباع فقط في الشباك أو أونلاين.',addToTrip:'أضف إلى رحلتي',bookGuide:'احجز مرشدًا مرخصًا',
+guidesT:'مرشدون موثّقون',female:'مرشدة',langs:'اللغات',fromPrice:'من',book:'احجز',verified:'موثّق',sampleRating:'تقييم تجريبي',about:'نبذة',reviewsSample:'مراجعات تجريبية',
+moveT:'تنقّل',from:'من',to:'إلى',options:'اختر الرحلة',estimate:'تقديري',seeOptions:'اعرض الأسعار',searching:'جارٍ البحث عن سائقين موثّقين…',
+t_metro:'المترو / المواصلات العامة',t_metroD:'الأرخص وقد يكون مزدحمًا',t_eco:'رحلة اقتصادية',t_ecoD:'سائق موثّق وسيارة عادية',t_private:'سائق خاص موثّق',t_privateD:'يتحدث الإنجليزية، مكيّف، ينتظرك',t_premium:'رحلة مميزة',t_premiumD:'سيارة أكبر وأعلى السائقين تقييمًا',t_airport:'استقبال من المطار',t_airportD:'استقبال في صالة الوصول',
+noMetroBook:'لا يمكن حجز المواصلات العامة في التطبيق. اضغط لنصائح الطريق.',
+checkoutT:'تأكيد الحجز',total:'الإجمالي النهائي',inCurrency:'بعملتك',guarantee:'ضمان يلا',guaranteeD:'لا رسوم إضافية يوم الخدمة. إذا حدثت مشكلة نصلحها أو نرد لك المبلغ خلال ٤٨ ساعة.',cancelPolicy:'إلغاء مجاني حتى ٢٤ ساعة قبل الموعد. ستحصل على كود بدء من ٤ أرقام تعطيه لمقدم الخدمة عند اللقاء.',pay:'تأكيد الحجز',payNote:'تدفع لمقدّم الخدمة هذا السعر الثابت عند اللقاء. الدفع أونلاين قريبًا.',when:'الموعد',people:'الأشخاص',
+confirmed:'تم تأكيد الحجز',startCode:'كود البدء',startCodeD:'أعطِ هذا الكود لمقدّم الخدمة فقط عند اللقاء.',viewBookings:'حجوزاتي',
+rideT:'رحلتك',arriving:'يصل خلال {m} دقيقة',onTrip:'في الطريق',arrived:'وصلت',shareTrip:'شارك الرحلة',chat:'محادثة (مترجمة)',report:'أبلغ عن مشكلة',demoShare:'تم نسخ رابط الرحلة (تجريبي).',
+bookingsT:'حجوزاتي',noBookings:'لا توجد حجوزات بعد.',findGuide:'ابحث عن مرشد',status_confirmed:'مؤكد',status_reported:'تم الإبلاغ',
+reportT:'أبلغ عن مشكلة',whatHappened:'ماذا حدث؟',r_over:'طُلب مني دفع أكثر من السعر الثابت',r_noshow:'مقدّم الخدمة لم يحضر',r_unsafe:'شعرت بعدم الأمان أو تعرضت لتحرش',r_notdesc:'الخدمة ليست كما هو موصوف',r_other:'شيء آخر',moreDetails:'أخبرنا بالمزيد (بأي لغة)',sendReport:'أرسل البلاغ',reportSent:'تم استلام البلاغ',caseNo:'رقم الحالة',reportSLA:'نرد خلال ساعة ونقرر خلال ٤٨ ساعة. لا تدفع أي مبلغ إضافي.',
+priceT:'فحص السعر العادل',searchItem:'ابحث عن منتج أو خدمة',sampleData:'نطاقات تجريبية للاختبار وليست أسعارًا رسمية.',tipCalc:'حاسبة البقشيش',bill:'قيمة الفاتورة (ج.م)',tipPct:'البقشيش',tipIs:'البقشيش المقترح',tipGuide:'لمن تعطي البقشيش',
+eatT:'كُل مثل أهل البلد',stayT:'الإقامة',priceRange:'السعر',dist:'بعيدًا',halal:'حلال',veg:'نباتي',filterBudget:'اقتصادي',
+careT:'رحلة العلاج',careD:'قارن المستشفيات المعتمدة واحصل على عرض سعر ومنسق واحد من الوصول حتى التعافي.',compare:'قارن المستشفيات (مثال)',requestQuote:'اطلب عرض سعر',quoteReq:'تم طلب العرض (تجريبي)',tracker:'رحلتك',c1:'إرسال التقارير ورأي الطبيب',c2:'خطاب تأشيرة علاجية',c3:'استقبال من المطار + مترجم',c4:'العلاج',c5:'إقامة التعافي',c6:'متابعة بالفيديو',noAdvice:'يلا ينسّق الحجوزات ولا يقدّم نصائح طبية.',
+helpT:'مساعدة',sosHold:'اضغط مطولًا للطوارئ',sosHoldD:'اضغط على زر الطوارئ ٣ ثوانٍ. في النسخة التجريبية لا يُرسل أي تنبيه.',emergency:'أرقام الطوارئ',police:'الشرطة',ambulance:'الإسعاف',touristPolice:'شرطة السياحة',verifyNums:'أرقام مؤقتة — يجب التأكد منها قبل الإطلاق.',faq:'أسئلة',phrase:'عبارات مفيدة (بدون إنترنت)',tips:'نصائح السفر',departure:'قائمة المغادرة',dep1:'تسجيل الخروج ودفع حساب الفندق',dep2:'حجز التوصيل للمطار',dep3:'تحرك قبل الرحلات الدولية بـ٣ ساعات أو أكثر',dep4:'احتفظ ببعض الجنيهات للبقشيش',dep5:'قيّم مقدّمي الخدمة',flightCard:'تحديث الرحلة (مثال)',flightD:'MS 785 · القاهرة ← برلين · في الموعد (مثال)',transferCard:'التوصيل للمطار',contact:'تواصل مع الدعم',contactD:'واتساب: [رقم الدعم] · بريد: [بريد الدعم] (تجريبي)',
+sosT:'طوارئ',sosSent:'المساعدة في الطريق (تجريبي)',sosSentD:'تم إرسال الاستغاثة وموقعك لفريق يلا. لو أنت في خطر اتصل بالأرقام دي فورًا.',callTP:'اتصل بشرطة السياحة',cancelSos:'أنا بخير — إلغاء',holding:'استمر في الضغط…',
+tipsList:['لا تتفق على شيء خارج التطبيق: السعر في يلا نهائي.','في المواقع اشترِ التذاكر من الشباك الرسمي أو أونلاين فقط.','قل "لا، شكرًا" بحزم واستمر في المشي.','البس ملابس محتشمة في المساجد والكنائس.','البقشيش معتاد للخدمات الصغيرة.','احمل فئات صغيرة فكثير من الأماكن لا يوجد بها فكة.'],
+faqs:[['هل السعر نهائي فعلًا؟','نعم. لا يمكن لمقدم الخدمة طلب المزيد. إن حدث ذلك أبلغنا ونرد لك المبلغ.'],['ماذا لو لم يحضر السائق؟','اضغط أبلغ عن مشكلة. تحصل على بديل أو استرداد كامل مع رصيد ١٠٪.'],['هل يمكنني اختيار مرشدة؟','نعم، استخدم فلتر "مرشدة".']],
+settings:'الإعدادات',currency:'العملة',language:'اللغة',resetDemo:'مسح البيانات من التليفون',resetDone:'تمت إعادة الضبط',loading:'جارٍ التحميل…',error:'حدث خطأ. حاول مرة أخرى.',retry:'إعادة المحاولة',offline:'أنت غير متصل. الحجوزات والنصائح المحفوظة ما زالت تعمل.',minutes:'دقيقة',
+pendingSOS:'طوارئ',sample:'مثال'}
+};
+Object.assign(T.en,{acct:'Your account',acctOff:'Cloud sync is not set up yet. Everything is saved on this phone.',acctWhy:'Create a free account to keep your bookings and reports safe and use them on any phone.',password:'Password (6+ characters)',signIn:'Sign in',signUp:'Create account',signOut:'Sign out',signedAs:'Signed in as',synced:'Synced',offlineSync:'Saved on phone',guestSync:'Guest · synced',install:'Install Yalla',installD:'Add Yalla to your home screen. It opens full-screen and works offline.',installIos:'On iPhone: tap the Share button, then “Add to Home Screen”.',installBtn:'Install',liveTemp:'Giza now',complaints:'Tourist complaints (24/7)'});
+Object.assign(T.ar,{acct:'حسابك',acctOff:'المزامنة السحابية غير مفعّلة بعد. كل حاجة محفوظة على تليفونك.',acctWhy:'اعمل حساب مجاني عشان حجوزاتك وبلاغاتك تفضل محفوظة وتستخدمها من أي تليفون.',password:'كلمة السر (٦ حروف أو أكثر)',signIn:'تسجيل الدخول',signUp:'إنشاء حساب',signOut:'تسجيل الخروج',signedAs:'مسجّل باسم',synced:'متزامن',offlineSync:'محفوظ على التليفون',guestSync:'زائر · متزامن',install:'ثبّت يلا',installD:'ضيف يلا للشاشة الرئيسية. بيفتح بملء الشاشة وبيشتغل من غير إنترنت.',installIos:'على الآيفون: اضغط زر المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».',installBtn:'تثبيت',liveTemp:'الجيزة الآن',complaints:'شكاوى السياح (٢٤ ساعة)'});
+const LIVE={temp:null};
+const COORDS={pyramids:[29.9792,31.1342],gem:[29.9947,31.1196],khan:[30.0477,31.2623],azhar:[30.0406,31.2645],coptic:[30.0059,31.2302],tahrir:[30.0478,31.2336],felucca:[30.0367,31.2283],citadel:[30.0287,31.2599],koshary:[30.0503,31.2394],pharmacy:[30.0626,31.2197],hospital:[30.0384,31.2109],atm:[29.9870,31.2118]};
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!!window.Capacitor;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
+const installCard=()=>{if(isStandalone())return '';if(window.__bip)return `<div class="card row between" style="margin-top:14px"><div><div class="b">${t('install')}</div><div class="xs muted" style="margin-top:2px">${t('installD')}</div></div><button class="btn sm" data-act="install">${t('installBtn')}</button></div>`;if(isIOS())return `<div class="card" style="margin-top:14px"><div class="b">${t('install')}</div><div class="xs muted" style="margin-top:4px;line-height:1.5">${t('installIos')}</div></div>`;return ''};
+const acctCard=()=>{const C=window.YC;if(!C||!C.enabled)return `<div class="card"><div class="b">${t('acct')}</div><div class="xs muted" style="margin-top:4px">${t('acctOff')}</div></div>`;const u=C.user;const signed=u&&!u.is_anonymous;
+ return `<div class="card stack" style="gap:10px"><div class="row between"><div class="b">${t('acct')}</div><span class="tag">${!navigator.onLine?t('offlineSync'):signed?t('synced'):u?t('guestSync'):t('offlineSync')}</span></div>${signed?`<div class="small">${t('signedAs')} <b>${esc(u.email||'')}</b></div><button class="btn sec" data-act="acctOut">${t('signOut')}</button>`:`<div class="xs muted" style="line-height:1.5">${t('acctWhy')}</div><label class="f">Email<input id="a-email" type="email" autocomplete="email" inputmode="email"></label><label class="f">${t('password')}<input id="a-pw" type="password" autocomplete="current-password" minlength="6"></label><div class="row"><button class="btn" style="flex:1" data-act="acctIn">${t('signIn')}</button><button class="btn sec" style="flex:1" data-act="acctUp">${t('signUp')}</button></div>`}</div>`};
+function t(k,v){let s=(T[S.lang]&&T[S.lang][k]!==undefined)?T[S.lang][k]:(T.en[k]!==undefined?T.en[k]:k);if(v&&typeof s==='string')for(const x in v)s=s.replace('{'+x+'}',v[x]);return s}
+const L=o=>o?(S.lang==='ar'&&o.ar?o.ar:o.en):'';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---------------- data (all sample) ----------------
+const NAT={DE:{en:'Germany',ar:'ألمانيا'},GB:{en:'United Kingdom',ar:'المملكة المتحدة'},US:{en:'United States',ar:'الولايات المتحدة'},CN:{en:'China',ar:'الصين'},SA:{en:'Saudi Arabia',ar:'السعودية'},IT:{en:'Italy',ar:'إيطاليا'},FR:{en:'France',ar:'فرنسا'},IN:{en:'India',ar:'الهند'},NG:{en:'Nigeria',ar:'نيجيريا'}};
+const RATES={EGP:1,USD:0.02,EUR:0.019,GBP:0.016,SAR:0.077}; // demo rates
+const SYM={EGP:'EGP',USD:'$',EUR:'€',GBP:'£',SAR:'SAR'};
+const PLACES={
+pyramids:{en:'Pyramids of Giza',ar:'أهرامات الجيزة',cat:'sight',area:{en:'Giza',ar:'الجيزة'},x:18,y:62,color:'#C98A2E',entry:700,hours:'08:00–17:00',cam:0,access:false,desc:{en:'The last standing wonder of the ancient world. Go early to beat heat and crowds.',ar:'آخر عجائب الدنيا القديمة الباقية. اذهب مبكرًا لتجنب الحر والزحام.'}},
+gem:{en:'Grand Egyptian Museum',ar:'المتحف المصري الكبير',cat:'sight',area:{en:'Giza',ar:'الجيزة'},x:26,y:52,color:'#0E6E6B',entry:1200,hours:'09:00–18:00',cam:0,access:true,desc:{en:'Home of the Tutankhamun collection. Allow at least 3 hours.',ar:'يضم مجموعة توت عنخ آمون. خصص ٣ ساعات على الأقل.'}},
+khan:{en:'Khan El Khalili',ar:'خان الخليلي',cat:'sight',area:{en:'Islamic Cairo',ar:'القاهرة الإسلامية'},x:70,y:30,color:'#7A3E9D',entry:0,hours:'10:00–23:00',cam:0,access:false,desc:{en:'Historic bazaar. Best in the evening with a local host.',ar:'سوق تاريخي. الأفضل مساءً مع مضيف محلي.'}},
+azhar:{en:'Al-Azhar Park',ar:'حديقة الأزهر',cat:'sight',area:{en:'Islamic Cairo',ar:'القاهرة الإسلامية'},x:76,y:38,color:'#2F8F4E',entry:40,hours:'09:00–22:00',cam:0,access:true,desc:{en:'Green hilltop park with sunset views over the old city.',ar:'حديقة خضراء بإطلالة على المدينة القديمة وقت الغروب.'}},
+coptic:{en:'Coptic Cairo',ar:'مصر القديمة',cat:'sight',area:{en:'Old Cairo',ar:'مصر القديمة'},x:56,y:62,color:'#1F4E79',entry:0,hours:'09:00–16:00',cam:0,access:false,desc:{en:'Hanging Church, Ben Ezra Synagogue and quiet lanes.',ar:'الكنيسة المعلقة ومعبد بن عزرا وشوارع هادئة.'}},
+tahrir:{en:'Egyptian Museum, Tahrir',ar:'المتحف المصري بالتحرير',cat:'sight',area:{en:'Downtown',ar:'وسط البلد'},x:58,y:36,color:'#A0522D',entry:550,hours:'09:00–17:00',cam:50,access:true,desc:{en:'The classic collection in a historic building downtown.',ar:'المجموعة الكلاسيكية في مبنى تاريخي بوسط البلد.'}},
+felucca:{en:'Nile felucca ride',ar:'جولة فلوكة في النيل',cat:'sight',area:{en:'Garden City',ar:'جاردن سيتي'},x:54,y:46,color:'#2B7A9B',entry:0,hours:'Any time',cam:0,access:false,desc:{en:'One hour on a traditional sailboat, best at sunset.',ar:'ساعة على مركب شراعي تقليدي، الأفضل وقت الغروب.'}},
+citadel:{en:'Citadel of Saladin',ar:'قلعة صلاح الدين',cat:'sight',area:{en:'Islamic Cairo',ar:'القاهرة الإسلامية'},x:72,y:48,color:'#8B5E3C',entry:550,hours:'09:00–17:00',cam:0,access:false,desc:{en:'Medieval fortress with the Mosque of Muhammad Ali.',ar:'قلعة من العصور الوسطى بها مسجد محمد علي.'}},
+koshary:{en:'Koshary corner (sample)',ar:'ركن الكشري (مثال)',cat:'food',area:{en:'Downtown',ar:'وسط البلد'},x:62,y:40,color:'#D97706',entry:0,hours:'10:00–02:00',access:true,desc:{en:'Egypt’s national comfort dish: rice, lentils, pasta, tomato and crispy onions.',ar:'الطبق الشعبي المصري: أرز وعدس ومكرونة وصلصة وبصل مقرمش.'}},
+pharmacy:{en:'24h pharmacy (sample)',ar:'صيدلية ٢٤ ساعة (مثال)',cat:'useful',area:{en:'Zamalek',ar:'الزمالك'},x:48,y:34,color:'#15803D',entry:0,hours:'24h',access:true,desc:{en:'Open all night. Ask for an English-speaking pharmacist.',ar:'مفتوحة طوال الليل.'}},
+hospital:{en:'International hospital (sample)',ar:'مستشفى دولي (مثال)',cat:'useful',area:{en:'Dokki',ar:'الدقي'},x:42,y:44,color:'#B91C1C',entry:0,hours:'24h',access:true,desc:{en:'Emergency department with English-speaking staff (sample).',ar:'قسم طوارئ وطاقم يتحدث الإنجليزية (مثال).'}},
+atm:{en:'Bank ATM (sample)',ar:'ماكينة صراف بنك (مثال)',cat:'useful',area:{en:'Giza',ar:'الجيزة'},x:30,y:58,color:'#475569',entry:0,hours:'24h',access:true,desc:{en:'Use bank ATMs; avoid street money changers.',ar:'استخدم ماكينات البنوك وتجنب الصرافين في الشارع.'}}
+};
+const GUIDES=[
+{id:'mona',name:'Mona',ar:'منى',f:true,langs:['EN','DE'],rating:4.9,n:212,price:1400,svc:{en:'Licensed Egyptologist · Pyramids & GEM',ar:'مرشدة مرخصة · الأهرامات والمتحف الكبير'},bio:{en:'Egyptologist with 9 years guiding. Calm pace, great with first-timers.',ar:'مرشدة أثرية بخبرة ٩ سنوات.'}},
+{id:'salma',name:'Salma',ar:'سلمى',f:true,langs:['EN','FR','AR'],rating:4.8,n:156,price:1300,svc:{en:'Islamic Cairo & Khan El Khalili',ar:'القاهرة الإسلامية وخان الخليلي'},bio:{en:'Grew up near Al-Muizz Street. Food and bazaar evenings.',ar:'نشأت قرب شارع المعز.'}},
+{id:'ahmed',name:'Ahmed',ar:'أحمد',f:false,langs:['EN','ES'],rating:4.9,n:301,price:1500,svc:{en:'Full-day Giza & Saqqara',ar:'يوم كامل الجيزة وسقارة'},bio:{en:'Licensed guide, ex-archaeology student, loves Saqqara.',ar:'مرشد مرخص.'}},
+{id:'hassan',name:'Hassan',ar:'حسن',f:false,langs:['EN','AR'],rating:4.7,n:98,price:600,svc:{en:'Camel ride, 30 min · fixed route',ar:'ركوب جمل ٣٠ دقيقة · مسار ثابت'},bio:{en:'Family business at the Giza plateau. Photos included.',ar:'عمل عائلي في هضبة الجيزة.'}},
+{id:'youssef',name:'Youssef',ar:'يوسف',f:false,langs:['EN','IT'],rating:4.8,n:120,price:800,svc:{en:'Felucca captain · 1 hour',ar:'ريّس فلوكة · ساعة'},bio:{en:'Third-generation Nile sailor.',ar:'بحّار نيل من الجيل الثالث.'}}
+];
+const RIDES=[{id:'metro',p:20,eta:0},{id:'eco',p:180,eta:6},{id:'private',p:350,eta:9},{id:'premium',p:600,eta:12},{id:'airport',p:750,eta:0}];
+const FOOD=[
+{en:'Koshary corner',ar:'ركن الكشري',type:{en:'Egyptian street food',ar:'أكل شارع مصري'},price:'$',km:0.8,r:4.7,halal:true,veg:true,c:'#D97706'},
+{en:'Nile-view grill',ar:'مشويات على النيل',type:{en:'Grills & mezze',ar:'مشويات ومقبلات'},price:'$$',km:2.1,r:4.6,halal:true,veg:false,c:'#9A3412'},
+{en:'Feteer bakery',ar:'مخبز الفطير',type:{en:'Feteer & sweets',ar:'فطير وحلويات'},price:'$',km:1.2,r:4.8,halal:true,veg:true,c:'#B45309'},
+{en:'Ful & taameya stand',ar:'عربة فول وطعمية',type:{en:'Breakfast classic',ar:'فطار كلاسيكي'},price:'$',km:0.4,r:4.5,halal:true,veg:true,c:'#4D7C0F'},
+{en:'Rooftop seafood',ar:'مأكولات بحرية على السطح',type:{en:'Seafood',ar:'مأكولات بحرية'},price:'$$$',km:3.5,r:4.4,halal:true,veg:false,c:'#0E7490'}];
+const STAYS=[
+{en:'Pyramids View Hotel',ar:'فندق إطلالة الأهرامات',area:{en:'Giza',ar:'الجيزة'},price:'$$',r:4.6,access:true,c:'#C98A2E'},
+{en:'Zamalek Boutique',ar:'بوتيك الزمالك',area:{en:'Zamalek',ar:'الزمالك'},price:'$$$',r:4.7,access:true,c:'#0E6E6B'},
+{en:'Downtown Hostel',ar:'هوستل وسط البلد',area:{en:'Downtown',ar:'وسط البلد'},price:'$',r:4.3,access:false,c:'#7A3E9D'},
+{en:'Nile Family Suites',ar:'أجنحة النيل العائلية',area:{en:'Garden City',ar:'جاردن سيتي'},price:'$$',r:4.5,access:true,c:'#2B7A9B'}];
+const FAIR=[
+{en:'Taxi / ride, 5 km',ar:'تاكسي ٥ كم',lo:80,hi:150},{en:'Camel ride, 30 min',ar:'ركوب جمل ٣٠ دقيقة',lo:400,hi:700},{en:'Bottle of water, 1.5 L',ar:'زجاجة مياه ١٫٥ لتر',lo:10,hi:20},{en:'Plate of koshary',ar:'طبق كشري',lo:40,hi:80},{en:'Felucca, 1 hour',ar:'فلوكة ساعة',lo:500,hi:900},{en:'Horse carriage, 1 hour',ar:'حنطور ساعة',lo:400,hi:800},{en:'Public toilet tip',ar:'بقشيش دورة مياه',lo:5,hi:10},{en:'Guide tip, half day',ar:'بقشيش مرشد نصف يوم',lo:150,hi:300}];
+const PHRASES=[['Hello','السلام عليكم','as-salāmu ʿalaykum'],['Thank you','شكرًا','shukran'],['No, thank you','لا، شكرًا','la, shukran'],['How much?','بكام؟','bikam?'],['Too expensive','غالي قوي','ghāli awi'],['Where is…?','فين…؟','fēn…?'],['Bathroom','الحمّام','el-ḥammām'],['Water','مية','mayya'],['Help!','الحقوني!','elḥaʾūni!'],['I don’t understand','مش فاهم','mish fāhim'],['Stop here, please','نزلني هنا لو سمحت','nazzilni hena law samaḥt'],['Hospital','مستشفى','mustashfa'],['Police','بوليس','būlīs'],['All good','تمام','tamām'],['Let’s go','يلا','yalla']];
+const HOSP=[{en:'Hospital A (sample)',ar:'مستشفى أ (مثال)',area:{en:'New Cairo',ar:'القاهرة الجديدة'},acc:'[accreditation]',q:'$[quote]'},{en:'Hospital B (sample)',ar:'مستشفى ب (مثال)',area:{en:'Sheikh Zayed',ar:'الشيخ زايد'},acc:'[accreditation]',q:'$[quote]'}];
+// ---------------- helpers ----------------
+const ICONS={
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+explore:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+trip:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4"/><path d="M12 17h.01"/>',
+back:'<path d="M15 18l-6-6 6-6"/>',plane:'<path d="M2 16l20-7-3-2-6 2-6-5-2 1 4 6-4 1-2-2-2 1z"/>',car:'<path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>',
+guide:'<circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',tag:'<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',heart:'<path d="M12 21s-8-5-8-11a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z"/>',
+food:'<path d="M4 3v8a3 3 0 003 3v7M10 3v8M7 3v8M17 3c-2 2-3 5-3 8h3v10"/>',bed:'<path d="M3 18V7M3 13h18v5M21 18v-3a3 3 0 00-3-3H11v1"/><circle cx="7" cy="11" r="2"/>',
+map:'<path d="M9 4l-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',doc:'<path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h6"/>',
+shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/>',
+list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
+up:'<path d="M18 15l-6-6-6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',x:'<path d="M18 6L6 18M6 6l12 12"/>',plus:'<path d="M12 5v14M5 12h14"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+chat:'<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12z"/>',flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'};
+const ic=(n,c='currentColor',s=22)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+const egp=n=>'EGP '+Number(n).toLocaleString('en-US');
+const conv=n=>{const c=S.currency;if(c==='EGP')return '';const v=n*RATES[c];return '≈ '+SYM[c]+(v<10?v.toFixed(2):Math.round(v));};
+const demoTag=()=>`<span class="tag demo">${t('demo')}</span>`;
+function toast(msg){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+function go(name,p={},push=true){if(push)stack.push(view);view={name,p};render();window.scrollTo(0,0)}
+function back(){view=stack.pop()||{name:'home',p:{}};render()}
+function setLang(l){S.lang=l;save();render()}
+const topbar=(title,opts={})=>`<div class="top">${opts.noBack?'':`<button class="iconbtn" data-act="back" aria-label="${t('back')}">${ic('back')}</button>`}<h1 class="h-display">${title}</h1>${opts.right||''}<button class="lang" data-act="lang" aria-label="${t('language')}">${S.lang==='en'?'عربي':'EN'}</button></div>`;
+// ---------------- views ----------------
+const V={};
+V.welcome=()=>`<main style="padding:28px 20px 40px;display:flex;flex-direction:column;gap:22px;min-height:100vh">
+ <div class="row between"><span class="tag demo">${t('demoNote').split(' · ')[0]}</span><button class="lang" data-act="lang">${S.lang==='en'?'عربي':'EN'}</button></div>
+ <div style="text-align:center;margin-top:8px"><img src="${LOGO}" alt="Yalla logo" style="width:260px;max-width:80%;height:auto"><div class="muted b" style="letter-spacing:.18em;text-transform:uppercase;font-size:12px;margin-top:4px">${t('appTag')}</div></div>
+ <div class="stack">${[['shield','p1'],['tag','p2'],['chat','p3']].map(([i,k])=>`<div class="card row" style="align-items:flex-start">${ic(i,'#0E6E6B',26)}<div><div class="b">${t(k)}</div><div class="small muted" style="margin-top:2px;line-height:1.45">${t(k+'d')}</div></div></div>`).join('')}</div>
+ <div style="margin-top:auto" class="stack"><button class="btn" data-act="go" data-v="ob1">${t('getStarted')}</button><button class="btn sec" data-act="skipOb">${t('skip')}</button><div class="xs muted" style="text-align:center">${t('demoNote')}</div></div></main>`;
+const prog=n=>`<div class="progress">${[1,2,3].map(i=>`<span class="${i<=n?'on':''}"></span>`).join('')}</div>`;
+V.ob1=()=>{const P=S.profile;return topbar(t('ob1'))+`<main class="stack">${prog(1)}
+ <label class="f">${t('name')}<input id="f-name" value="${esc(P.name)}" autocomplete="given-name"></label>
+ <label class="f">${t('nationality')}<select id="f-nat">${Object.keys(NAT).map(k=>`<option value="${k}" ${P.nationality===k?'selected':''}>${L(NAT[k])}</option>`).join('')}</select></label>
+ <div class="grid2"><label class="f">${t('arrive')}<input type="date" id="f-arr" value="${esc(P.arrive)}"></label><label class="f">${t('days')}<input type="number" min="1" max="30" id="f-days" value="${P.days}"></label></div>
+ <label class="f">${t('currency')}<select id="f-cur">${Object.keys(RATES).map(c=>`<option ${S.currency===c?'selected':''}>${c}</option>`).join('')}</select></label>
+ <button class="btn" data-act="ob1next" style="margin-top:8px">${t('next')}</button><button class="btn sec" data-act="skipOb">${t('skip')}</button></main>`};
+V.ob2=()=>{const P=S.profile;return topbar(t('ob2'))+`<main class="stack">${prog(2)}
+ <div class="grid2">${['ancient','sea','medical','study','business','family'].map(k=>`<button class="opt ${P.purpose===k?'on':''}" data-act="setP" data-k="purpose" data-v="${k}" aria-pressed="${P.purpose===k}"><div class="b">${t('purpose_'+k)}</div></button>`).join('')}</div>
+ <div class="sec-title">${t('who')}</div><div class="row wrap">${['solo','couple','family','group'].map(k=>`<button class="pill ${P.who===k?'on':''}" data-act="setP" data-k="who" data-v="${k}" aria-pressed="${P.who===k}">${t('who_'+k)}</button>`).join('')}</div>
+ <button class="btn" data-act="go" data-v="ob3" style="margin-top:16px">${t('next')}</button></main>`};
+V.ob3=()=>{const P=S.profile;return topbar(t('ob3'))+`<main class="stack">${prog(3)}
+ <div class="sec-title" style="margin-top:4px">${t('budget')}</div><div class="seg">${['low','mid','high'].map(k=>`<button class="${P.budget===k?'on':''}" data-act="setP" data-k="budget" data-v="${k}">${t('budget_'+k)}</button>`).join('')}</div>
+ <div class="sec-title">${t('interests')}</div><div class="row wrap">${['history','food','markets','nile','nature','shopping'].map(k=>`<button class="pill ${P.interests.includes(k)?'on':''}" data-act="toggleInt" data-v="${k}" aria-pressed="${P.interests.includes(k)}">${t('int_'+k)}</button>`).join('')}</div>
+ <label class="check" style="margin-top:8px"><input type="checkbox" id="f-acc" ${P.access?'checked':''}>${t('stepfree')}</label>
+ <button class="btn" data-act="obDone" style="margin-top:16px">${t('done')}</button></main>`};
+V.home=()=>{const P=S.profile;const today=(S.itin[0]||[]);const qa=[['plane','qa_arrival','arrival'],['car','qa_move','move'],['guide','qa_guides','guides'],['tag','qa_price','price'],['doc','qa_visa','visa'],['food','qa_eat','eat'],['bed','qa_stay','stay'],['heart','qa_care','care'],['bulb','qa_tips','help']];
+ return `<div class="top"><img src="${LOGO}" alt="Yalla" style="height:38px;width:auto"><div style="flex:1"></div><button class="iconbtn" data-act="go" data-v="settings" aria-label="${t('settings')}">${ic('gear')}</button><button class="lang" data-act="lang">${S.lang==='en'?'عربي':'EN'}</button></div>
+ <main><h2 class="h-display" style="margin:4px 0 2px;font-size:26px">${t('welcomeName')}${P.name?', '+esc(P.name):''}</h2><div class="muted small">${t('dayOf',{a:1,b:P.days})} · ${t('purpose_'+P.purpose)}</div>
+ <div class="banner" style="margin-top:14px">${ic('shield','#fff',28)}<div><div class="b">${t('bannerT')}</div><div class="small" style="margin-top:4px;line-height:1.45;opacity:.95">${t('bannerD')}</div></div></div>
+ <div class="warn" style="margin-top:10px;display:flex;gap:10px">${ic('sun','#8A2E0A',22)}<div><b>${t('heatT')}${LIVE.temp!=null?' · '+t('liveTemp')+' '+LIVE.temp+'°C':''}</b><br>${t('heatD')}</div></div>
+ <div class="grid3" style="margin-top:14px">${qa.map(([i,k,v])=>`<button class="qa" data-act="go" data-v="${v}">${ic(i,'#0E6E6B')}${t(k)}</button>`).join('')}</div>
+ <div class="row between"><div class="sec-title">${t('today')}</div><button class="pill" data-act="nav" data-v="trip">${t('seeTrip')}</button></div>
+ ${today.length?`<div class="stack">${today.map(a=>{const pl=PLACES[a.id];return `<button class="list-item" data-act="place" data-id="${a.id}"><div class="thumb" style="background:${pl.color}">${a.time}</div><div style="flex:1"><div class="b">${L(pl)}</div><div class="small muted">${L(pl.area)}</div></div></button>`}).join('')}</div>`:`<div class="card empty">${t('nothingToday')}</div>`}
+ <div class="card" style="margin-top:14px"><div class="b">${t('free6')}</div><div class="small muted" style="margin-top:6px;line-height:1.5">${t('free6d')}</div><button class="btn sm" style="margin-top:12px" data-act="addPlan">${t('addPlan')}</button></div>
+ ${installCard()}<div class="xs muted" style="text-align:center;margin-top:18px">${t('demoNote')}</div></main>`};
+V.visa=()=>{const P=S.profile;const n=P.nationality;const opt={DE:'e-Visa / visa on arrival',GB:'e-Visa / visa on arrival',US:'e-Visa / visa on arrival',IT:'e-Visa / visa on arrival',FR:'e-Visa / visa on arrival',CN:'e-Visa',SA:'Entry rules for GCC residents',IN:'e-Visa',NG:'Visa from embassy'}[n];
+ return topbar(t('visaT'))+`<main class="stack"><label class="f">${t('nationality')}<select id="f-nat2">${Object.keys(NAT).map(k=>`<option value="${k}" ${n===k?'selected':''}>${L(NAT[k])}</option>`).join('')}</select></label>
+ <div class="hero"><div class="xs b" style="letter-spacing:.06em;opacity:.85">${t('yourVisa').toUpperCase()}</div><div class="h-display" style="font-size:22px;font-weight:700;margin-top:6px">${opt}</div><div class="small" style="margin-top:6px;opacity:.9">[fee] · [validity] · ${t('sample')}</div></div>
+ <div class="info">${t('visaSample')}</div><div class="sec-title" style="margin:6px 0 0">${t('docs')}</div>
+ ${['d1','d2','d3','d4'].map(k=>`<label class="check"><input type="checkbox" data-act="visaChk" data-k="${k}" ${S.visa[k]?'checked':''}>${t(k)}</label>`).join('')}
+ <div class="warn">${t('visaWarn')}</div><a class="btn dark" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://visa2egypt.gov.eg" target="_blank" rel="noopener">${t('officialPortal')}</a>
+ <button class="btn sec" data-act="toast" data-msg="${esc(t('remind'))} ✓">${t('remind')}</button></main>`};
+V.arrival=()=>{const pk=S.bookings.find(b=>b.kind==='ride'&&b.ride==='airport');return topbar(t('arrivalT'))+`<main class="stack"><h2 class="h-display" style="margin:4px 0;font-size:26px">${t('arrivalHi')}</h2>
+ <div class="hero"><div class="xs b" style="letter-spacing:.06em;opacity:.85">${t('pickup').toUpperCase()}</div>${pk?`<div class="b" style="font-size:17px;margin-top:6px">Karim · Toyota · [plate]</div><div class="small" style="opacity:.9;margin-top:4px">Terminal [x], exit [y] · ${t('startCode')}: <b>${pk.code}</b></div>`:`<div class="small" style="margin:6px 0 12px;opacity:.9">${t('noPickup')}</div><button class="btn sm" style="background:#fff;color:var(--teal)" data-act="quickRide" data-r="airport">${t('bookPickup')}</button>`}</div>
+ <div class="grid2">${[['simT','simD'],['cashT','cashD'],['toutT','toutD'],['tipT','tipD']].map(([a,b])=>`<div class="card"><div class="b small">${t(a)}</div><div class="xs muted" style="margin-top:4px;line-height:1.45">${t(b)}</div></div>`).join('')}</div>
+ <div class="card"><div class="xs b muted">${t('showDriver').toUpperCase()}</div><div dir="rtl" lang="ar" style="font-family:'IBM Plex Sans Arabic';font-size:22px;font-weight:700;margin-top:8px;text-align:right">فندق [اسم الفندق]، الجيزة</div><div class="small muted" style="margin-top:4px">${t('hotelAddr')}</div></div></main>`};
+V.trip=()=>{const d=view.p.day||0;const items=S.itin[d]||[];const sug=Object.keys(PLACES).filter(k=>PLACES[k].cat==='sight'&&!items.find(i=>i.id===k));
+ return topbar(t('tripT'),{noBack:true})+`<main><div class="scroll-x">${S.itin.map((_,i)=>`<button class="pill ${i===d?'on':''}" data-act="day" data-d="${i}">${t('day',{n:i+1})}</button>`).join('')}<button class="pill" data-act="addDay" aria-label="Add day">+</button></div>
+ <div class="stack" style="margin-top:12px">${items.length?items.map((a,i)=>{const pl=PLACES[a.id];return `<div class="list-item"><input aria-label="Time" value="${a.time}" data-act="time" data-i="${i}" style="width:74px;height:40px;padding:0 8px;font-weight:700"><button style="flex:1;border:none;background:none;text-align:start;padding:0" data-act="place" data-id="${a.id}"><div class="b">${L(pl)}</div><div class="xs muted">${L(pl.area)}</div></button><button class="iconbtn" style="width:36px;height:36px" data-act="mv" data-i="${i}" data-dir="-1" aria-label="${t('up')}" ${i===0?'disabled':''}>${ic('up','currentColor',18)}</button><button class="iconbtn" style="width:36px;height:36px" data-act="mv" data-i="${i}" data-dir="1" aria-label="${t('down')}" ${i===items.length-1?'disabled':''}>${ic('down','currentColor',18)}</button><button class="iconbtn" style="width:36px;height:36px" data-act="rm" data-i="${i}" aria-label="${t('remove')}">${ic('x','#B91C1C',18)}</button></div>`}).join(''):`<div class="card empty">${t('emptyDay')}</div>`}</div>
+ <div class="sec-title">${t('suggestions')}</div><div class="stack">${sug.map(k=>`<div class="list-item"><div class="thumb" style="background:${PLACES[k].color}">${ic('plus','#fff')}</div><div style="flex:1"><div class="b">${L(PLACES[k])}</div><div class="xs muted">${L(PLACES[k].area)}</div></div><button class="btn sm" data-act="addAct" data-id="${k}">${t('addActivity')}</button></div>`).join('')}</div>
+ <button class="btn sec" style="margin-top:16px" data-act="resetItin">${t('reset')}</button></main>`};
+V.explore=()=>{const mode=view.p.mode||'list',cat=view.p.cat||'all',acc=!!view.p.acc;const keys=Object.keys(PLACES).filter(k=>(cat==='all'||PLACES[k].cat===cat)&&(!acc||PLACES[k].access));
+ return topbar(t('exploreT'),{noBack:true})+`<main><div class="seg"><button class="${mode==='list'?'on':''}" data-act="exp" data-k="mode" data-v="list">${t('list')}</button><button class="${mode==='map'?'on':''}" data-act="exp" data-k="mode" data-v="map">${t('mapV')}</button></div>
+ <div class="scroll-x" style="margin-top:12px">${['all','sight','food','useful'].map(c=>`<button class="pill ${cat===c?'on':''}" data-act="exp" data-k="cat" data-v="${c}">${c==='all'?t('all'):t('cat_'+c)}</button>`).join('')}<button class="pill ${acc?'on':''}" data-act="exp" data-k="acc" data-v="${acc?'':'1'}">${t('accessible')}</button></div>
+ ${view.p.loading?`<div class="stack" style="margin-top:12px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`:
+ mode==='map'?`<div class="map" id="lmap" style="margin-top:12px" role="img" aria-label="${t('mapNote')}"><svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M48 0 C52 20 46 35 52 50 C58 65 50 80 54 100" stroke="#8EC9D6" stroke-width="5" fill="none"/><path d="M0 70 L100 30 M10 0 L40 100 M60 0 L90 100" stroke="#fff" stroke-width="1.2" fill="none"/></svg>${keys.map(k=>`<button class="pin" style="left:${PLACES[k].x}%;top:${PLACES[k].y}%" data-act="place" data-id="${k}" aria-label="${esc(L(PLACES[k]))}"><span style="background:${PLACES[k].color}"></span></button>`).join('')}<div class="xs" style="position:absolute;bottom:8px;left:8px;background:#fff;padding:4px 8px;border-radius:8px">${t('mapNote')}</div></div>`:''}
+ ${!view.p.loading?`<div class="stack" style="margin-top:12px">${keys.length?keys.map(k=>{const p=PLACES[k];return `<button class="list-item" data-act="place" data-id="${k}"><div class="thumb" style="background:${p.color}">${ic(p.cat==='food'?'food':p.cat==='useful'?'heart':'map','#fff')}</div><div style="flex:1"><div class="b">${L(p)}</div><div class="xs muted">${L(p.area)} · ${p.hours}</div></div>${p.access?`<span class="tag">${t('accessible')}</span>`:''}</button>`}).join(''):`<div class="card empty">—</div>`}</div>`:''}</main>`};
+V.place=()=>{const k=view.p.id,p=PLACES[k];return topbar(L(p))+`<main class="stack"><div style="height:150px;border-radius:var(--r);background:linear-gradient(150deg,${p.color},#13202B);display:flex;align-items:flex-end;padding:16px;color:#fff"><div><div class="h-display b" style="font-size:22px">${L(p)}</div><div class="small">${L(p.area)}</div></div></div>
+ <div class="small" style="line-height:1.55">${L(p.desc)}</div>
+ ${p.cat==='sight'?`<div class="card stack" style="gap:8px"><div class="row between small"><span>${t('entry')}</span><b>${p.entry?egp(p.entry):'—'} ${demoTag()}</b></div><div class="row between small"><span>${t('hours')}</span><b>${p.hours}</b></div><div class="row between small"><span>${t('camera')}</span><b>${p.cam?egp(p.cam):'—'}</b></div></div><div class="warn">${t('fakeFees')}</div>`:''}
+ <button class="btn" data-act="addToTrip" data-id="${k}">${t('addToTrip')}</button>${p.cat==='sight'?`<button class="btn sec" data-act="go" data-v="guides">${t('bookGuide')}</button>`:''}</main>`};
+V.guides=()=>{const fem=!!view.p.fem;const list=GUIDES.filter(g=>!fem||g.f);return topbar(t('guidesT'))+`<main class="stack"><div class="row wrap"><button class="pill ${fem?'on':''}" data-act="gf">${t('female')}</button><span class="tag demo">${t('sampleRating')}</span></div>
+ ${list.map(g=>`<button class="list-item" data-act="go" data-v="guide" data-id="${g.id}"><div class="avatar">${(S.lang==='ar'?g.ar:g.name)[0]}</div><div style="flex:1"><div class="row b" style="gap:6px">${S.lang==='ar'?g.ar:g.name}${ic('shield','#0E6E6B',16)}</div><div class="xs muted">${L(g.svc)}</div><div class="xs">★ ${g.rating} · ${g.langs.join(', ')}${g.f?' · '+t('female'):''}</div></div><div class="small b">${egp(g.price)}</div></button>`).join('')}</main>`};
+V.guide=()=>{const g=GUIDES.find(x=>x.id===view.p.id);return topbar(S.lang==='ar'?g.ar:g.name)+`<main class="stack"><div class="card row"><div class="avatar" style="width:64px;height:64px;font-size:24px">${(S.lang==='ar'?g.ar:g.name)[0]}</div><div><div class="b row" style="gap:6px">${S.lang==='ar'?g.ar:g.name} <span class="tag">${ic('shield','#0A4F4D',14)} ${t('verified')}</span></div><div class="small muted">${L(g.svc)}</div><div class="small">★ ${g.rating} (${g.n}) · <span class="muted">${t('sampleRating')}</span></div></div></div>
+ <div class="card"><div class="b">${t('about')}</div><div class="small muted" style="margin-top:6px;line-height:1.5">${L(g.bio)}</div><div class="small" style="margin-top:8px">${t('langs')}: <b>${g.langs.join(', ')}</b></div></div>
+ <div class="card"><div class="b">${t('reviewsSample')}</div><div class="small muted" style="margin-top:6px;line-height:1.5">“Clear, patient and on time.” · “No pressure to buy anything.” <span class="tag demo">${t('demo')}</span></div></div>
+ <button class="btn" data-act="bookGuide" data-id="${g.id}">${t('book')} · ${egp(g.price)}</button></main>`};
+V.move=()=>{const st=view.p.st||'form';const dests=['pyramids','gem','khan','tahrir','coptic','azhar'];
+ return topbar(t('moveT'))+`<main class="stack"><div class="card stack"><label class="f">${t('from')}<select id="r-from"><option value="hotel">[Your hotel], Giza</option><option value="airport">Cairo Airport</option>${dests.map(k=>`<option value="${k}">${L(PLACES[k])}</option>`).join('')}</select></label>
+ <label class="f">${t('to')}<select id="r-to">${dests.map((k,i)=>`<option value="${k}" ${i===1?'selected':''}>${L(PLACES[k])}</option>`).join('')}</select></label>${st==='form'?`<button class="btn" data-act="searchRides">${t('seeOptions')}</button>`:''}</div>
+ ${st==='loading'?`<div class="card" style="text-align:center"><div class="spinner"></div><div class="small muted" style="margin-top:10px">${t('searching')}</div></div>`:''}
+ ${st==='error'?`<div class="card" style="text-align:center"><div class="small">${t('error')}</div><button class="btn sm" style="margin-top:10px" data-act="searchRides">${t('retry')}</button></div>`:''}
+ ${st==='list'?`<div class="sec-title" style="margin:6px 0 0">${t('options')}</div>${RIDES.filter(r=>r.id!=='airport').map(r=>`<button class="opt" data-act="pickRide" data-r="${r.id}"><div class="row between"><div><div class="b">${t('t_'+r.id)}</div><div class="xs muted">${t('t_'+r.id+'D')}${r.eta?' · '+r.eta+' '+t('minutes'):''}</div></div><div style="text-align:end"><div class="b">${egp(r.p)}</div><div class="xs muted">${t('estimate')} · ${t('demo')}</div></div></div></button>`).join('')}`:''}</main>`};
+V.checkout=()=>{const b=view.p;const lines=b.lines;const tot=lines.reduce((s,l)=>s+l[1],0);return topbar(t('checkoutT'))+`<main class="stack"><div class="card row"><div class="avatar">${b.initial}</div><div><div class="b">${esc(b.title)}</div><div class="small muted">${esc(b.sub)}</div></div></div>
+ <div class="card stack" style="gap:10px"><div class="row between small"><span>${t('when')}</span><input type="datetime-local" id="c-when" style="width:auto;height:40px"></div>${b.kind==='guide'?`<div class="row between small"><span>${t('people')}</span><select id="c-ppl" style="width:90px;height:40px"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>`:''}<hr class="s">
+ ${lines.map(l=>`<div class="row between small"><span>${esc(l[0])}</span><span>${egp(l[1])}</span></div>`).join('')}<hr class="s"><div class="row between b" style="font-size:17px"><span>${t('total')}</span><span>${egp(tot)}</span></div>${conv(tot)?`<div class="row between xs muted"><span>${t('inCurrency')} (live rate)</span><span>${conv(tot)}</span></div>`:''}</div>
+ <div class="info row" style="align-items:flex-start">${ic('shield','#0A4F4D',26)}<div><b>${t('guarantee')}.</b> ${t('guaranteeD')}</div></div><div class="xs muted" style="line-height:1.5">${t('cancelPolicy')}</div>
+ <button class="btn" data-act="pay">${t('pay')} ${egp(tot)}</button><div class="xs muted" style="text-align:center">${t('payNote')}</div></main>`};
+V.confirmed=()=>{const b=S.bookings.find(x=>x.id===view.p.id);return topbar(t('confirmed'),{noBack:true})+`<main class="stack" style="text-align:center"><div style="margin:20px auto 0;width:84px;height:84px;border-radius:42px;background:var(--teal-l);display:grid;place-items:center">${ic('shield','#0E6E6B',44)}</div><h2 class="h-display" style="margin:8px 0 0">${t('confirmed')}</h2><div class="muted">${esc(b.title)}</div>
+ <div class="card"><div class="xs b muted">${t('startCode').toUpperCase()}</div><div class="code" style="margin-top:6px">${b.code}</div><div class="xs muted" style="margin-top:6px">${t('startCodeD')}</div></div>
+ ${b.kind==='ride'?`<button class="btn" data-act="go" data-v="ride" data-id="${b.id}">${t('rideT')}</button>`:''}<button class="btn sec" data-act="go" data-v="bookings">${t('viewBookings')}</button><button class="btn sec" data-act="nav" data-v="home">${t('home')}</button></main>`};
+let rideTimer=null;
+V.ride=()=>{const b=S.bookings.find(x=>x.id===view.p.id);const ph=view.p.ph||0;const pct=[8,35,65,96][ph];return topbar(t('rideT'))+`<main class="stack"><div class="map" style="height:240px"><svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 85 C30 70 40 75 55 50 S80 20 90 12" stroke="#0E6E6B" stroke-width="2.4" stroke-dasharray="1 3" fill="none" stroke-linecap="round"/><circle cx="10" cy="85" r="3" fill="#13202B"/><circle cx="90" cy="12" r="3.5" fill="#0E6E6B"/></svg><div style="position:absolute;left:${10+pct*0.8}%;top:${85-pct*0.73}%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:17px;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25);transition:all 1s">${ic('car','#0E6E6B',20)}</div><div class="xs" style="position:absolute;top:10px;left:10px;background:#fff;padding:6px 10px;border-radius:10px;font-weight:700">${ph<2?t('arriving',{m:6-ph*3}):ph===2?t('onTrip'):t('arrived')}</div></div>
+ <div class="card row"><div class="avatar">K</div><div style="flex:1"><div class="b row" style="gap:6px">Karim ${ic('shield','#0E6E6B',16)}</div><div class="xs muted">Toyota · white · [plate] · ${t('sampleRating')} ★ 4.9</div></div><div style="text-align:end"><div class="xs muted">${t('startCode')}</div><div class="b" style="letter-spacing:.2em">${b.code}</div></div></div>
+ <div class="grid3"><button class="qa" data-act="toast" data-msg="${esc(t('demoShare'))}">${ic('share','#0E6E6B')}${t('shareTrip')}</button><button class="qa" data-act="chatDemo">${ic('chat','#0E6E6B')}${t('chat')}</button><button class="qa" data-act="go" data-v="report" data-id="${b.id}">${ic('flag','#C2410C')}${t('report')}</button></div>
+ <div class="info">${t('guaranteeD')}</div></main>`};
+V.bookings=()=>topbar(t('bookingsT'))+`<main class="stack">${S.bookings.length?S.bookings.slice().reverse().map(b=>`<div class="card"><div class="row between"><div><div class="b">${esc(b.title)}</div><div class="xs muted">${esc(b.sub)}</div></div><span class="tag ${b.status==='reported'?'gold':''}">${t('status_'+b.status)}</span></div><div class="row between small" style="margin-top:10px"><span>${egp(b.total)} · ${t('startCode')}: <b>${b.code}</b></span><div class="row" style="gap:6px">${b.kind==='ride'?`<button class="pill" data-act="go" data-v="ride" data-id="${b.id}">${t('rideT')}</button>`:''}<button class="pill" data-act="go" data-v="report" data-id="${b.id}">${t('report')}</button></div></div>${b.caseNo?`<div class="xs muted" style="margin-top:8px">${t('caseNo')}: ${b.caseNo}</div>`:''}</div>`).join(''):`<div class="card empty">${t('noBookings')}<div style="margin-top:12px"><button class="btn sm" data-act="go" data-v="guides">${t('findGuide')}</button></div></div>`}</main>`;
+V.report=()=>{const b=S.bookings.find(x=>x.id===view.p.id);const sel=view.p.sel||'r_over';if(view.p.sent){return topbar(t('reportSent'),{noBack:true})+`<main class="stack" style="text-align:center"><div style="margin:20px auto 0;width:84px;height:84px;border-radius:42px;background:var(--teal-l);display:grid;place-items:center">${ic('shield','#0E6E6B',44)}</div><h2 class="h-display" style="margin:8px 0 0">${t('reportSent')}</h2><div class="card"><div class="xs b muted">${t('caseNo').toUpperCase()}</div><div class="code" style="font-size:26px;margin-top:6px">${view.p.sent}</div></div><div class="info">${t('reportSLA')}</div><button class="btn" data-act="nav" data-v="home">${t('home')}</button></main>`}
+ return topbar(t('reportT'))+`<main class="stack">${b?`<div class="small muted">${esc(b.title)}</div>`:''}<div class="sec-title" style="margin:4px 0 0">${t('whatHappened')}</div>
+ ${['r_over','r_noshow','r_unsafe','r_notdesc','r_other'].map(k=>`<button class="opt ${sel===k?'on':''}" data-act="rsel" data-v="${k}" aria-pressed="${sel===k}"><span class="b small">${t(k)}</span></button>`).join('')}
+ <label class="f">${t('moreDetails')}<textarea id="r-txt"></textarea></label><label class="f">Photos<input type="file" accept="image/*" multiple style="padding:10px;height:auto"></label>
+ <div class="info">${t('reportSLA')}</div><button class="btn" data-act="sendReport">${t('sendReport')}</button></main>`};
+V.price=()=>{const q=(view.p.q||'').toLowerCase();const items=FAIR.filter(f=>!q||f.en.toLowerCase().includes(q)||f.ar.includes(q));const bill=view.p.bill||300,pct=view.p.pct||10;
+ return topbar(t('priceT'))+`<main class="stack"><input id="pq" placeholder="${t('searchItem')}" value="${esc(view.p.q||'')}" aria-label="${t('searchItem')}"><div class="xs muted">${t('sampleData')}</div>
+ ${items.map(f=>`<div class="list-item"><div style="flex:1"><div class="b small">${L(f)}</div><div class="xs muted">${conv(f.lo)?conv(f.lo)+' – '+conv(f.hi).replace('≈ ',''):''}</div></div><div class="b small">EGP ${f.lo}–${f.hi}</div></div>`).join('')||`<div class="card empty">—</div>`}
+ <div class="sec-title">${t('tipCalc')}</div><div class="card stack"><label class="f">${t('bill')}<input type="number" id="bill" value="${bill}" min="0"></label><div class="seg">${[5,10,15].map(p=>`<button class="${pct===p?'on':''}" data-act="pct" data-v="${p}">${p}%</button>`).join('')}</div><div class="row between"><span>${t('tipIs')}</span><b>${egp(Math.round(bill*pct/100))}</b></div></div>
+ <div class="card"><div class="b small">${t('tipGuide')}</div><div class="xs muted" style="margin-top:6px;line-height:1.6">Driver (half day): EGP 50–100 · Guide (half day): EGP 150–300 · Hotel porter: EGP 20–30 per bag · Restaurant: 10% · Toilets: EGP 5–10 <span class="tag demo">${t('demo')}</span></div></div></main>`};
+V.eat=()=>{const f=view.p.f||'';const list=FOOD.filter(x=>!f||(f==='halal'&&x.halal)||(f==='veg'&&x.veg)||(f==='budget'&&x.price==='$'));return topbar(t('eatT'))+`<main class="stack"><div class="row wrap">${[['budget','filterBudget'],['halal','halal'],['veg','veg']].map(([k,l])=>`<button class="pill ${f===k?'on':''}" data-act="ef" data-v="${f===k?'':k}">${t(l)}</button>`).join('')}${demoTag()}</div>
+ ${list.map(x=>`<div class="list-item"><div class="thumb" style="background:${x.c}">${ic('food','#fff')}</div><div style="flex:1"><div class="b">${L(x)} <span class="xs muted">(${t('sample')})</span></div><div class="xs muted">${L(x.type)} · ${x.km} km ${t('dist')}</div><div class="xs">★ ${x.r} · ${x.price}${x.halal?' · '+t('halal'):''}${x.veg?' · '+t('veg'):''}</div></div></div>`).join('')||`<div class="card empty">—</div>`}</main>`};
+V.stay=()=>topbar(t('stayT'))+`<main class="stack"><div class="row">${demoTag()}<span class="xs muted">${t('sampleData')}</span></div>${STAYS.map(x=>`<div class="list-item"><div class="thumb" style="background:${x.c}">${ic('bed','#fff')}</div><div style="flex:1"><div class="b">${L(x)} <span class="xs muted">(${t('sample')})</span></div><div class="xs muted">${L(x.area)} · ★ ${x.r} · ${x.price}</div></div>${x.access?`<span class="tag">${t('accessible')}</span>`:''}</div>`).join('')}</main>`;
+V.care=()=>{const st=S.care.step;return topbar(t('careT'))+`<main class="stack"><div class="small muted" style="line-height:1.5">${t('careD')}</div><div class="sec-title" style="margin:4px 0 0">${t('compare')}</div>
+ ${HOSP.map((h,i)=>`<div class="card"><div class="row between"><div><div class="b">${L(h)}</div><div class="xs muted">${L(h.area)} · ${h.acc}</div></div><div class="b small">${h.q}</div></div><button class="btn sm ${S.care.hospital===i?'':'sec'}" style="margin-top:10px" data-act="quote" data-i="${i}">${S.care.hospital===i?t('quoteReq'):t('requestQuote')}</button></div>`).join('')}
+ <div class="sec-title" style="margin:6px 0 0">${t('tracker')}</div>${['c1','c2','c3','c4','c5','c6'].map((k,i)=>`<button class="list-item" data-act="careStep" data-i="${i}"><div class="avatar" style="width:30px;height:30px;font-size:13px;${i<st?'background:var(--teal);color:#fff':''}">${i+1}</div><div class="small b" style="flex:1">${t(k)}</div>${i<st?ic('shield','#0E6E6B',18):''}</button>`).join('')}<div class="xs muted">${t('noAdvice')}</div></main>`};
+V.help=()=>topbar(t('helpT'),{noBack:true})+`<main class="stack"><div class="card" style="background:var(--sos-l);border-color:#F5C8B2"><div class="b" style="color:#8A2E0A">${t('sosHold')}</div><div class="small" style="margin-top:4px;color:#8A2E0A">${t('sosHoldD')}</div></div>
+ <div class="card"><div class="b">${t('emergency')}</div><div class="stack small" style="gap:6px;margin-top:8px"><div class="row between"><span>${t('police')}</span><b>122</b></div><div class="row between"><span>${t('ambulance')}</span><b>123</b></div><div class="row between"><span>${t('touristPolice')}</span><b>126</b></div><div class="row between"><span>${t('complaints')}</span><b>19654</b></div></div><div class="xs muted" style="margin-top:8px">${t('verifyNums')}</div></div>
+ <div class="row"><button class="btn sec" style="flex:1" data-act="go" data-v="bookings">${t('qa_bookings')}</button><button class="btn sec" style="flex:1" data-act="go" data-v="price">${t('qa_price')}</button></div>
+ <div class="sec-title" style="margin:6px 0 0">${t('tips')}</div><div class="card"><ul style="margin:0;padding-inline-start:18px;line-height:1.7" class="small">${t('tipsList').map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="sec-title" style="margin:6px 0 0">${t('phrase')}</div><div class="card stack" style="gap:8px">${PHRASES.map(p=>`<div class="row between small"><span>${p[0]}</span><span style="text-align:end"><b lang="ar" style="font-family:'IBM Plex Sans Arabic'">${p[1]}</b><br><span class="xs muted">${p[2]}</span></span></div>`).join('<hr class="s">')}</div>
+ <div class="sec-title" style="margin:6px 0 0">${t('faq')}</div>${t('faqs').map(f=>`<details class="card"><summary class="b small" style="cursor:pointer">${f[0]}</summary><div class="small muted" style="margin-top:8px">${f[1]}</div></details>`).join('')}
+ <div class="sec-title" style="margin:6px 0 0">${t('departure')}</div>${['dep1','dep2','dep3','dep4','dep5'].map(k=>`<label class="check"><input type="checkbox" data-act="dep" data-k="${k}" ${S.depart[k]?'checked':''}>${t(k)}</label>`).join('')}
+ <div class="card"><div class="b small">${t('flightCard')}</div><div class="xs muted" style="margin-top:4px">${t('flightD')}</div></div><div class="card row between"><div><div class="b small">${t('transferCard')}</div><div class="xs muted">${t('t_airportD')} · ${egp(750)} ${t('estimate')}</div></div><button class="btn sm" data-act="quickRide" data-r="airport">${t('book')}</button></div>
+ <div class="card"><div class="b small">${t('contact')}</div><div class="xs muted" style="margin-top:4px">${t('contactD')}</div></div></main>`;
+V.settings=()=>topbar(t('settings'))+`<main class="stack">${acctCard()}<label class="f">${t('language')}<select id="s-lang"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="ar" ${S.lang==='ar'?'selected':''}>العربية</option></select></label><label class="f">${t('currency')}<select id="s-cur">${Object.keys(RATES).map(c=>`<option ${S.currency===c?'selected':''}>${c}</option>`).join('')}</select></label><button class="btn sec" data-act="redoOb">${t('ob1')}</button><button class="btn sec" data-act="resetAll" style="color:#B91C1C">${t('resetDemo')}</button><div class="xs muted">${t('demoNote')}</div></main>`;
+// ---------------- render ----------------
+const app=document.getElementById('app');
+function render(){
+ document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+ const fn=V[view.name]||V.home;let html=fn();
+ const tabs={home:'home',explore:'explore',trip:'trip',help:'help'};const inOb=['welcome','ob1','ob2','ob3'].includes(view.name);
+ if(!inOb){html+=`<nav class="nav" aria-label="Main">${[['home','home'],['explore','explore'],['trip','mytrip'],['help','help']].map(([v,k])=>`<button class="${view.name===v?'on':''}" data-act="nav" data-v="${v}" ${view.name===v?'aria-current="page"':''}>${ic(v==='trip'?'trip':v)}${t(k)}</button>`).join('')}</nav><button class="sos-fab" id="sos" aria-label="${t('sosHold')}" style="${S.lang==='ar'?'left':'right'}:max(16px, calc(50vw - 204px))"><span class="ring"></span>SOS</button>`}
+ app.innerHTML=html;bindInputs();initMap();
+ if(view.name==='ride')scheduleRide();
+}
+function initMap(){const el=document.getElementById('lmap');if(!el||!window.L)return;const cat=view.p.cat||'all',acc=!!view.p.acc;const keys=Object.keys(PLACES).filter(k=>COORDS[k]&&(cat==='all'||PLACES[k].cat===cat)&&(!acc||PLACES[k].access));
+ const LF=window.L;el.innerHTML='';el.removeAttribute('role');el.style.height='420px';const m=LF.map(el,{zoomControl:true}).setView([30.02,31.2],11);
+ LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+ const pts=[];keys.forEach(k=>{const p=PLACES[k];const mk=LF.circleMarker(COORDS[k],{radius:9,color:'#fff',weight:2,fillColor:p.color,fillOpacity:1}).addTo(m);mk.bindTooltip(L(p));mk.on('click',()=>go('place',{id:k}));pts.push(COORDS[k])});
+ if(pts.length>1)m.fitBounds(pts,{padding:[30,30]});setTimeout(()=>m.invalidateSize(),50)}
+function scheduleRide(){clearTimeout(rideTimer);const ph=view.p.ph||0;if(ph<3)rideTimer=setTimeout(()=>{if(view.name==='ride'){view.p.ph=ph+1;render()}},2500)}
+function bindInputs(){
+ const nat2=document.getElementById('f-nat2');if(nat2)nat2.onchange=e=>{S.profile.nationality=e.target.value;save();render()};
+ const sl=document.getElementById('s-lang');if(sl)sl.onchange=e=>setLang(e.target.value);
+ const sc=document.getElementById('s-cur');if(sc)sc.onchange=e=>{S.currency=e.target.value;save();toast('✓')};
+ const pq=document.getElementById('pq');if(pq){pq.oninput=e=>{view.p.q=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById('pq');n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
+ const bill=document.getElementById('bill');if(bill)bill.onchange=e=>{view.p.bill=Math.max(0,+e.target.value||0);render()};
+ document.querySelectorAll('[data-act=time]').forEach(el=>el.onchange=e=>{S.itin[view.p.day||0][+el.dataset.i].time=e.target.value;save()});
+ const sos=document.getElementById('sos');if(sos)bindSOS(sos);
+}
+// ---------------- SOS (hold 3s) ----------------
+function bindSOS(btn){let tm=null,start=0,raf=null;const ring=btn.querySelector('.ring');
+ const down=e=>{e.preventDefault();start=Date.now();toastHold();const step=()=>{const p=Math.min(1,(Date.now()-start)/3000);ring.style.borderColor=`rgba(194,65,12,${.25+.75*p})`;ring.style.transform=`scale(${1+.35*p})`;if(p<1)raf=requestAnimationFrame(step)};step();tm=setTimeout(()=>{up();openSOS()},3000)};
+ const up=()=>{clearTimeout(tm);cancelAnimationFrame(raf);ring.style.transform='';ring.style.borderColor=''};
+ btn.addEventListener('pointerdown',down);['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,up));
+ btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSOS()}});
+}
+let holdToastShown=0;function toastHold(){if(Date.now()-holdToastShown>3000){holdToastShown=Date.now();toast(t('holding'))}}
+function openSOS(){if(window.YC)YC.sendSOS(S.bookings.length?S.bookings[S.bookings.length-1]:null);const o=document.createElement('div');o.className='overlay';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.innerHTML=`<div class="sheet stack" style="text-align:center"><div style="margin:4px auto 0;width:84px;height:84px;border-radius:42px;background:var(--sos);display:grid;place-items:center;color:#fff;font-weight:800">SOS</div><h2 class="h-display" style="margin:4px 0 0">${t('sosSent')}</h2><div class="small muted" style="line-height:1.5">${t('sosSentD')}</div><div class="card small">${t('touristPolice')}: <b>126</b> · ${t('police')}: <b>122</b><div class="xs muted" style="margin-top:4px">${t('verifyNums')}</div></div><button class="btn" style="background:var(--sos)" data-close="1">${t('callTP')} (demo)</button><button class="btn sec" data-close="1">${t('cancelSos')}</button></div>`;o.addEventListener('click',e=>{if(e.target===o||e.target.dataset.close)o.remove()});document.body.appendChild(o);o.querySelector('button').focus()}
+// ---------------- actions ----------------
+function newCode(){return String(Math.floor(1000+Math.random()*9000))}
+function addBooking(b){b.id='b'+Date.now();b.code=newCode();b.status='confirmed';S.bookings.push(b);save();if(window.YC)YC.saveBooking(b);return b}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='INPUT'&&el.type!=='checkbox')return;const a=el.dataset.act,d=el.dataset;
+ switch(a){
+ case 'back':back();break;
+ case 'lang':setLang(S.lang==='en'?'ar':'en');break;
+ case 'go':go(d.v,{id:d.id});break;
+ case 'nav':stack=[];view={name:d.v,p:{}};render();window.scrollTo(0,0);break;
+ case 'skipOb':S.onboarded=true;save();stack=[];view={name:'home',p:{}};render();break;
+ case 'ob1next':{const P=S.profile;P.name=(document.getElementById('f-name').value||'').slice(0,30);P.nationality=document.getElementById('f-nat').value;P.arrive=document.getElementById('f-arr').value;P.days=Math.max(1,Math.min(30,+document.getElementById('f-days').value||3));S.currency=document.getElementById('f-cur').value;while(S.itin.length<Math.min(P.days,7))S.itin.push([]);save();go('ob2');break}
+ case 'setP':S.profile[d.k]=d.v;save();render();break;
+ case 'toggleInt':{const I=S.profile.interests;const i=I.indexOf(d.v);i<0?I.push(d.v):I.splice(i,1);save();render();break}
+ case 'obDone':S.profile.access=document.getElementById('f-acc').checked;S.onboarded=true;save();if(window.YC)YC.saveProfile(S.profile,S.lang);stack=[];view={name:'home',p:{}};render();break;
+ case 'redoOb':go('ob1');break;
+ case 'addPlan':S.itin[0]=[{id:'pyramids',time:'07:00'},{id:'gem',time:'10:30'},{id:'khan',time:'18:30'}];save();toast(t('added',{n:1}));render();break;
+ case 'visaChk':S.visa[d.k]=el.checked;save();break;
+ case 'dep':S.depart[d.k]=el.checked;save();break;
+ case 'toast':toast(d.msg);break;
+ case 'day':view.p.day=+d.d;render();break;
+ case 'addDay':if(S.itin.length<14){S.itin.push([]);view.p.day=S.itin.length-1;save();render()}break;
+ case 'mv':{const day=S.itin[view.p.day||0],i=+d.i,j=i+ +d.dir;if(j<0||j>=day.length)break;[day[i],day[j]]=[day[j],day[i]];save();render();break}
+ case 'rm':S.itin[view.p.day||0].splice(+d.i,1);save();render();break;
+ case 'addAct':{const day=S.itin[view.p.day||0];day.push({id:d.id,time:day.length?'16:00':'09:00'});save();toast(t('added',{n:(view.p.day||0)+1}));render();break}
+ case 'resetItin':S.itin=JSON.parse(JSON.stringify(defaultItin));view.p.day=0;save();render();break;
+ case 'exp':{view.p[d.k]=d.v;if(d.k==='cat'||d.k==='acc'){view.p.loading=true;render();setTimeout(()=>{if(view.name==='explore'){view.p.loading=false;render()}},500)}else render();break}
+ case 'place':go('place',{id:d.id});break;
+ case 'addToTrip':{const day=S.itin[0];if(!day.find(x=>x.id===d.id))day.push({id:d.id,time:'15:00'});save();toast(t('added',{n:1}));break}
+ case 'gf':view.p.fem=!view.p.fem;render();break;
+ case 'bookGuide':{const g=GUIDES.find(x=>x.id===d.id);const nm=S.lang==='ar'?g.ar:g.name;go('checkout',{kind:'guide',initial:nm[0],title:L(g.svc),sub:nm+' · '+g.langs.join(', '),lines:[[L(g.svc),g.price],[S.lang==='ar'?'رسوم الخدمة (مضمنة)':'Service fee (included)',0]]});break}
+ case 'searchRides':view.p.st='loading';render();setTimeout(()=>{if(view.name!=='move')return;view.p.st=Math.random()<0.08?'error':'list';render()},1100);break;
+ case 'pickRide':{if(d.r==='metro'){toast(t('noMetroBook'));break}const r=RIDES.find(x=>x.id===d.r);const from=document.getElementById('r-from'),to=document.getElementById('r-to');const fl=from.options[from.selectedIndex].text,tl=to.options[to.selectedIndex].text;go('checkout',{kind:'ride',ride:r.id,initial:'K',title:t('t_'+r.id),sub:fl+' → '+tl,lines:[[t('t_'+r.id)+' · '+t('estimate'),r.p]]});break}
+ case 'quickRide':{const r=RIDES.find(x=>x.id===d.r);go('checkout',{kind:'ride',ride:r.id,initial:'K',title:t('t_'+r.id),sub:'Cairo Airport → [Your hotel]',lines:[[t('t_'+r.id),r.p]]});break}
+ case 'pay':{const b=view.p;const tot=b.lines.reduce((s,l)=>s+l[1],0);const nb=addBooking({kind:b.kind,ride:b.ride,title:b.title,sub:b.sub,total:tot,when:(document.getElementById('c-when')||{}).value||''});stack=[];view={name:'confirmed',p:{id:nb.id}};render();window.scrollTo(0,0);break}
+ case 'chatDemo':toast(S.lang==='ar'?'كريم: "أنا عند البوابة ٢" (مترجم تلقائيًا · تجريبي)':'Karim: “I’m at gate 2” (auto-translated from Arabic · demo)');break;
+ case 'rsel':view.p.sel=d.v;render();break;
+ case 'sendReport':{const cn='TM-'+Math.floor(100000+Math.random()*900000);const b=S.bookings.find(x=>x.id===view.p.id);if(b){b.status='reported';b.caseNo=cn}S.reports.push({id:cn,type:view.p.sel||'r_over',text:(document.getElementById('r-txt')||{}).value||'',booking:view.p.id||null,at:Date.now()});save();if(window.YC)YC.saveReport(S.reports[S.reports.length-1],b);view.p.sent=cn;render();break}
+ case 'pct':view.p.pct=+d.v;render();break;
+ case 'ef':view.p.f=d.v;render();break;
+ case 'quote':S.care.hospital=+d.i;if(S.care.step<1)S.care.step=1;save();toast(t('quoteReq'));render();break;
+ case 'careStep':S.care.step=+d.i+1;save();render();break;
+ case 'install':if(window.__bip){window.__bip.prompt();window.__bip.userChoice.finally(()=>{window.__bip=null;render()})}break;
+ case 'acctIn':case 'acctUp':{const em=(document.getElementById('a-email')||{}).value||'',pw=(document.getElementById('a-pw')||{}).value||'';if(!window.YC)break;el.disabled=true;(a==='acctIn'?YC.signIn(em,pw):YC.signUp(em,pw)).then(r=>{toast(r.msg);render()});break}
+ case 'acctOut':if(window.YC)YC.signOut().then(()=>render());break;
+ case 'resetAll':try{localStorage.removeItem(KEY)}catch(_){}S=Object.assign(JSON.parse(JSON.stringify({lang:S.lang,onboarded:false,profile:{name:'',nationality:'DE',purpose:'ancient',who:'solo',budget:'mid',access:false,arrive:'',days:3,interests:['history','food']},currency:'EUR',itin:defaultItin,bookings:[],reports:[],visa:{},depart:{},care:{step:0,hospital:null}})));save();stack=[];view={name:'welcome',p:{}};render();toast(t('resetDone'));break;
+ }
+});
+document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-act=visaChk]')){S.visa[el.dataset.k]=el.checked;save()}if(el.matches('[data-act=dep]')){S.depart[el.dataset.k]=el.checked;save()}});
+window.addEventListener('offline',()=>toast(t('offline')));
+render();
+window.YallaApp={render:()=>render(),save:()=>save(),state:()=>S,toast,
+ setGuides(list){if(Array.isArray(list)&&list.length){GUIDES.splice(0,GUIDES.length,...list);if(['guides','home'].includes(view.name))render()}},
+ setTemp(c){LIVE.temp=c;if(view.name==='home')render()},
+ setRates(r){Object.keys(RATES).forEach(k=>{if(k!=='EGP'&&r[k])RATES[k]=r[k]})}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;if(view.name==='home')render()});
+window.addEventListener('yalla-cloud',()=>{if(['settings','guides','home','bookings'].includes(view.name))render()});
+(function live(){const ck='yalla-rates';try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c&&c.r)YallaApp.setRates(c.r)}catch(_){}
+ fetch('https://open.er-api.com/v6/latest/EGP').then(r=>r.json()).then(j=>{if(j&&j.rates){YallaApp.setRates(j.rates);try{localStorage.setItem(ck,JSON.stringify({r:j.rates,at:Date.now()}))}catch(_){}}}).catch(()=>{});
+ fetch('https://api.open-meteo.com/v1/forecast?latitude=29.98&longitude=31.13&current=temperature_2m&timezone=Africa%2FCairo').then(r=>r.json()).then(j=>{const v=j&&j.current&&j.current.temperature_2m;if(typeof v==='number')YallaApp.setTemp(Math.round(v))}).catch(()=>{})})();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor)navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.dispatchEvent(new Event('yalla-app-ready'));
+
+})();
+</script>
+</body>
+</html>
