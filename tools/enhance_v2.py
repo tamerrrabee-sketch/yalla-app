@@ -156,3 +156,14 @@ _JAR = ("joinT:'انضم ليلا كمقدّم خدمة',joinSub:'مرشدين �
         "jMissing:'من فضلك اكتب اسمك ورقم موبايل.',jNeedOk:'من فضلك علّم على الموافقة عشان نقدر نكلمك.',jThanks:'شكرًا! هنكلمك خلال ٣ أيام عمل.',")
 rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _JEN)
 rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _JAR)
+
+# ---------- 10. Weather card uses today's real forecast (no more "16°C now" next to "38°C expected") ----------
+rep("""<div class="warn" style="margin-top:10px;display:flex;gap:10px">${ic('sun','#8A2E0A',22)}<div><b>${t('heatT')}${LIVE.temp!=null?' · '+t('liveTemp')+' '+LIVE.temp+'°C':''}</b><br>${t('heatD')}</div></div>""",
+    """${LIVE.max==null?'':LIVE.max>=35?`<div class="warn" style="margin-top:10px;display:flex;gap:10px">${ic('sun','#8A2E0A',22)}<div><b>${t('heatT')} · ${t('wxToday')} <span class="ltr">${LIVE.max}°C</span></b><br>${t('heatTip')}${LIVE.temp!=null?` <span class="muted">· ${t('liveTemp')} <span class="ltr">${LIVE.temp}°C</span></span>`:''}</div></div>`:`<div class="info" style="margin-top:10px;display:flex;gap:10px;align-items:center">${ic('sun','#0A4F4D',22)}<div><b>${t('wxGiza')}${LIVE.temp!=null?` · ${t('wxNow')} <span class="ltr">${LIVE.temp}°C</span>`:''}</b><br>${t('wxRange')} <span class="ltr">${LIVE.min}–${LIVE.max}°C</span> · ${t(LIVE.max>=28?'wxWarm':LIVE.max>=20?'wxMild':'wxCool')}</div></div>`}""")
+rep("const LIVE={temp:null};", "const LIVE={temp:null,max:null,min:null};")
+rep("setTemp(c){LIVE.temp=c;if(view.name==='home')render()},",
+    "setTemp(c,mx,mn){LIVE.temp=c;if(mx!=null){LIVE.max=mx;LIVE.min=mn}if(view.name==='home')render()},")
+rep("fetch('https://api.open-meteo.com/v1/forecast?latitude=29.98&longitude=31.13&current=temperature_2m&timezone=Africa%2FCairo').then(r=>r.json()).then(j=>{const v=j&&j.current&&j.current.temperature_2m;if(typeof v==='number')YallaApp.setTemp(Math.round(v))}",
+    "fetch('https://api.open-meteo.com/v1/forecast?latitude=29.98&longitude=31.13&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Africa%2FCairo').then(r=>r.json()).then(j=>{const v=j&&j.current&&j.current.temperature_2m,d=j&&j.daily;if(typeof v==='number')YallaApp.setTemp(Math.round(v),d&&d.temperature_2m_max?Math.round(d.temperature_2m_max[0]):null,d&&d.temperature_2m_min?Math.round(d.temperature_2m_min[0]):null)}")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',wxGiza:'Giza weather',wxNow:'now',wxToday:'today up to',wxRange:'Today',wxWarm:'light clothes, sunscreen and water',wxMild:'pleasant for sightseeing',wxCool:'bring a light jacket for the evening',heatTip:'Visit early, carry water and find shade after 12:00.',")
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',wxGiza:'الطقس في الجيزة',wxNow:'دلوقتي',wxToday:'النهارده لحد',wxRange:'النهارده',wxWarm:'لبس خفيف وواقي شمس ومية',wxMild:'جو حلو للفسح',wxCool:'خد جاكيت خفيف للمسا',heatTip:'روح بدري، خد مية معاك، واقعد في الضل بعد الضهر.',")
