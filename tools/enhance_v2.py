@@ -167,3 +167,7 @@ rep("fetch('https://api.open-meteo.com/v1/forecast?latitude=29.98&longitude=31.1
     "fetch('https://api.open-meteo.com/v1/forecast?latitude=29.98&longitude=31.13&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Africa%2FCairo').then(r=>r.json()).then(j=>{const v=j&&j.current&&j.current.temperature_2m,d=j&&j.daily;if(typeof v==='number')YallaApp.setTemp(Math.round(v),d&&d.temperature_2m_max?Math.round(d.temperature_2m_max[0]):null,d&&d.temperature_2m_min?Math.round(d.temperature_2m_min[0]):null)}")
 rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',wxGiza:'Giza weather',wxNow:'now',wxToday:'today up to',wxRange:'Today',wxWarm:'light clothes, sunscreen and water',wxMild:'pleasant for sightseeing',wxCool:'bring a light jacket for the evening',heatTip:'Visit early, carry water and find shade after 12:00.',")
 rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',wxGiza:'الطقس في الجيزة',wxNow:'دلوقتي',wxToday:'النهارده لحد',wxRange:'النهارده',wxWarm:'لبس خفيف وواقي شمس ومية',wxMild:'جو حلو للفسح',wxCool:'خد جاكيت خفيف للمسا',heatTip:'روح بدري، خد مية معاك، واقعد في الضل بعد الضهر.',")
+
+# ---------- 11. Desktop: the phone frame scrolls with the page instead of cutting content off ----------
+rep("@media(min-width:900px){body{padding:24px 0}#app{min-height:calc(100vh - 48px);border-radius:28px;overflow:hidden}}",
+    "@media(min-width:900px){body{padding:24px 0 0;height:auto;min-height:100%}html{height:auto}#app{min-height:calc(100vh - 24px);border-radius:28px 28px 0 0;overflow:visible}}")

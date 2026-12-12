@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;background:#E9E3D7}
 body{font-family:Inter,system-ui,sans-serif;color:var(--ink);display:flex;justify-content:center}
 [dir=rtl] body,[dir=rtl] button,[dir=rtl] input,[dir=rtl] select,[dir=rtl] textarea{font-family:'IBM Plex Sans Arabic',Inter,sans-serif}
 #app{width:100%;max-width:440px;min-height:100%;background:var(--sand);position:relative;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.08)}
-@media(min-width:900px){body{padding:24px 0}#app{min-height:calc(100vh - 48px);border-radius:28px;overflow:hidden}}
+@media(min-width:900px){body{padding:24px 0 0;height:auto;min-height:100%}html{height:auto}#app{min-height:calc(100vh - 24px);border-radius:28px 28px 0 0;overflow:visible}}
 .h-display{font-family:'Space Grotesk',sans-serif}
 [dir=rtl] .h-display{font-family:'IBM Plex Sans Arabic',sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
