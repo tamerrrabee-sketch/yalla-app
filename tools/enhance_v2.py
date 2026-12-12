@@ -452,3 +452,28 @@ _T_AR = ("nearMe:'قريب مني',walkMin:'{m} دقيقة مشي',locDenied:'ا
          "holT:'إجازة رسمية',holD:'بعض الأماكن والبنوك والمكاتب ممكن تقفل أو تغيّر مواعيدها. مواعيد الأعياد حسب الهلال وبتتعلن قبلها بفترة قصيرة.',addDates:'ضيف تاريخ وصولك عشان تشوف التواريخ والطقس والإجازات.',")
 rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _T_EN)
 rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _T_AR)
+
+# ---------- 19. Medical ID (phone only), share Yalla with QR, currency converter ----------
+# Settings: medical ID + share card
+rep("""<label class="f">${t('theme')}""", """<div class="card stack" style="gap:8px"><div class="b small">${t('medT')}</div><div class="xs muted">${t('medD')}</div>
+ <select id="md-blood"><option value="">${t('medBlood')}</option>${['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=>`<option ${(S.med||{}).blood===b?'selected':''}>${b}</option>`).join('')}</select>
+ <input id="md-allergy" placeholder="${t('medAllergy')}" value="${esc((S.med||{}).allergy||'')}" autocomplete="off"><input id="md-cond" placeholder="${t('medCond')}" value="${esc((S.med||{}).cond||'')}" autocomplete="off"></div>
+ <div class="card row" style="gap:14px"><img src="icons/qr.png" alt="QR code for Yalla" width="96" height="96" style="border-radius:10px;flex:none"><div class="stack" style="gap:6px;flex:1"><div class="b small">${t('shareApp')}</div><div class="xs muted">${t('shareAppD')}</div><button class="btn sm" data-act="shareApp">${ic('share','#fff',16)} ${t('shareTrip')}</button></div></div>
+ <label class="f">${t('theme')}""")
+rep("document.addEventListener('change',e=>{if(e.target&&(e.target.id==='em-name'||e.target.id==='em-phone'))",
+    "document.addEventListener('change',e=>{if(e.target&&/^md-/.test(e.target.id)){S.med={blood:(document.getElementById('md-blood')||{}).value||'',allergy:((document.getElementById('md-allergy')||{}).value||'').slice(0,120),cond:((document.getElementById('md-cond')||{}).value||'').slice(0,160)};save();toast('✓');return}if(e.target&&(e.target.id==='em-name'||e.target.id==='em-phone'))")
+# SOS sheet: show medical ID in Arabic for responders
+rep("""<a class="btn" style="background:var(--sos);display:grid;place-items:center;text-decoration:none" href="tel:126">""",
+    """${S.med&&(S.med.blood||S.med.allergy||S.med.cond)?`<div class="card small" style="text-align:start;border-color:#F5C8B2"><div class="b" style="color:var(--sos)">${t('medT')} · <span lang="ar" dir="rtl">معلومات طبية</span></div>${S.med.blood?`<div><span lang="ar">فصيلة الدم</span> / ${t('medBlood')}: <b class="ltr">${esc(S.med.blood)}</b></div>`:''}${S.med.allergy?`<div><span lang="ar">حساسية</span> / ${t('medAllergy').replace(/\s*[(（].*$/,'')}: <b>${esc(S.med.allergy)}</b></div>`:''}${S.med.cond?`<div><span lang="ar">أمراض أو أدوية</span> / ${t('medCond')}: <b>${esc(S.med.cond)}</b></div>`:''}</div>`:''}<a class="btn" style="background:var(--sos);display:grid;place-items:center;text-decoration:none" href="tel:126">""")
+rep("case 'sendReport':{", """case 'shareApp':{const u='https://tamerrrabee-sketch.github.io/yalla-app/';if(navigator.share)navigator.share({title:'Yalla',text:t('shareAppMsg'),url:u}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast(t('copiedLink')));break}
+ case 'sendReport':{""")
+# Fair price: currency converter
+rep("""<main class="stack"><input id="pq" placeholder="${t('searchItem')}\"""", """<main class="stack">${S.currency!=='EGP'?`<div class="card stack" style="gap:8px"><div class="b small">${t('convT')}</div><div class="row" style="gap:8px;align-items:center"><input id="cv-egp" type="number" inputmode="decimal" min="0" value="100" dir="ltr" aria-label="EGP"><span class="b small">EGP</span><span class="muted">⇄</span><input id="cv-cur" type="number" inputmode="decimal" min="0" value="${(100*RATES[S.currency]).toFixed(2)}" dir="ltr" aria-label="${S.currency}"><span class="b small">${S.currency}</span></div><div class="xs muted">${t('convD')}</div></div>`:''}<input id="pq" placeholder="${t('searchItem')}\"""")
+rep("document.addEventListener('input',e=>{if(e.target&&e.target.id==='xq')",
+    "document.addEventListener('input',e=>{if(e.target&&(e.target.id==='cv-egp'||e.target.id==='cv-cur')){const r=RATES[S.currency]||1,v=+e.target.value||0;if(e.target.id==='cv-egp'){const o=document.getElementById('cv-cur');if(o)o.value=(v*r).toFixed(2)}else{const o=document.getElementById('cv-egp');if(o)o.value=Math.round(v/r)}return}if(e.target&&e.target.id==='xq')")
+_M_EN = ("medT:'Medical ID',medD:'Shown on the SOS screen so paramedics can read it. Saved only on this phone, never sent.',medBlood:'Blood type',medAllergy:'Allergies (e.g. penicillin, nuts)',medCond:'Conditions or medicines',"
+         "shareApp:'Share Yalla',shareAppD:'Let friends scan this code or send them the link.',shareAppMsg:'Yalla – one trusted app for visiting Egypt:',copiedLink:'Link copied.',convT:'Currency converter',convD:'Live rate. Change your currency in Settings.',")
+_M_AR = ("medT:'البطاقة الطبية',medD:'بتظهر في شاشة الطوارئ عشان المسعفين يقروها. محفوظة على التليفون ده بس ومش بتتبعت.',medBlood:'فصيلة الدم',medAllergy:'الحساسية (مثال: بنسلين، مكسرات)',medCond:'أمراض أو أدوية',"
+         "shareApp:'شارك يلا',shareAppD:'خلّي صحابك يصوّروا الكود ده أو ابعتلهم اللينك.',shareAppMsg:'يلا – تطبيق واحد موثوق لزيارة مصر:',copiedLink:'اتنسخ اللينك.',convT:'تحويل العملات',convD:'سعر مباشر. غيّر عملتك من الإعدادات.',")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _M_EN)
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _M_AR)
