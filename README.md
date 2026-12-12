@@ -78,7 +78,11 @@ Home → Travel tools (also in Help). All free, no account needed:
 - **My trip:** Egypt passport with badges and a shareable trip card image, travel journal, medicine reminders with calendar alarms.
 - **Also:** shortest-route button in My Trip, best time to visit and walking/driving directions on each sight, receipts for bookings (print or PDF), medical visa letter and companion help in care requests.
 
-Texts for these tools are in `tools/enhance_v3_text.py` (all 6 languages, checked when the app is built).
+**50 more (v5):** emergency cards in Arabic, flashing light and siren, printable emergency card, scams and lost-passport guides, send your plan to your contact, health and water tips; bill splitter, daily budget with CSV export, bargaining helper, money tips; "open now" on places, Cairo and home clock, next prayer, UV index and air quality, trip countdown and "next up" on Home, whole trip to calendar, printable plan, copy and clear a day; saved places, recently viewed, personal notes, share a place, show-to-driver card in Arabic; distance between places, hotel location and the way back, nearby pharmacies, ATMs and hospitals; Arabic numbers with audio and a converter, big-text display, unit converter; water reminder; customs, food, women travellers and accessible travel guides, Surprise me; trip stats, download and restore your data, high contrast, reduce motion, easy-read mode, search, keyboard shortcuts.
+
+On computers the app uses a full-width layout with a side menu; on phones and in the Android app it keeps the phone layout.
+
+Texts for these tools are in `tools/enhance_v3_text.py` and `tools/enhance_v5_text.py` (all 6 languages, checked when the app is built).
 
 ## Languages
 

@@ -5,7 +5,9 @@ from playwright.async_api import async_playwright
 BASE = 'http://localhost:8765/'
 VIEWS = ['welcome', 'ob1', 'ob2', 'ob3', 'home', 'visa', 'arrival', 'trip', 'explore', ['place', {'id': 'pyramids'}], 'guides', ['guide', {'id': 'mona'}],
          'move', 'bookings', 'price', 'eat', 'stay', 'care', ['careReq', {'i': 0}], 'help', 'settings', 'join', 'privacy',
-         'tools', 'saferide', 'fakecall', 'embassy', 'plans', 'before', 'packing', 'ramadan', 'metro', 'transit', 'shopping', 'passport', 'journal', 'meds', ['receipt', {'id': 'none'}]]
+         'tools', 'saferide', 'fakecall', 'embassy', 'plans', 'before', 'packing', 'ramadan', 'metro', 'transit', 'shopping', 'passport', 'journal', 'meds', ['receipt', {'id': 'none'}],
+         'excards', 'alarm', 'ecard', 'split', 'budget', 'bargain', 'tripprint', 'favs', 'distance', 'hotelloc', 'nearby', 'units', 'numbers', 'bigtext',
+         'water', 'stats', 'data', 'display', 'keys', 'search'] + [['g', {'id': g}] for g in ['sc', 'lp', 'hl', 'mn', 'cs', 'fd', 'wm', 'ag']]
 
 async def main():
     problems = []
