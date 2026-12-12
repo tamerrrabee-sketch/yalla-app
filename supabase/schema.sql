@@ -139,3 +139,9 @@ on conflict (id) do update set
   name = excluded.name, name_ar = excluded.name_ar, kind = excluded.kind, female = excluded.female, languages = excluded.languages,
   rating = excluded.rating, reviews_count = excluded.reviews_count, price_egp = excluded.price_egp,
   service_en = excluded.service_en, service_ar = excluded.service_ar, bio_en = excluded.bio_en, bio_ar = excluded.bio_ar;
+
+-- ========== API access (rows are still filtered by the security rules above) ==========
+grant usage on schema public to anon, authenticated;
+grant select on public.providers to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.bookings, public.reports, public.sos_events, public.reviews to authenticated;
+revoke all on public.provider_vetting from anon, authenticated;
