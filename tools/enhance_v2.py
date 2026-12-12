@@ -327,3 +327,48 @@ rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',feeIncl:'رسوم ا�
 rep("window.dispatchEvent(new Event('yalla-app-ready'));",
     "(function(){if(!S.langChosen){const nl=(navigator.language||'en').slice(0,2);if(LANGS[nl]&&nl!==S.lang&&!S.onboarded){S.lang=nl}S.langChosen=true;save()}if(!['en','ar'].includes(S.lang))loadLang(S.lang).then(render).catch(()=>{S.lang='en';render()})})();\n"
     "window.dispatchEvent(new Event('yalla-app-ready'));")
+
+# ---------- 15. Real SOS buttons, share location, emergency contact, personal plan, link preview, weather cache ----------
+# SOS sheet: real call button, share my location, call my emergency contact; no "(demo)"
+rep("""<button class="btn" style="background:var(--sos)" data-close="1">${t('callTP')} (demo)</button>""",
+    """<a class="btn" style="background:var(--sos);display:grid;place-items:center;text-decoration:none" href="tel:126">${t('callTP')} · 126</a><button class="btn dark" data-act="sosShare">${ic('share','#fff',18)} ${t('sosShare')}</button>${S.emergency&&S.emergency.phone?`<a class="btn sec" style="display:grid;place-items:center;text-decoration:none" href="tel:${esc(S.emergency.phone.replace(/[^\\d+]/g,''))}">${t('callEm')} · ${esc(S.emergency.name||S.emergency.phone)}</a>`:''}""")
+rep("sosSent:'Help is on the way (demo)'", "sosSent:'Alert sent to the Yalla team'")
+s = _re.sub(r"sosSent:'[^']*\(تجريبي\)'", "sosSent:'تم إرسال التنبيه لفريق يلا'", s)
+rep("case 'sendReport':{", """case 'sosShare':{const send=pos=>{const loc=pos?`https://maps.google.com/?q=${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`:'';const msg=t('sosMsg')+(loc?' '+loc:'')+(S.profile.hotel?' · '+S.profile.hotel:'');const ph=S.emergency&&S.emergency.phone?S.emergency.phone.replace(/[^\\d]/g,''):'';
+ if(navigator.share&&!ph)navigator.share({text:msg}).catch(()=>{});else location.href='https://wa.me/'+ph+'?text='+encodeURIComponent(msg)};
+ if(navigator.geolocation)navigator.geolocation.getCurrentPosition(send,()=>send(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000});else send(null);break}
+ case 'sendReport':{""")
+# settings: emergency contact
+rep("""<label class="f">${t('theme')}""", """<div class="card stack" style="gap:8px"><div class="b small">${t('emT')}</div><div class="xs muted">${t('emD')}</div><input id="em-name" placeholder="${t('emName')}" value="${esc((S.emergency||{}).name||'')}" autocomplete="off"><input id="em-phone" type="tel" dir="ltr" placeholder="+49 151 2345678" value="${esc((S.emergency||{}).phone||'')}" autocomplete="off"></div><label class="f">${t('theme')}""")
+rep("document.addEventListener('change',e=>{if(e.target&&e.target.id==='s-theme')",
+    "document.addEventListener('change',e=>{if(e.target&&(e.target.id==='em-name'||e.target.id==='em-phone')){S.emergency={name:(document.getElementById('em-name')||{}).value||'',phone:(document.getElementById('em-phone')||{}).value||''};save();toast('✓');return}if(e.target&&e.target.id==='s-theme')")
+
+# onboarding builds a personal plan from interests, trip length and access needs
+rep("case 'obDone':S.profile.access=document.getElementById('f-acc').checked;S.onboarded=true;save();",
+    "case 'obDone':S.profile.access=document.getElementById('f-acc').checked;S.onboarded=true;S.itin=buildPlan(S.profile);save();toast(t('planReady'));")
+rep("const conv=", """function buildPlan(P){const I=P.interests||[];const M={markets:['khan'],shopping:['khan'],nile:['felucca'],food:['koshary'],nature:['azhar'],history:['tahrir','citadel','coptic']};
+ const order=['pyramids','gem'];const add=k=>{if(!order.includes(k))order.push(k)};I.forEach(i=>(M[i]||[]).forEach(add));if(P.purpose==='ancient')M.history.forEach(add);
+ ['khan','tahrir','felucca','azhar','citadel','coptic'].forEach(add);const ks=order.filter(k=>PLACES[k]&&(!P.access||PLACES[k].access));
+ const days=Math.max(1,Math.min(7,+P.days||3)),per=Math.min(3,Math.max(1,Math.ceil(ks.length/days))),eve=['khan','felucca','azhar','koshary'],slots={1:['10:00'],2:['09:00','17:30'],3:['08:30','12:30','18:30']};const plan=[];
+ for(let d=0;d<days;d++){const day=ks.splice(0,per);day.sort((a,b)=>eve.includes(a)-eve.includes(b));plan.push(day.map((id,i)=>({id,time:slots[day.length][i]})))}
+ return plan.some(d=>d.length)?plan:[[{id:'gem',time:'10:00'}]]}
+const conv=""")
+
+_S_EN = "sosShare:'Send my location to a friend',sosMsg:'I need help. My location (via Yalla):',callEm:'Call',emT:'Emergency contact',emD:'Someone at home we can help you reach from the SOS screen.',emName:'Name',planReady:'Your personal plan is ready in My Trip.',"
+_S_AR = "sosShare:'ابعت مكاني لحد أعرفه',sosMsg:'محتاج مساعدة. ده مكاني (من يلا):',callEm:'اتصل بـ',emT:'جهة اتصال للطوارئ',emD:'حد من أهلك نقدر نوصّلك بيه من شاشة الطوارئ.',emName:'الاسم',planReady:'خطتك الشخصية جاهزة في رحلتي.',"
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _S_EN)
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _S_AR)
+
+# weather: cache 30 minutes per phone (fewer requests, works with many users)
+rep("fetch('https://api.open-meteo.com/v1/forecast?latitude=29.98&longitude=31.13&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Africa%2FCairo').then(r=>r.json()).then(j=>{",
+    "(()=>{const wk='yalla-wx';try{const c=JSON.parse(localStorage.getItem(wk)||'null');if(c&&Date.now()-c.at<30*60000)return Promise.resolve(c.j)}catch(_){}return fetch('https://api.open-meteo.com/v1/forecast?latitude=29.98&longitude=31.13&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=Africa%2FCairo').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{try{localStorage.setItem(wk,JSON.stringify({at:Date.now(),j}))}catch(_){}return j})})().then(j=>{")
+
+# link preview for WhatsApp, iMessage, LinkedIn…
+rep('<meta name="theme-color" content="#0E6E6B">', '<meta name="theme-color" content="#0E6E6B">\n'
+    '<meta property="og:type" content="website">\n<meta property="og:site_name" content="Yalla">\n'
+    '<meta property="og:title" content="Yalla – Let’s go, Egypt">\n'
+    '<meta property="og:description" content="One trusted app for every visitor to Egypt: verified guides and drivers, fixed prices, SOS and help in 6 languages.">\n'
+    '<meta property="og:image" content="https://tamerrrabee-sketch.github.io/yalla-app/icons/og.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+    '<meta property="og:url" content="https://tamerrrabee-sketch.github.io/yalla-app/">\n<meta name="twitter:card" content="summary_large_image">')
+# one message at a time
+rep("function toast(msg){const d=document.createElement('div');", "function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');")
