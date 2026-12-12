@@ -59,6 +59,10 @@ To change the app: edit `prototype/src.html`, run `python3 tools/build_index.py`
 
 ---
 
+## Free live data the app uses
+
+Exchange rates (open.er-api.com), Giza weather and 16-day forecast (Open-Meteo), Egyptian public holidays (Nager.Date), prayer times (Aladhan), map (OpenStreetMap). No keys or fees.
+
 ## Automatic checks
 
 After every change GitHub runs `tests/smoke.py` (Actions → "Test app"): it opens all screens in the 6 languages and tests booking and SOS. A red ✗ means something broke.

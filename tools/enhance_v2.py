@@ -411,3 +411,44 @@ rep("${opt&&opt.startsWith('e-Visa')?t('visaFee'):opt==='Visa from embassy'?t('v
 rep("hours:'Any time'", "hours:'24/7'")
 rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s',vo_voa:'e-Visa or visa on arrival',vo_ev:'e-Visa',vo_gcc:'Entry rules for GCC residents',vo_emb:'Visa from the embassy',")
 rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث',vo_voa:'تأشيرة إلكترونية أو تأشيرة عند الوصول',vo_ev:'تأشيرة إلكترونية',vo_gcc:'قواعد الدخول لمقيمي الخليج',vo_emb:'تأشيرة من السفارة',")
+
+# ---------- 18. Near me, spending tracker, daily forecast and public holidays on My Trip ----------
+rep("const conv=", """const distKm=k=>{const c=COORDS[k],p=LIVE.pos;if(!c||!p)return null;const R=6371,toR=x=>x*Math.PI/180,dLa=toR(c[0]-p[0]),dLo=toR(c[1]-p[1]);const a=Math.sin(dLa/2)**2+Math.cos(toR(p[0]))*Math.cos(toR(c[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
+const tripDate=i=>{if(!S.profile.arrive)return null;const d=new Date(S.profile.arrive+'T12:00');d.setDate(d.getDate()+i);return d.toISOString().slice(0,10)};
+const wxIcon=c=>c===0?'☀️':c<=3?'⛅':c<=48?'🌫️':c<=67?'🌧️':c<=82?'🌦️':c>=95?'⛈️':'☁️';
+function loadTripData(){if(!S.profile.arrive)return;const ck='yalla-fc',now=Date.now();let c=null;try{c=JSON.parse(localStorage.getItem(ck)||'null')}catch(_){}
+ if(c&&now-c.at<3*3600000){LIVE.fc=c.fc}else fetch('https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=16&timezone=Africa%2FCairo').then(r=>r.json()).then(j=>{const fc={};j.daily.time.forEach((d,i)=>fc[d]=[Math.round(j.daily.temperature_2m_max[i]),Math.round(j.daily.temperature_2m_min[i]),j.daily.weather_code[i]]);LIVE.fc=fc;try{localStorage.setItem(ck,JSON.stringify({at:now,fc}))}catch(_){}if(view.name==='trip')render()}).catch(()=>{});
+ const yrs=[...new Set([0,(+S.profile.days||3)-1].map(i=>(tripDate(i)||'').slice(0,4)).filter(Boolean))];LIVE.hol=LIVE.hol||{};
+ yrs.forEach(y=>{const hk='yalla-hol-'+y;let h=null;try{h=JSON.parse(localStorage.getItem(hk)||'null')}catch(_){}
+  const use=list=>{list.forEach(x=>LIVE.hol[x.date]={en:x.name,ar:x.localName});if(view.name==='trip')render()};
+  if(h)use(h);else fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/EG').then(r=>r.json()).then(list=>{try{localStorage.setItem(hk,JSON.stringify(list))}catch(_){}use(list)}).catch(()=>{})})}
+const conv=""")
+# Explore: near me
+rep("""<div class="scroll-x" style="margin-top:10px">${['all','sight','food','useful']""",
+    """<div class="scroll-x" style="margin-top:10px"><button class="pill ${view.p.near&&LIVE.pos?'on':''}" data-act="nearMe">📍 ${t('nearMe')}</button>${['all','sight','food','useful']""")
+rep("(!q||(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k].area)).toLowerCase().includes(q)));\n return topbar(t('exploreT')",
+    "(!q||(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k].area)).toLowerCase().includes(q)));if(view.p.near&&LIVE.pos)keys.sort((a,b)=>(distKm(a)??1e9)-(distKm(b)??1e9));\n return topbar(t('exploreT')")
+rep("""${L(p.area)} · <span class="ltr">${p.hours}</span></div>""",
+    """${L(p.area)} · <span class="ltr">${p.hours}</span>${LIVE.pos&&distKm(k)!=null?` · <b class="ltr">${distKm(k)<10?distKm(k).toFixed(1):Math.round(distKm(k))} km</b>${distKm(k)<3?' · '+t('walkMin',{m:Math.max(1,Math.round(distKm(k)*13))}):''}`:''}</div>""")
+rep("case 'sendReport':{", """case 'nearMe':{if(view.p.near){view.p.near=0;render();break}if(!navigator.geolocation){toast(t('locDenied'));break}toast(t('loading'));
+ navigator.geolocation.getCurrentPosition(p=>{document.querySelectorAll('.toast').forEach(x=>x.remove());LIVE.pos=[p.coords.latitude,p.coords.longitude];view.p.near=1;render()},()=>toast(t('locDenied')),{enableHighAccuracy:false,timeout:10000,maximumAge:300000});break}
+ case 'spendAdd':{const a=+((document.getElementById('sp-amt')||{}).value||0);const n=((document.getElementById('sp-note')||{}).value||'').trim().slice(0,60);if(!(a>0)){toast(t('spendAmt'));break}
+ S.spend=S.spend||[];S.spend.push({a:Math.round(a),n,d:view.p.day||0,at:Date.now()});save();render();break}
+ case 'spendRm':{S.spend=(S.spend||[]).filter(x=>String(x.at)!==d.id);save();render();break}
+ case 'sendReport':{""")
+# My Trip: day info (date, forecast, holiday) + spending card
+rep("""<button class="pill" data-act="shareTrip">${ic('share','currentColor',14)} ${t('shareTrip')}</button></div>""",
+    """<button class="pill" data-act="shareTrip">${ic('share','currentColor',14)} ${t('shareTrip')}</button></div>${(()=>{const dt=tripDate(d);if(!dt)return `<div class="xs muted" style="margin-top:10px"><a href="#" data-act="go" data-v="ob1">${t('addDates')}</a></div>`;const f=LIVE.fc&&LIVE.fc[dt],h=LIVE.hol&&LIVE.hol[dt];
+ return `<div class="row between small" style="margin-top:10px"><b>${new Date(dt+'T12:00').toLocaleDateString(LOCALE[S.lang]||'en-GB',{weekday:'long',day:'numeric',month:'long'})}</b>${f?`<span class="ltr">${wxIcon(f[2])} ${f[0]}° / ${f[1]}°</span>`:''}</div>${h?`<div class="warn" style="margin-top:8px"><b>${t('holT')}: ${S.lang==='ar'?h.ar:h.en}</b><br>${t('holD')}</div>`:''}`})()}""")
+rep("""<button class="btn sec" style="margin-top:16px" data-act="resetItin">${t('reset')}</button></main>`};""",
+    """<div class="sec-title">${t('spendT')}</div><div class="card stack" style="gap:10px">${(S.spend||[]).length?(S.spend||[]).slice().reverse().map(x=>`<div class="row between small"><span>${esc(x.n)||'—'} <span class="xs muted">· ${t('day',{n:x.d+1})}</span></span><span class="row" style="gap:6px"><b class="ltr">${egp(x.a)}</b><button class="iconbtn" style="width:30px;height:30px" data-act="spendRm" data-id="${x.at}" aria-label="${t('remove')}">${ic('x','#B91C1C',14)}</button></span></div>`).join('<hr class="s">')+`<hr class="s"><div class="row between"><b>${t('spendTotal')}</b><span style="text-align:end"><b class="ltr">${egp((S.spend||[]).reduce((s,x)=>s+x.a,0))}</b>${conv((S.spend||[]).reduce((s,x)=>s+x.a,0))?`<br><span class="xs muted ltr">${conv((S.spend||[]).reduce((s,x)=>s+x.a,0))}</span>`:''}</span></div>`:`<div class="xs muted">${t('spendNone')}</div>`}
+ <div class="row" style="gap:8px"><input id="sp-amt" type="number" inputmode="decimal" min="1" placeholder="EGP" style="width:96px" dir="ltr"><input id="sp-note" placeholder="${t('spendNote')}" style="flex:1"><button class="btn sm" data-act="spendAdd">${t('spendAdd')}</button></div></div>
+ <button class="btn sec" style="margin-top:16px" data-act="resetItin">${t('reset')}</button></main>`};""")
+rep("window.dispatchEvent(new Event('yalla-app-ready'));", "loadTripData();\nwindow.dispatchEvent(new Event('yalla-app-ready'));")
+rep("S.itin=buildPlan(S.profile);save();", "S.itin=buildPlan(S.profile);save();loadTripData();")
+_T_EN = ("nearMe:'Near me',walkMin:'{m} min walk',locDenied:'Location is off. Allow location for Yalla in your phone settings.',spendT:'Spending',spendAmt:'Enter the amount in EGP.',spendNote:'What for? e.g. taxi, lunch',spendAdd:'Add',spendTotal:'Total so far',spendNone:'Keep track of what you pay. Everything stays on your phone.',"
+         "holT:'Public holiday',holD:'Some sites, banks and offices may close or change hours. Eid dates follow the moon and are announced shortly before.',addDates:'Add your arrival date to see dates, weather and holidays.',")
+_T_AR = ("nearMe:'قريب مني',walkMin:'{m} دقيقة مشي',locDenied:'الموقع مقفول. اسمح ليلا بالموقع من إعدادات التليفون.',spendT:'المصاريف',spendAmt:'اكتب المبلغ بالجنيه.',spendNote:'على إيه؟ مثال: تاكسي، غدا',spendAdd:'إضافة',spendTotal:'الإجمالي لحد دلوقتي',spendNone:'تابع اللي بتدفعه. كل حاجة بتفضل على تليفونك.',"
+         "holT:'إجازة رسمية',holD:'بعض الأماكن والبنوك والمكاتب ممكن تقفل أو تغيّر مواعيدها. مواعيد الأعياد حسب الهلال وبتتعلن قبلها بفترة قصيرة.',addDates:'ضيف تاريخ وصولك عشان تشوف التواريخ والطقس والإجازات.',")
+rep("sosHint:'Hold 3s',", "sosHint:'Hold 3s'," + _T_EN)
+rep("sosHint:'اضغط ٣ ث',", "sosHint:'اضغط ٣ ث'," + _T_AR)
