@@ -1,5 +1,5 @@
 // Yalla service worker: the app opens instantly and works offline.
-const VERSION = 'yalla-v2';
+const VERSION = 'yalla-v3';
 const SHELL = ['./', 'index.html', 'config.js', 'js/cloud.js', 'manifest.webmanifest',
   'icons/logo.png', 'icons/mark.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png', 'icons/icon-32.png'];
 // Libraries and fonts from these hosts are cached after first use; live data (Supabase, rates, weather, map tiles) is not.
@@ -17,12 +17,18 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if (!same && !CDN.includes(url.hostname)) return; // network only
-  // Pages: network first (fresh app), cache when offline. Everything else: cache first, refresh in background.
+  // The app's own files: always fresh when online (so updates show at once), from the cache when offline.
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); return r; })
       .catch(() => caches.match('index.html')));
     return;
   }
+  if (same) {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; })
+      .catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
+  // Libraries and fonts: cache first, refreshed in the background.
   e.respondWith(caches.match(req).then(hit => {
     const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; }).catch(() => hit);
     return hit || net;
