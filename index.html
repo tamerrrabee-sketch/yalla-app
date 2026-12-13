@@ -530,6 +530,11 @@ html.dark #lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightnes
 .sgadd{position:absolute;top:10px;inset-inline-end:10px;width:38px;height:38px;border-radius:19px;border:none;background:var(--gold-g);display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.3)}
 .sgadd svg{stroke:#1E1406}
 html.dark .leg>span{background:#0F1A21;border-color:var(--line)}html.dark .itin>input{background:#123A3D!important;color:#9FDAD4}
+
+/* ---------- iteration 13 ---------- */
+html:not(.yint) .hxs:not(:first-child){display:none}
+html:not(.yint) .hxs:first-child{animation:kb 18s ease-out forwards;opacity:1}
+@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -1633,6 +1638,7 @@ function legChip(a,b){const A=COORDS[a.id],B=COORDS[b.id];if(!A||!B)return '<div
  return `<div class="leg"><span>${txt}</span></div>`}
 function sugRail(sug,d){const day=S.itin[d]||[],c=day.length&&PLACES[day[0].id]?cityOf(day[0].id):homeCity();const L1=sug.slice().sort((a,b)=>(cityOf(b)===c)-(cityOf(a)===c)||(PHOTOS[b]?1:0)-(PHOTOS[a]?1:0));
  return `<div class="rail">${L1.map(k=>{const p=PLACES[k];return `<div class="sgc"><button class="sgi" data-act="place" data-id="${k}" aria-label="${esc(L(p))}">${PHOTOS[k]?`<img src="photos/${k}-t.webp" alt="" loading="lazy">`:''}<span class="pgrad"></span><span class="sgn">${esc(L(p))}</span><span class="sga">${t('city_'+cityOf(k))}</span></button><button class="sgadd" data-act="addAct" data-id="${k}" aria-label="${t('addActivity')}: ${esc(L(p))}">${ic('plus','#fff',18)}</button></div>`}).join('')}</div>`}
+['pointerdown','keydown','touchstart','wheel','scroll'].forEach(ev=>addEventListener(ev,function f(){document.documentElement.classList.add('yint');['pointerdown','keydown','touchstart','wheel','scroll'].forEach(x=>removeEventListener(x,f,true))},{passive:true,capture:true,once:true}));
 window.addEventListener('offline',()=>toast(t('offline')));
 render();
 window.YallaApp={render:()=>render(),save:()=>save(),state:()=>S,toast,go:(n,p)=>go(n,p||{}),

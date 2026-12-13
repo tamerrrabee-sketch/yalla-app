@@ -47,3 +47,16 @@ s = s[:_si] + CSS18 + s[_si:]
 rep1('<div class="emap"><svg viewBox="-10 -12 395 330" role="group"', '<div class="emap"><svg viewBox="-10 -12 395 330" direction="ltr" style="direction:ltr" role="group"')
 rep1('<text x="40" y="6" class="msea">Mediterranean</text><text x="330" y="190" class="msea" transform="rotate(62 330 190)">Red Sea</text>',
      '<text x="40" y="6" class="msea">${t(\'seaMed\')}</text><text x="330" y="190" class="msea" transform="rotate(62 330 190)">${t(\'seaRed\')}</text>')
+
+# ---------- iteration 13: first paint – the photo slideshow starts after the first touch, scroll or key ----------
+CSS19 = r"""
+/* ---------- iteration 13 ---------- */
+html:not(.yint) .hxs:not(:first-child){display:none}
+html:not(.yint) .hxs:first-child{animation:kb 18s ease-out forwards;opacity:1}
+@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
+"""
+_si = s.rindex('</style>')
+s = s[:_si] + CSS19 + s[_si:]
+rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();",
+    "['pointerdown','keydown','touchstart','wheel','scroll'].forEach(ev=>addEventListener(ev,function f(){document.documentElement.classList.add('yint');['pointerdown','keydown','touchstart','wheel','scroll'].forEach(x=>removeEventListener(x,f,true))},{passive:true,capture:true,once:true}));\n"
+    "window.addEventListener('offline',()=>toast(t('offline')));\nrender();")
