@@ -12,5 +12,10 @@ X = {
 'exShow': ("Showing {n}", "بيعرض {n}", "{n} affichés", "{n} angezeigt", "Показано: {n}", "显示 {n} 个"),
 'seaMed': ("Mediterranean", "البحر المتوسط", "Méditerranée", "Mittelmeer", "Средиземное море", "地中海"),
 'seaRed': ("Red Sea", "البحر الأحمر", "Mer Rouge", "Rotes Meer", "Красное море", "红海"),
+'bkHowT': ("How booking works", "الحجز بيمشي إزاي", "Comment réserver", "So funktioniert die Buchung", "Как работает бронирование", "预订流程"),
+'bkHow1': ("Pick a verified guide or driver", "اختار مرشد أو سواق متراجع عليه", "Choisissez un guide ou chauffeur vérifié", "Wählen Sie einen geprüften Guide oder Fahrer", "Выберите проверенного гида или водителя", "选择经过审核的导游或司机"),
+'bkHow2': ("See the fixed price before you book", "شوف السعر الثابت قبل ما تحجز", "Voyez le prix fixe avant de réserver", "Sehen Sie den Festpreis vor der Buchung", "Узнайте фиксированную цену до бронирования", "预订前即可看到固定价格"),
+'bkHow3': ("Give your 4-digit code only when the service starts", "ادّي الكود بتاعك (٤ أرقام) بس لما الخدمة تبدأ", "Donnez votre code à 4 chiffres seulement au début du service", "Geben Sie Ihren 4-stelligen Code erst bei Leistungsbeginn", "Сообщайте 4-значный код только в начале услуги", "服务开始时再提供 4 位代码"),
+'bgDone': ("{a} of {b} done", "{a} من {b} خلصوا", "{a} sur {b} faits", "{a} von {b} erledigt", "Готово {a} из {b}", "已完成 {a}/{b}"),
 }
 OVERRIDE = {}
