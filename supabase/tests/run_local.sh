@@ -3,7 +3,7 @@
 # Usage: PGPORT=54329 PGHOST=/tmp supabase/tests/run_local.sh
 # Steps: fresh DB -> Supabase stand-in -> schema.sql -> v7 -> a few v7-era rows -> Phase 1 migration
 #        -> tests -> rollback -> migration again (proves the rollback and re-apply both work).
-set -euo pipefail
+set -eo pipefail
 cd "$(dirname "$0")/../.."
 DB=yalla_test
 P="psql -X -q -v ON_ERROR_STOP=1 -U postgres"
@@ -22,14 +22,15 @@ insert into public.reviews (user_id, provider_id, stars) values ('00000000-0000-
 SQL
 }
 setup
-echo "== apply migration"; $P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
-echo "== apply again (must be safe to re-run)"; $P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
+migrate() { for f in supabase/migrations/*.sql; do $P -d $DB -f "$f"; done; }
+echo "== apply migrations"; migrate
+echo "== apply again (must be safe to re-run)"; migrate
 $P -d $DB -Atc "select 'migrated: private rows=' || (select count(*) from public.provider_private) || ', hashed codes=' || (select count(*) from public.booking_secrets) || ', hidden reviews=' || (select count(*) from public.reviews where status='hidden')"
-echo "== tests"; $P -d $DB -f supabase/tests/phase1_security_test.sql
+echo "== tests"; $P -d $DB -f supabase/tests/phase1_security_test.sql 2>&1 | grep -E "PASSED|ERROR"; $P -d $DB -f supabase/tests/phase1b_test.sql 2>&1 | grep -E "PASSED|ERROR"
 echo "== fresh DB: migrate, roll back, migrate again, test"; setup
-$P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
-echo "== rollback"; $P -d $DB -f supabase/rollbacks/20261214_01_phase1_security.down.sql
+migrate
+echo "== rollback (newest first)"; for f in $(ls supabase/rollbacks/*.down.sql | sort -r); do $P -d $DB -f "$f"; done
 $P -d $DB -Atc "select 'after rollback: providers.login_email for ahmed=' || coalesce((select login_email from public.providers where id='ahmed'),'NULL')"
-echo "== re-apply after rollback"; $P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
-echo "== tests again"; $P -d $DB -f supabase/tests/phase1_security_test.sql 2>&1 | grep -E "PASSED|ERROR"
+echo "== re-apply after rollback"; migrate
+echo "== tests again"; $P -d $DB -f supabase/tests/phase1_security_test.sql 2>&1 | grep -E "PASSED|ERROR"; $P -d $DB -f supabase/tests/phase1b_test.sql 2>&1 | grep -E "PASSED|ERROR"
 echo DONE
