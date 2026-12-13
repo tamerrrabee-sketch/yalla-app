@@ -27,7 +27,14 @@ async def main():
                 await pg.evaluate(f'YallaApp.go({json.dumps(name)},{json.dumps(arg)})'); await pg.wait_for_timeout(150)
                 if not (await pg.inner_text('#app')).strip(): problems.append(f'[{lang}] {name}: empty screen')
             # booking flow
-            await pg.evaluate("YallaApp.go('guide',{id:'mona'})"); await pg.click('[data-act="bookGuide"]')
+            # sample guides are labelled examples and cannot be booked
+            await pg.evaluate("YallaApp.go('guide',{id:'mona'})"); await pg.wait_for_timeout(200)
+            if await pg.locator('[data-act="bookGuide"]').count():
+                problems.append(f'[{lang}] sample guide could be booked')
+            # a real (non-sample) guide can be booked
+            await pg.evaluate("""YallaApp.setGuides([{id:'t_real',name:'Test',ar:'تست',f:false,langs:['EN'],rating:0,n:0,price:1200,
+                svc:{en:'Test tour',ar:'جولة'},bio:{en:'',ar:''}}])""")
+            await pg.evaluate("YallaApp.go('guide',{id:'t_real'})"); await pg.click('[data-act="bookGuide"]')
             await pg.fill('#c-when', '2030-01-10T09:00'); await pg.click('[data-act="pay"]'); await pg.wait_for_timeout(300)
             if await pg.evaluate('YallaApp.state().bookings.length') < 1: problems.append(f'[{lang}] booking failed')
             # SOS hold
@@ -35,6 +42,9 @@ async def main():
             box = await pg.locator('#sos').bounding_box(); await pg.mouse.move(box['x'] + 30, box['y'] + 30)
             await pg.mouse.down(); await pg.wait_for_timeout(3300); await pg.mouse.up(); await pg.wait_for_timeout(300)
             if not await pg.locator('.overlay a[href="tel:126"]').count(): problems.append(f'[{lang}] SOS screen did not open')
+            await pg.wait_for_timeout(300)
+            # without the cloud, SOS must not claim it was sent
+            if await pg.evaluate("document.querySelector('#sos-h').textContent===YallaApp.t('sosSent')"): problems.append(f'[{lang}] SOS claims sent while offline from Yalla')
             await ctx.close()
         await b.close()
     print('\n'.join(problems) or 'All screens and flows OK in 6 languages.')
