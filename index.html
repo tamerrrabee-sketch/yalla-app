@@ -471,6 +471,17 @@ html.dark a,html.dark .tl .tm,html.dark .nav button.on,html.dark .tel{color:#5EE
 html.dark .sos-hint{color:#FB923C!important}
 html.dark [style*="color:#B91C1C"]{color:#FCA5A5!important}html.dark [style*="color:#0E7A3A"]{color:#6EE7A0!important}
 html.dark body[data-view=guides] .list-item .small.b{color:#F1C77A}
+
+/* ---------- iteration 7 ---------- */
+.hside .sunc,.hside .wk,.hside .fx{margin-top:16px}
+@media(min-width:1024px){
+ .hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+ .hside{display:flex;flex-direction:column;gap:16px;padding-top:44px}.hside .sunc,.hside .wk,.hside .fx{margin-top:0}
+ .hside .sunc{flex-direction:column;align-items:stretch;gap:12px;padding:18px}.hside .sunc>.xs{max-width:none}
+ .emap svg{max-height:460px}
+ .stories{gap:20px}.sring{width:78px;height:78px}.sbub{width:84px}
+}
+@media(min-width:1440px){.hgrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -1417,8 +1428,8 @@ function heroV9(){const P=S.profile,h=cairoNow().h,g=t(h>=5&&h<12?'gMorning':h>=
 function trustV9(){return `<div class="trust">${[['shield','p1'],['tag','p2'],['chat','p3']].map(([i,k])=>`<div class="tr">${ic(i,'currentColor',18)}<span>${t(k)}</span></div>`).join('')}</div>`}
 function homeV9(){const cnt=c=>Object.keys(PLACES).filter(k=>cityOf(k)===c).length;
  let h=`<div class="sech"><div class="sec-title">${t('destT')}</div></div><div class="rail">${CITY_KEYS.map(c=>`<button class="dcard" data-act="xCity" data-id="${c}"><img src="photos/${CITY_IMG[c]}.webp" loading="lazy" alt=""><span class="pgrad"></span><span class="dn">${t('city_'+c)}</span><span class="dc">${t('nPlaces',{n:cnt(c)})}</span></button>`).join('')}</div>`;
- h+=egyptMap();h+=`<div class="sech"><div class="sec-title">${t('topSights')}</div><button class="pill" data-act="nav" data-v="explore">${t('seeAll')} →</button></div><div class="rail">${TOP_SIGHTS.filter(k=>PLACES[k]).map(k=>pCard(k,{w:1})).join('')}</div>`;
- h+=goldCard(homeCity())+wk7()+fxV10();
+ h+=`<div class="hgrid"><div class="hmain">${egyptMap()}</div><div class="hside">${goldCard(homeCity())}${wk7()}${fxV10()}</div></div>`;h+=`<div class="sech"><div class="sec-title">${t('topSights')}</div><button class="pill" data-act="nav" data-v="explore">${t('seeAll')} →</button></div><div class="rail">${TOP_SIGHTS.filter(k=>PLACES[k]).map(k=>pCard(k,{w:1})).join('')}</div>`;
+ 
  const R=(S.recent||[]).filter(k=>PLACES[k]).slice(0,8);if(R.length>1)h+=`<div class="sech"><div class="sec-title">${t('recentT')}</div></div><div class="rail">${R.map(k=>pCard(k,{w:1,s:1})).join('')}</div>`;
  return h+'<div style="height:6px"></div>'}
 function plansV9(){return topbar(t('plT'))+`<main class="stack"><div class="small muted" style="line-height:1.5">${t('plD')}</div><div class="plgrid">${Object.keys(PLANS).map(k=>{const D=PLANS[k],ids=[...new Set(D.flat().map(x=>x[0]))].filter(i=>PLACES[i]),ph=ids.filter(i=>PHOTOS[i]).slice(0,3),c=ids.length?cityOf(ids[0]):'cairo',n=D.flat().length;

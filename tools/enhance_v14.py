@@ -22,3 +22,21 @@ html.dark body[data-view=guides] .list-item .small.b{color:#F1C77A}
 """
 _si = s.rindex('</style>')
 s = s[:_si] + CSS14 + s[_si:]
+
+# ---------- iteration 7: desktop home composition (map beside golden hour, weather and rates) ----------
+rep("h+=egyptMap();h+=`<div class=\"sech\"><div class=\"sec-title\">${t('topSights')}", "h+=`<div class=\"hgrid\"><div class=\"hmain\">${egyptMap()}</div><div class=\"hside\">${goldCard(homeCity())}${wk7()}${fxV10()}</div></div>`;h+=`<div class=\"sech\"><div class=\"sec-title\">${t('topSights')}")
+rep("h+=goldCard(homeCity())+wk7()+fxV10();", "")
+CSS15 = r"""
+/* ---------- iteration 7 ---------- */
+.hside .sunc,.hside .wk,.hside .fx{margin-top:16px}
+@media(min-width:1024px){
+ .hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+ .hside{display:flex;flex-direction:column;gap:16px;padding-top:44px}.hside .sunc,.hside .wk,.hside .fx{margin-top:0}
+ .hside .sunc{flex-direction:column;align-items:stretch;gap:12px;padding:18px}.hside .sunc>.xs{max-width:none}
+ .emap svg{max-height:460px}
+ .stories{gap:20px}.sring{width:78px;height:78px}.sbub{width:84px}
+}
+@media(min-width:1440px){.hgrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+"""
+_si = s.rindex('</style>')
+s = s[:_si] + CSS15 + s[_si:]
