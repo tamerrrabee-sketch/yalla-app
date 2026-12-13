@@ -92,6 +92,10 @@ Smart trip planner (days, cities, pace → day-by-day plan in travel order, load
 
 3D pyramid splash on first open; floating glass bottom bar; place pages with status chips, a postcard maker (photo card to share or save) and an "Also in this city" rail; live ticker on Home (Cairo time, temperature, rates, places open now, sunset); profile card in Settings; bookings shown as tickets; custom checkboxes; photo banners in onboarding. Official prices with sources for the Pyramids (EGP 700), the Citadel (EGP 550) and the Grand Egyptian Museum (EGP 1,830 from 1 Nov 2026). Code: `tools/enhance_v12.py`.
 
+## Build order note
+
+`tools/build_index.py` runs the `enhance_v*.py` scripts in the listed order. `enhance_v19.py` must stay last: it moves French, German, Russian and Chinese texts out of the page into `lang/<code>-x.json` (loaded only when that language is picked). Register new scripts just before it.
+
 ## Places and sources
 
 Places cover Cairo and Giza, Luxor, Aswan and Abu Simbel, Alexandria, and Sinai and the Red Sea (`tools/enhance_v8_data.py`). Opening hours and foreign-adult ticket prices were checked in December 2026 on the Ministry of Tourism and Antiquities site (egymonuments.gov.eg) and the Bibliotheca Alexandrina site; each place links to its source. Where no official hours were found (Sinai nature sites), the app says to check before going. Hospitals list their JCI accreditation with a source link. Photos come from Wikimedia Commons with credits in `photos/credits.json`.
