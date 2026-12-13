@@ -10,5 +10,7 @@ X = {
 'exNone': ("No places match these filters.", "مفيش أماكن مطابقة للفلاتر دي.", "Aucun lieu ne correspond à ces filtres.", "Keine Orte passen zu diesen Filtern.", "Нет мест по этим фильтрам.", "没有符合筛选条件的地点。"),
 'exClear': ("Clear filters", "امسح الفلاتر", "Effacer les filtres", "Filter löschen", "Сбросить фильтры", "清除筛选"),
 'exShow': ("Showing {n}", "بيعرض {n}", "{n} affichés", "{n} angezeigt", "Показано: {n}", "显示 {n} 个"),
+'seaMed': ("Mediterranean", "البحر المتوسط", "Méditerranée", "Mittelmeer", "Средиземное море", "地中海"),
+'seaRed': ("Red Sea", "البحر الأحمر", "Mer Rouge", "Rotes Meer", "Красное море", "红海"),
 }
 OVERRIDE = {}

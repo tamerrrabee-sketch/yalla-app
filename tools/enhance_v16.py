@@ -42,3 +42,8 @@ html.dark .leg>span{background:#0F1A21;border-color:var(--line)}html.dark .itin>
 """
 _si = s.rindex('</style>')
 s = s[:_si] + CSS18 + s[_si:]
+
+# ---------- iteration 12: Arabic / right-to-left fixes ----------
+rep1('<div class="emap"><svg viewBox="-10 -12 395 330" role="group"', '<div class="emap"><svg viewBox="-10 -12 395 330" direction="ltr" style="direction:ltr" role="group"')
+rep1('<text x="40" y="6" class="msea">Mediterranean</text><text x="330" y="190" class="msea" transform="rotate(62 330 190)">Red Sea</text>',
+     '<text x="40" y="6" class="msea">${t(\'seaMed\')}</text><text x="330" y="190" class="msea" transform="rotate(62 330 190)">${t(\'seaRed\')}</text>')
