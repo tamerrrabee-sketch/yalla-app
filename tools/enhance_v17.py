@@ -67,3 +67,14 @@ s = s[:_si] + CSS21 + s[_si:]
 rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();",
     "{const qp=new URLSearchParams(location.search),q=qp.get('go'),qi=qp.get('id');if(q&&S.onboarded){const okId=qi&&/^[a-z0-9_-]{1,30}$/.test(qi)?qi:null;if((q==='place'&&!(okId&&PLACES[okId]))||(q==='city'&&!(okId&&CITY_KEYS.includes(okId)))||!V[q]){view={name:'home',p:{}};stack=[]}else{view={name:q,p:okId?{id:okId}:{}};stack=[{name:'home',p:{}}]}}}\n"
     "window.addEventListener('offline',()=>toast(t('offline')));\nrender();")
+CSS22 = r"""
+/* ---------- iteration 17: tablet ---------- */
+@media(min-width:600px) and (max-width:1023px){
+ .emap svg{max-height:440px;width:auto;max-width:100%;margin:0 auto}
+ .hside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.hside .sunc{grid-column:1/-1}.hside .sunc,.hside .wk,.hside .fx{margin-top:0}
+ .hside .fx .fxr{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hx h2{font-size:52px}
+}
+"""
+_si = s.rindex('</style>')
+s = s[:_si] + CSS22 + s[_si:]
