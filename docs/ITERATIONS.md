@@ -47,3 +47,6 @@ Further iterations run automatically every 3 hours (scheduled task "Yalla app im
 | 30 | Delight | Short confetti burst when you stamp a visited place, add a place to a day, or load a plan (off with reduced motion) | Visual check; axe 0 light + dark; smoke passed |
 | 31 | Tool screens | Eight plain tool screens (Eat, Stay, Move, Fair price, Packing, Budget, Nearby, Phrasebook) open with a photo banner of a matching Egyptian scene (`enhance_v20.py`) | Screenshots; axe 0 on all 8 |
 | 32 | Eat + Stay | Restaurant and hotel rows became larger cards with shaded colour tiles and display-font names | Screenshots; smoke passed |
+| 33 | Fair price check | Every price row has a range bar on one shared scale (cheap → expensive), so a taxi, a camel ride and a felucca can be compared at a glance (`enhance_v21.py`) | Screenshot; bars aligned full width; axe 0 light + dark |
+| 34 | Home | Gold "✈ 6 days to go" chip on the home photo when an arrival date is set | Arrival 20 Dec on 14 Dec → "6 days to go" |
+| 35 | Place pages | Live temperature chip for the place's city (now · low–high) beside hours and price; the page refreshes once the weather arrives | Philae with simulated weather → "22°C · 12–24°"; smoke passed |
