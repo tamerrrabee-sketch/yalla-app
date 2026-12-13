@@ -23,8 +23,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Yalla">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="image" href="photos/pyramids.webp" fetchpriority="high"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="image" href="photos/pyramids.webp" fetchpriority="high">
+
 <script src="config.js"></script>
 <script type="module" src="js/cloud.js"></script>
 <title>Yalla – Let’s go, Egypt</title>
@@ -1640,7 +1640,7 @@ function nowCard(){const L1=nowTips();if(!L1.length)return '';return `<div class
 
 // ---------------- iteration 9: explore map with photo markers ----------------
 function expKeys(){const p=view.p,cat=p.cat||'all',q=(p.q||'').toLowerCase().trim();return Object.keys(PLACES).filter(k=>COORDS[k]&&(cat==='all'||PLACES[k].cat===cat)&&(!p.acc||PLACES[k].access)&&(!p.city||cityOf(k)===p.city)&&(!p.open||isOpen(k))&&(!p.free||!PLACES[k].entry)&&(!q||(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k].area)).toLowerCase().includes(q)))}
-initMap=function(){const el=document.getElementById('lmap');if(!el)return;if(!window.L){setTimeout(()=>{if(document.getElementById('lmap'))initMap()},400);return}const keys=expKeys(),LF=window.L,dk=document.documentElement.classList.contains('dark');
+initMap=function(){const el=document.getElementById('lmap');if(!el||el._lf)return;if(!window.L)return;el._lf=1;const keys=expKeys(),LF=window.L,dk=document.documentElement.classList.contains('dark');
  el.innerHTML='';el.removeAttribute('role');el.style.height=innerWidth>=1024?'560px':'440px';const m=LF.map(el,{zoomControl:true}).setView([30.02,31.2],6);
  LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
  const pts=[];keys.forEach(k=>{const p=PLACES[k],o=isOpen(k);const icon=LF.divIcon({className:'ymk',iconSize:[46,46],iconAnchor:[23,46],html:`<span class="ymkp${o===false?' off':''}" style="${PHOTOS[k]?`background-image:url(photos/${k}-t.webp)`:`background:${p.color}`}">${PHOTOS[k]?'':ic(p.cat==='food'?'food':p.cat==='useful'?'heart':'map','#fff',18)}</span>`});
@@ -1661,6 +1661,11 @@ function sugRail(sug,d){const day=S.itin[d]||[],c=day.length&&PLACES[day[0].id]?
 {const _vb=V.before;V.before=()=>{const h=_vb(),n=tl('bgList').length,dn=tl('bgList').filter((_,i)=>S.todo[i]).length,pc=n?dn/n:0,C=2*Math.PI*26;
  return h.replace('<main class="stack">',`<main class="stack"><div class="bgprog"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="#E9B65C" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*pc).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><div><div class="sunt">${t('bgT')}</div><div class="small" style="opacity:.92">${t('bgDone',{a:dn,b:n})}</div></div><b class="bgpc ltr">${Math.round(pc*100)}%</b></div>`)}}
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-xchk="todo"]')&&view.name==='before')setTimeout(()=>render(),0)});
+
+// ---------------- iteration 15: lazy map library ----------------
+let _lfLoad=null;
+function ensureLeaflet(){if(window.L)return Promise.resolve();if(_lfLoad)return _lfLoad;_lfLoad=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';c.crossOrigin='';document.head.appendChild(c);const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.crossOrigin='';sc.onload=ok;sc.onerror=()=>{_lfLoad=null;no()};document.head.appendChild(sc)});return _lfLoad}
+{const _r15=render;render=function(){_r15();if(!window.L&&(document.getElementById('lmap')||document.getElementById('dmap')))ensureLeaflet().then(()=>{initMap();if(typeof drawDayMap==='function')drawDayMap()}).catch(()=>{})}}
 window.addEventListener('offline',()=>toast(t('offline')));
 render();
 window.YallaApp={render:()=>render(),save:()=>save(),state:()=>S,toast,go:(n,p)=>go(n,p||{}),

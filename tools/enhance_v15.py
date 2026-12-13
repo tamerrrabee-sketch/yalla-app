@@ -59,7 +59,7 @@ rep1("""${!view.p.loading?`<div class="pgrid" style="margin-top:14px">${keys.len
 MOD16 = r"""
 // ---------------- iteration 9: explore map with photo markers ----------------
 function expKeys(){const p=view.p,cat=p.cat||'all',q=(p.q||'').toLowerCase().trim();return Object.keys(PLACES).filter(k=>COORDS[k]&&(cat==='all'||PLACES[k].cat===cat)&&(!p.acc||PLACES[k].access)&&(!p.city||cityOf(k)===p.city)&&(!p.open||isOpen(k))&&(!p.free||!PLACES[k].entry)&&(!q||(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k].area)).toLowerCase().includes(q)))}
-initMap=function(){const el=document.getElementById('lmap');if(!el)return;if(!window.L){setTimeout(()=>{if(document.getElementById('lmap'))initMap()},400);return}const keys=expKeys(),LF=window.L,dk=document.documentElement.classList.contains('dark');
+initMap=function(){const el=document.getElementById('lmap');if(!el||el._lf)return;if(!window.L)return;el._lf=1;const keys=expKeys(),LF=window.L,dk=document.documentElement.classList.contains('dark');
  el.innerHTML='';el.removeAttribute('role');el.style.height=innerWidth>=1024?'560px':'440px';const m=LF.map(el,{zoomControl:true}).setView([30.02,31.2],6);
  LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
  const pts=[];keys.forEach(k=>{const p=PLACES[k],o=isOpen(k);const icon=LF.divIcon({className:'ymk',iconSize:[46,46],iconAnchor:[23,46],html:`<span class="ymkp${o===false?' off':''}" style="${PHOTOS[k]?`background-image:url(photos/${k}-t.webp)`:`background:${p.color}`}">${PHOTOS[k]?'':ic(p.cat==='food'?'food':p.cat==='useful'?'heart':'map','#fff',18)}</span>`});

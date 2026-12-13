@@ -41,3 +41,15 @@ html.dark .bkempty{background:#16242D}html.dark .bkempty .tkt::before,html.dark 
 """
 _si = s.rindex('</style>')
 s = s[:_si] + CSS20 + s[_si:]
+
+# ---------- iteration 15: load the map library only when a map is on screen ----------
+rep1("""<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'">""", "")
+rep1("""<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>""", "")
+MOD19 = r"""
+// ---------------- iteration 15: lazy map library ----------------
+let _lfLoad=null;
+function ensureLeaflet(){if(window.L)return Promise.resolve();if(_lfLoad)return _lfLoad;_lfLoad=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';c.crossOrigin='';document.head.appendChild(c);const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.crossOrigin='';sc.onload=ok;sc.onerror=()=>{_lfLoad=null;no()};document.head.appendChild(sc)});return _lfLoad}
+{const _r15=render;render=function(){_r15();if(!window.L&&(document.getElementById('lmap')||document.getElementById('dmap')))ensureLeaflet().then(()=>{initMap();if(typeof drawDayMap==='function')drawDayMap()}).catch(()=>{})}}
+"""
+rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();",
+    MOD19 + "window.addEventListener('offline',()=>toast(t('offline')));\nrender();")
