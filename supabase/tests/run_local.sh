@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Runs the Yalla database security tests on a throwaway local Postgres 16.
+# Usage: PGPORT=54329 PGHOST=/tmp supabase/tests/run_local.sh
+# Steps: fresh DB -> Supabase stand-in -> schema.sql -> v7 -> a few v7-era rows -> Phase 1 migration
+#        -> tests -> rollback -> migration again (proves the rollback and re-apply both work).
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+DB=yalla_test
+P="psql -X -q -v ON_ERROR_STOP=1 -U postgres"
+setup() {
+$P -d postgres -c "drop database if exists $DB" -c "create database $DB"
+$P -d $DB -f supabase/tests/supabase_shim.sql
+$P -d $DB -f supabase/schema.sql
+$P -d $DB -f supabase/v7_providers.sql
+# rows as they exist before Phase 1 (plain code, private provider email, an unverified review)
+$P -d $DB <<'SQL'
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000aa', 'old@test.local', now());
+update public.providers set login_email = 'oldguide@test.local', ntfy_topic = 'old-topic-123456' where id = 'ahmed';
+insert into public.bookings (id, user_id, kind, provider_id, total_egp, start_code, status)
+  values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000aa', 'guide', 'ahmed', 5, '4321', 'confirmed');
+insert into public.reviews (user_id, provider_id, stars) values ('00000000-0000-0000-0000-0000000000aa', 'ahmed', 1);
+SQL
+}
+setup
+echo "== apply migration"; $P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
+echo "== apply again (must be safe to re-run)"; $P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
+$P -d $DB -Atc "select 'migrated: private rows=' || (select count(*) from public.provider_private) || ', hashed codes=' || (select count(*) from public.booking_secrets) || ', hidden reviews=' || (select count(*) from public.reviews where status='hidden')"
+echo "== tests"; $P -d $DB -f supabase/tests/phase1_security_test.sql
+echo "== fresh DB: migrate, roll back, migrate again, test"; setup
+$P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
+echo "== rollback"; $P -d $DB -f supabase/rollbacks/20261214_01_phase1_security.down.sql
+$P -d $DB -Atc "select 'after rollback: providers.login_email for ahmed=' || coalesce((select login_email from public.providers where id='ahmed'),'NULL')"
+echo "== re-apply after rollback"; $P -d $DB -f supabase/migrations/20261214_01_phase1_security.sql
+echo "== tests again"; $P -d $DB -f supabase/tests/phase1_security_test.sql 2>&1 | grep -E "PASSED|ERROR"
+echo DONE

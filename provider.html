@@ -52,7 +52,8 @@ const TX = {
   t_new: ['New requests', 'طلبات جديدة'], t_up: ['Upcoming', 'جاية'], t_now: ['In progress', 'شغالة دلوقتي'], t_done: ['History', 'السجل'],
   accept: ['Accept', 'اقبل'], decline: ['Decline', 'ارفض'], start: ['Start with code', 'ابدأ بالكود'], complete: ['Mark as completed', 'خلصت'],
   note: ['Message to the visitor (optional)', 'رسالة للزائر (اختياري)'], notePh: ['e.g. I will wait at the main gate', 'مثال: هستناك عند البوابة الرئيسية'],
-  codeAsk: ['Ask the visitor for their 4-digit start code', 'اطلب من الزائر كود البداية (٤ أرقام)'], wrongCode: ['Wrong code. Ask the visitor again.', 'الكود غلط. اسأل الزائر تاني.'],
+  codeAsk: ['Ask the visitor for their 6-digit start code', 'اطلب من الزائر كود البداية (٦ أرقام)'], wrongCode: ['Wrong code. Ask the visitor again. After 5 wrong tries the booking is locked for 1 hour.', 'الكود غلط. اسأل الزائر تاني. بعد ٥ محاولات غلط الحجز بيتقفل ساعة.'],
+  locked: ['Too many wrong codes. Locked for 1 hour. The visitor can get a new code in their app.', 'محاولات غلط كتير. الحجز مقفول ساعة. الزائر يقدر يطلب كود جديد من التطبيق.'], expired: ['This code has expired. Ask the visitor to get a new code in their app.', 'الكود انتهى. اطلب من الزائر يطلب كود جديد من التطبيق.'],
   done: ['Saved.', 'اتحفظ.'], notAllowed: ['This booking can no longer be changed.', 'الحجز ده مينفعش يتغيّر دلوقتي.'],
   visitor: ['Visitor', 'الزائر'], meet: ['Meeting point', 'مكان المقابلة'], when: ['When', 'الميعاد'], price: ['Price', 'السعر'],
   none: ['Nothing here yet.', 'مفيش حاجة هنا لسه.'], kNew: ['New', 'جديدة'], kUp: ['Upcoming', 'جاية'], kMonth: ['Earned this month', 'دخل الشهر ده'],
@@ -127,7 +128,7 @@ async function start() {
 const groups = { new: b => b.status === 'confirmed', up: b => b.status === 'accepted', now: b => b.status === 'started', done: b => ['completed', 'declined', 'cancelled', 'reported'].includes(b.status) };
 function card(b) {
   const acts = b.status === 'confirmed' ? `<label>${t('note')}<input id="n-${b.id}" maxlength="300" placeholder="${t('notePh')}"></label><div class="row" style="margin-top:10px"><button class="btn ok" style="flex:1" data-a="accepted" data-id="${b.id}">${t('accept')}</button><button class="btn bad" style="flex:1" data-a="declined" data-id="${b.id}">${t('decline')}</button></div>`
-    : b.status === 'accepted' ? `<label>${t('codeAsk')}<input id="c-${b.id}" class="code" inputmode="numeric" maxlength="4" dir="ltr" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn" style="flex:2" data-a="started" data-id="${b.id}">${t('start')}</button><button class="btn bad" style="flex:1" data-a="declined" data-id="${b.id}">${t('decline')}</button></div>`
+    : b.status === 'accepted' ? `<label>${t('codeAsk')}<input id="c-${b.id}" class="code" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn" style="flex:2" data-a="started" data-id="${b.id}">${t('start')}</button><button class="btn bad" style="flex:1" data-a="declined" data-id="${b.id}">${t('decline')}</button></div>`
     : b.status === 'started' ? `<button class="btn ok" style="width:100%;margin-top:10px" data-a="completed" data-id="${b.id}">${t('complete')}</button>` : '';
   return `<div class="card"><div class="row between"><div class="b">${esc(b.title)}</div><span class="tag ${b.status}">${t('st_' + b.status)}</span></div><div class="xs muted" style="margin-top:2px">${esc(b.subtitle || '')}</div>
   <div class="small" style="margin-top:10px;line-height:1.7">${t('when')}: <b>${when(b.scheduled_for)}</b><br>${b.visitor_name ? `${t('visitor')}: <b>${esc(b.visitor_name)}</b><br>` : ''}${b.meeting_point ? `${t('meet')}: <b>${esc(b.meeting_point)}</b><br>` : ''}${t('price')}: <b class="ltr">${egp(b.total_egp)}</b>${b.provider_note ? `<br><span class="xs muted">“${esc(b.provider_note)}”</span>` : ''}</div>${acts}</div>`;
@@ -157,11 +158,11 @@ root.addEventListener('click', async e => {
   const id = a.dataset.id, st = a.dataset.a;
   const note = (document.getElementById('n-' + id) || {}).value || null;
   const code = (document.getElementById('c-' + id) || {}).value || null;
-  if (st === 'started' && !/^\d{4}$/.test(code || '')) { toast(t('codeAsk')); return; }
+  if (st === 'started' && !/^\d{6}$/.test(code || '')) { toast(t('codeAsk')); return; }
   a.disabled = true;
   const { data, error } = await sb.rpc('provider_set_status', { p_booking: id, p_status: st, p_code: code, p_note: note });
   if (error) { toast(error.message); a.disabled = false; return; }
-  toast(data === 'ok' ? t('done') : data === 'wrong_code' ? t('wrongCode') : t('notAllowed'));
+  toast(data === 'ok' ? t('done') : data === 'wrong_code' ? t('wrongCode') : data === 'locked' ? t('locked') : (data === 'expired' || data === 'no_code') ? t('expired') : t('notAllowed'));
   await load(); render();
 });
 setLang();
