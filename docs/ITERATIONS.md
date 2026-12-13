@@ -50,3 +50,6 @@ Further iterations run automatically every 3 hours (scheduled task "Yalla app im
 | 33 | Fair price check | Every price row has a range bar on one shared scale (cheap → expensive), so a taxi, a camel ride and a felucca can be compared at a glance (`enhance_v21.py`) | Screenshot; bars aligned full width; axe 0 light + dark |
 | 34 | Home | Gold "✈ 6 days to go" chip on the home photo when an arrival date is set | Arrival 20 Dec on 14 Dec → "6 days to go" |
 | 35 | Place pages | Live temperature chip for the place's city (now · low–high) beside hours and price; the page refreshes once the weather arrives | Philae with simulated weather → "22°C · 12–24°"; smoke passed |
+| 36 | Holidays | Public holidays shown as calendar tiles (big day number + month, weekday); past ones quieter, the next one highlighted in gold with a pulsing dot; 2-column on wide screens (`enhance_v22.py`) | Simulated list screenshot; first version failed contrast on past tiles (26 issues) → redesigned → axe 0 light + dark |
+| 37 | Phrase practice | The practice card is now a large gradient flash card that flips in when the answer is shown | Screenshot; axe 0 |
+| 38 | Emergency cards | Each card has a red edge so they read as urgent at a glance | Screenshot; smoke passed |

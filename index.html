@@ -638,6 +638,22 @@ body[data-view=eat] .list-item .b,body[data-view=stay] .list-item .b{font-size:1
 .hxchip.cdn{background:rgba(233,182,92,.9);color:#1E1406;border-color:transparent}
 html.dark .prb{background:linear-gradient(90deg,#14532D,#713F12 50%,#7F1D1D)}
 
+/* ---------- iterations 36-38 ---------- */
+.hols{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.holc{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:#fff;border:1px solid rgba(230,223,210,.8);box-shadow:var(--sh1)}
+.hold{width:54px;height:58px;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--grad);color:#fff;flex:none;line-height:1}
+.hold b{font-size:22px;font-family:'Space Grotesk',sans-serif}.hold span{font-size:11px;text-transform:uppercase;margin-top:3px;opacity:.9}
+.holc.past{background:transparent;box-shadow:none}.holc.past .hold{background:#E5E1D8;color:#4B5560}.holc.past .b{color:var(--muted)}
+.holc.next{border:2px solid #C98A2E;box-shadow:0 8px 20px rgba(201,138,46,.25)}.holc.next .hold{background:var(--gold-g);color:#1E1406}
+.holn{color:#C98A2E;animation:nowp 1.8s infinite;font-size:14px}
+body[data-view=quiz] main>.card{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:none;color:#fff;background:linear-gradient(135deg,#7C3AED,#0A7F8A);box-shadow:var(--sh2);border-radius:28px;animation:qz .45s cubic-bezier(.2,1.2,.4,1)}
+body[data-view=quiz] main>.card .muted{color:rgba(255,255,255,.85)}
+body[data-view=quiz] main>.card .btn.sec{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4)}
+@keyframes qz{from{transform:rotateY(-25deg) scale(.96);opacity:.4}to{transform:none;opacity:1}}
+body[data-view=excards] .list-item,body[data-view=excards] main>button,body[data-view=excards] .card{border-inline-start:6px solid #DC2626;border-radius:18px}
+html.dark .holc{background:#16242D;border-color:var(--line)}html.dark .holc.past{background:transparent}html.dark .holc.past .hold{background:#24343E;color:#C9D4DA}
+@media(prefers-reduced-motion:reduce){body[data-view=quiz] main>.card{animation:none}}
+
 /* ---------- iteration 27: language sheet ---------- */
 .sheet:has(.lgo){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sheet:has(.lgo)>.b{grid-column:1/-1}
 .lgo{display:flex!important;align-items:center;gap:10px;padding:14px!important}.lgf{font-size:26px;line-height:1}
@@ -1431,7 +1447,7 @@ const _vBig=V.bigtext;V.bigtext=()=>appendMain(_vBig(),`<button class="btn sec" 
 
 // culture & calendar
 V.holidays=()=>{const y=new Date().getFullYear(),hk='yalla-hol-'+y;let h=null;try{h=JSON.parse(localStorage.getItem(hk)||'null')}catch(_){}if(!h&&!LIVE.holLoading){LIVE.holLoading=1;fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/EG').then(r=>r.json()).then(l=>{try{localStorage.setItem(hk,JSON.stringify(l))}catch(_){}if(view.name==='holidays')render()}).catch(()=>{LIVE.holErr=1;if(view.name==='holidays')render()})}
- return topbar(t('holT2'))+`<main class="stack"><div class="small muted">${t('holD2')}</div>${h?`<div class="stack">${h.map(x=>`<div class="card row between small"><span>${esc(S.lang==='ar'?x.localName:x.name)}</span><b>${dshort(new Date(x.date+'T12:00'))}</b></div>`).join('')}</div>`:`<div class="card empty">${LIVE.holErr?t('ebErr'):t('nbLoading')}</div>`}<button class="btn sec" data-act="go" data-v="ramadan">${t('rmT')}</button></main>`};
+ return topbar(t('holT2'))+`<main class="stack"><div class="small muted">${t('holD2')}</div>${h?`<div class="hols">${(()=>{const td=new Date().toISOString().slice(0,10),nx=(h.find(x=>x.date>=td)||{}).date;return h.map(x=>{const d=new Date(x.date+'T12:00');return `<div class="holc${x.date<td?' past':''}${x.date===nx?' next':''}"><div class="hold"><b>${d.getDate()}</b><span>${d.toLocaleDateString(LOCALE[S.lang]||'en-GB',{month:'short'})}</span></div><div style="flex:1;min-width:0"><div class="b small">${esc(S.lang==='ar'?x.localName:x.name)}</div><div class="xs muted">${d.toLocaleDateString(LOCALE[S.lang]||'en-GB',{weekday:'long'})}</div></div>${x.date===nx?'<span class="holn">●</span>':''}</div>`}).join('')})()}</div>`:`<div class="card empty">${LIVE.holErr?t('ebErr'):t('nbLoading')}</div>`}<button class="btn sec" data-act="go" data-v="ramadan">${t('rmT')}</button></main>`};
 const calDate=cal=>{try{return new Intl.DateTimeFormat((LOCALE[S.lang]||'en-GB')+'-u-ca-'+cal,{day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(_){return ''}};
 const _tc2=todayCard2;todayCard2=function(){const h=_tc2();return h.replace(/<\/div>$/,`<div>📅 ${t('hijri')}: <b>${calDate('islamic-umalqura')}</b></div><div>✝️ ${t('copticD')}: <b>${calDate('coptic')}</b></div></div>`)};
 function daysToRamadan(){try{const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric'});for(let i=0;i<400;i++){const d=new Date(Date.now()+i*86400000),p=f.formatToParts(d);const m=+p.find(x=>x.type==='month').value,dd=+p.find(x=>x.type==='day').value;if(m===9)return i===0||dd===1?(dd===1?i:0):0}}catch(_){}return null}
