@@ -138,6 +138,7 @@ exec((ROOT / 'tools' / 'enhance_v11.py').read_text(encoding='utf-8'))
 exec((ROOT / 'tools' / 'enhance_v12.py').read_text(encoding='utf-8'))
 exec((ROOT / 'tools' / 'enhance_v13.py').read_text(encoding='utf-8'))
 exec((ROOT / 'tools' / 'enhance_v14.py').read_text(encoding='utf-8'))
+exec((ROOT / 'tools' / 'enhance_v15.py').read_text(encoding='utf-8'))
 
 assert '__MARK__' not in s and '__LOGO__' not in s
 (ROOT / 'index.html').write_text(s, encoding='utf-8')
