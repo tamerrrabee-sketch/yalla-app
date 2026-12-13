@@ -1,0 +1,25 @@
+# v11 texts (smart planner, Egypt map, voice search, stamp book). key -> (en, ar, fr, de, ru, zh)
+X = {
+'spT': ("Smart trip planner", "مخطط الرحلة الذكي", "Planificateur intelligent", "Smarter Reiseplaner", "Умный планировщик", "智能行程规划"),
+'spD': ("Choose your days, cities and pace. Yalla builds a day-by-day plan in seconds, in the right travel order.", "اختار عدد الأيام والمدن والسرعة اللي تناسبك. يلا هيعملك خطة يوم بيوم في ثواني، بترتيب سفر منطقي.", "Choisissez vos jours, vos villes et votre rythme. Yalla crée un programme jour par jour en quelques secondes, dans le bon ordre.", "Wählen Sie Tage, Städte und Tempo. Yalla erstellt in Sekunden einen Tagesplan in sinnvoller Reihenfolge.", "Выберите дни, города и темп. Yalla за секунды составит план по дням в удобном порядке.", "选择天数、城市和节奏，Yalla 几秒内按合理路线生成每日行程。"),
+'spCardD': ("A full day-by-day plan in 10 seconds", "خطة كاملة يوم بيوم في ١٠ ثواني", "Un programme complet en 10 secondes", "Ein kompletter Tagesplan in 10 Sekunden", "Полный план по дням за 10 секунд", "10 秒生成完整每日行程"),
+'spDays': ("How many days?", "كام يوم؟", "Combien de jours ?", "Wie viele Tage?", "Сколько дней?", "几天？"),
+'spDaysN': ("{n} days", "{n} أيام", "{n} jours", "{n} Tage", "Дней: {n}", "{n} 天"),
+'spCities': ("Which cities?", "مدن إيه؟", "Quelles villes ?", "Welche Städte?", "Какие города?", "去哪些城市？"),
+'spPace': ("Your pace", "السرعة اللي تناسبك", "Votre rythme", "Ihr Tempo", "Ваш темп", "您的节奏"),
+'pcRelax': ("Relaxed", "براحتي", "Tranquille", "Entspannt", "Спокойно", "悠闲"),
+'pcBal': ("Balanced", "متوازن", "Équilibré", "Ausgewogen", "Сбалансированно", "适中"),
+'pcFull': ("Packed", "مليان", "Intense", "Voll", "Насыщенно", "紧凑"),
+'spBuild': ("Build my trip", "اعملّي الرحلة", "Créer mon voyage", "Reise erstellen", "Составить поездку", "生成我的行程"),
+'spBuilding': ("Building your trip…", "بنجهّز رحلتك…", "Création de votre voyage…", "Ihre Reise wird erstellt…", "Составляем поездку…", "正在生成行程…"),
+'spReady': ("Your trip is ready", "رحلتك جاهزة", "Votre voyage est prêt", "Ihre Reise ist fertig", "Ваша поездка готова", "您的行程已生成"),
+'spAgain': ("Change my answers", "غيّر اختياراتي", "Modifier mes choix", "Antworten ändern", "Изменить ответы", "修改选择"),
+'spNeedCity': ("Choose at least one city.", "اختار مدينة واحدة على الأقل.", "Choisissez au moins une ville.", "Wählen Sie mindestens eine Stadt.", "Выберите хотя бы один город.", "请至少选择一个城市。"),
+'spTravel': ("Travel day to {c}", "يوم سفر لـ{c}", "Trajet vers {c}", "Reisetag nach {c}", "Переезд: {c}", "前往{c}"),
+'mapT': ("Your Egypt map", "خريطة مصر بتاعتك", "Votre carte de l’Égypte", "Ihre Ägypten-Karte", "Ваша карта Египта", "您的埃及地图"),
+'mapD': ("Tap a glowing city to explore it.", "دوس على أي مدينة منوّرة عشان تستكشفها.", "Touchez une ville lumineuse pour l’explorer.", "Tippen Sie auf eine leuchtende Stadt.", "Нажмите на светящийся город.", "点击发光的城市即可探索。"),
+'vSearch': ("Search by voice", "ابحث بصوتك", "Recherche vocale", "Sprachsuche", "Голосовой поиск", "语音搜索"),
+'vListen': ("Listening… say a place", "بسمعك… قول اسم مكان", "J’écoute… dites un lieu", "Ich höre… sagen Sie einen Ort", "Слушаю… назовите место", "正在聆听…请说出地点"),
+'stampTap': ("Tap a stamp when you visit a place.", "دوس على الختم لما تزور المكان.", "Touchez un tampon quand vous visitez un lieu.", "Tippen Sie auf einen Stempel, wenn Sie einen Ort besuchen.", "Нажмите на штамп, когда посетите место.", "参观后点击印章即可盖章。"),
+}
+OVERRIDE = {}
