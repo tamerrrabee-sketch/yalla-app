@@ -80,6 +80,10 @@ Database: run `supabase/v7_providers.sql` once after `schema.sql`. Providers can
 
 Photo-first look: a home hero with a crossfading photo slideshow, greeting and search; colour-coded quick actions; a destinations rail with a page per city (photo hero, live weather, places, plans); "Must-see sights" and "Recently viewed" photo rails; a golden-hour card with sunrise and sunset worked out on the phone; photo cards in Explore; ready-made plans with photo covers and a timeline. Code: `tools/enhance_v9.py`, texts in `tools/enhance_v9_text.py`.
 
+## Design (v10)
+
+Full-screen photo welcome; city "stories" (tap through each city's places full screen); 7-day weather card and live exchange-rate card on Home; My Trip summary with photo and a visited-sights ring; bold SOS card and coloured emergency-number tiles on Help; colour icons across Travel tools; gradient guide avatars; cards fade in as you scroll (off when reduced motion is on). Code: `tools/enhance_v10.py`.
+
 ## Places and sources
 
 Places cover Cairo and Giza, Luxor, Aswan and Abu Simbel, Alexandria, and Sinai and the Red Sea (`tools/enhance_v8_data.py`). Opening hours and foreign-adult ticket prices were checked in December 2026 on the Ministry of Tourism and Antiquities site (egymonuments.gov.eg) and the Bibliotheca Alexandrina site; each place links to its source. Where no official hours were found (Sinai nature sites), the app says to check before going. Hospitals list their JCI accreditation with a source link. Photos come from Wikimedia Commons with credits in `photos/credits.json`.
