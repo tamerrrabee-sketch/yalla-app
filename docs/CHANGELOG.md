@@ -1,5 +1,21 @@
 # Changelog
 
+## 14 Dec 2026 — Phase 1 security & integrity (production)
+Database (migrations `20261214_01`, `_02`, `_03`, all with rollbacks; applied to staging, tested, then production after an in-database snapshot):
+- Bookings only through `create_booking()`: server price + price snapshot, idempotent `client_ref`, 10/hour limit, example providers refused.
+- Start code: 6 digits, bcrypt hash in private `booking_secrets`, 5-try lock (1 h), expiry, single use, every attempt in `audit_log`; `renew_start_code()` for the visitor.
+- `cancel_booking()` only before start; visitors can no longer insert/update booking rows.
+- Reviews only via `submit_review()` for own completed booking, one per booking; unverifiable old reviews hidden; ratings from published reviews only; team moderation logged.
+- Sample providers: `is_demo`, not verified, rating 0, not bookable.
+- Provider sign-in email and alert topic moved to private `provider_private`; `admin_set_provider_email()`.
+- Team and provider identity require a confirmed, non-guest email.
+- `audit_log` for provider, team, visitor security actions; team edits logged by trigger.
+- SOS: `ack_sos()`, re-alert at 3/8/15 min if nobody acknowledges (pg_cron every minute).
+- New complaints, SOS alerts, care requests and applications always start in their first status (migration `20261214_03`).
+- Anonymous API access revoked from all private tables; error log limited to 60/min and kept 30 days; `schema_migrations` history.
+App (sw `yalla-v48`): server start code shown (or "get a new code"), example guides labelled with no shield/rating/reviews/Book button, SOS says "sent" only after the server has it (else "not sent yet", 12 s timeout), removed 24/7, 48-hour refund and "every driver ID-checked" claims, 6 languages. Provider app: 6-digit code, lock/expiry messages. Dashboard: private fields via RPC, "I'm handling it" SOS button, code column removed.
+Testing/ops: SQL test suites (local + staging + CI), API end-to-end checks on staging (16/16) and production read-only checks (12/12), smoke 6 languages, axe 0; staging Supabase project; weekly encrypted backup workflow (needs secrets).
+
 ## 14 Dec 2026 — Phase 0 (audit, no production changes)
 - Added AUDIT_REPORT, YALLA_MASTER_PLAN, ARCHITECTURE, FEATURE_BACKLOG, DATABASE_DESIGN, SECURITY_PLAN, DESIGN_SYSTEM, API_SPECIFICATION, TESTING_STRATEGY, DEPLOYMENT_GUIDE, CHANGELOG, DECISIONS, ROADMAP (branch `phase-0-audit`).
 - Created `develop` branch and source backup archive; paused the hourly automatic improvement task.

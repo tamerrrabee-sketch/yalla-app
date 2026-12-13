@@ -11,23 +11,23 @@ Each item below carries the required fields in short form: **Story** (user story
 
 | ID | Feature | Status | Story / Biz | Deps | BE | FE | Sec | AC | Tests |
 |---|---|---|---|---|---|---|---|---|---|
-| P0-01 | Server-generated hashed start code | Planned | Traveller proves service started; provider cannot fake it / trust | — | `create_booking` makes code, stores hash; `verify_start` with 5 tries, expiry | Show code once + in booking detail | C1 | Provider cannot read code; 6th wrong try locked | SQL tests + E2E on staging |
-| P0-02 | Server-side pricing & price snapshot | Planned | Price shown = price charged / disputes | P0-01 | `create_booking` reads price | Checkout reads quote from server | C2 | Forged total rejected | SQL |
-| P0-03 | Idempotent booking creation | Planned | No double bookings | P0-02 | unique client_ref | send client_ref | C10 | 2 calls → 1 row | SQL |
-| P0-04 | Genuine reviews only | Planned | Trustworthy ratings | P0-02 | policy + function | rate only completed | C3 | review w/o completed booking rejected | SQL |
-| P0-05 | Demo/real separation | Planned | No booking of fake people | — | `is_demo` | badge, block | C4 | demo not bookable | SQL + E2E |
-| P0-06 | Provider private data | Planned | Privacy | — | `provider_private` | provider app reads via RPC | C5 | anon cannot read | API test |
-| P0-07 | Truthful SOS status + acknowledgement + escalation | Planned | Real emergency workflow | — | ack/owner columns, escalation cron | sending/delivered/seen states | C7 | offline SOS never says "sent" | E2E |
-| P0-08 | Honest copy (24/7, guarantee) | Planned | Legal/trust | — | — | text | C8 | no unbacked claim | review |
-| P0-09 | Confirmed-email check for admin/provider | Planned | Prevent impersonation | Auth setting | functions | — | C9 | unconfirmed ≠ admin | SQL |
-| P0-10 | Cancellation rules | Planned | Fairness | P0-02 | `cancel_booking` | button state | C11 | cancel after start rejected | SQL |
-| P0-11 | Locked status columns on insert | Planned | Integrity | — | privileges | — | C12 | status forced | SQL |
-| P0-12 | Audit log | Planned | Accountability | — | table + triggers | admin view | C13 | each change logged | SQL |
-| P0-13 | Revoke anon grants; error-log rate limit | Planned | Defence in depth | — | grants | — | C14, C15 | anon permission error | API |
-| P0-14 | Backups + restore drill | Planned | Recover from loss | owner secret | pg_dump Action | — | C6 | restore succeeds on staging | drill log |
-| P0-15 | Staging env + protected main | Planned | Safe releases | owner | 2nd Supabase project | preview deploy | — | PR-only main | CI |
-| P0-16 | Migration framework | Planned | Repeatable DB changes | P0-15 | migrations/rollback dirs | — | — | applied list recorded | CI |
-| P0-17 | Backend test suite in CI | Planned | No regressions | P0-15 | SQL tests | signed-in E2E | — | CI red on failure | CI |
+| P0-01 | Server-generated hashed start code | Done (live) | Traveller proves service started; provider cannot fake it / trust | — | `create_booking` makes code, stores hash; `verify_start` with 5 tries, expiry | Show code once + in booking detail | C1 | Provider cannot read code; 6th wrong try locked | SQL tests + E2E on staging |
+| P0-02 | Server-side pricing & price snapshot | Done (live) | Price shown = price charged / disputes | P0-01 | `create_booking` reads price | Checkout reads quote from server | C2 | Forged total rejected | SQL |
+| P0-03 | Idempotent booking creation | Done (live) | No double bookings | P0-02 | unique client_ref | send client_ref | C10 | 2 calls → 1 row | SQL |
+| P0-04 | Genuine reviews only | Done (live) | Trustworthy ratings | P0-02 | policy + function | rate only completed | C3 | review w/o completed booking rejected | SQL |
+| P0-05 | Demo/real separation | Done (live) | No booking of fake people | — | `is_demo` | badge, block | C4 | demo not bookable | SQL + E2E |
+| P0-06 | Provider private data | Done (live) | Privacy | — | `provider_private` | provider app reads via RPC | C5 | anon cannot read | API test |
+| P0-07 | Truthful SOS status + acknowledgement + escalation | Done (live): honest states, team acknowledge, 3-step re-alert. No phone call/SMS escalation yet | Real emergency workflow | — | ack/owner columns, escalation cron | sending/delivered/seen states | C7 | offline SOS never says "sent" | E2E |
+| P0-08 | Honest copy (24/7, guarantee) | Done (live) | Legal/trust | — | — | text | C8 | no unbacked claim | review |
+| P0-09 | Confirmed-email check for admin/provider | Done (live) | Prevent impersonation | Auth setting | functions | — | C9 | unconfirmed ≠ admin | SQL |
+| P0-10 | Cancellation rules | Done (live) | Fairness | P0-02 | `cancel_booking` | button state | C11 | cancel after start rejected | SQL |
+| P0-11 | Locked status columns on insert | Done (live): bookings/reviews via functions only; reports, SOS, care, applications forced to first status | Integrity | — | privileges | — | C12 | status forced | SQL |
+| P0-12 | Audit log | Done (live) | Accountability | — | table + triggers | admin view | C13 | each change logged | SQL |
+| P0-13 | Revoke anon grants; error-log rate limit | Done (live) | Defence in depth | — | grants | — | C14, C15 | anon permission error | API |
+| P0-14 | Backups + restore drill | Partly: in-database snapshot + restore drill done; weekly encrypted pg_dump workflow ready, needs 2 secrets from owner | Recover from loss | owner secret | pg_dump Action | — | C6 | restore succeeds on staging | drill log |
+| P0-15 | Staging env + protected main | Partly: staging project live; main protection waiting for owner email code; no staging web host yet | Safe releases | owner | 2nd Supabase project | preview deploy | — | PR-only main | CI |
+| P0-16 | Migration framework | Done | Repeatable DB changes | P0-15 | migrations/rollback dirs | — | — | applied list recorded | CI |
+| P0-17 | Backend test suite in CI | Done (CI green) | No regressions | P0-15 | SQL tests | signed-in E2E | — | CI red on failure | CI |
 
 ## P1 — Core UX and commerce
 

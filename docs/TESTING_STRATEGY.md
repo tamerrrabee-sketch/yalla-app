@@ -11,6 +11,14 @@
 
 **Gap:** the smoke test runs with the cloud disabled, so **no automated test touches Supabase**: no registration, login, booking sync, provider acceptance, review, SOS delivery, RLS or offline-sync tests.
 
+## Added in Phase 1 (all executed)
+- `supabase/tests/phase1_security_test.sql` (T1–T10: anon, visitor, other visitor, provider, unconfirmed email, guest, team; real roles + RLS) and `phase1b_test.sql` (SOS escalation timing, error rate limit, migration history).
+- `supabase/tests/run_local.sh`: local Postgres 16 with a Supabase stand-in; migrate ×2 → tests → rollback → re-apply → tests. Negative control: tests fail on the pre-Phase-1 database (checked).
+- Same SQL tests run on the real staging project (passed 14 Dec 2026) and in CI (`db-tests.yml`, green).
+- API end-to-end on staging through PostgREST/GoTrue with the anon key (16 checks) and read-only production checks (12 checks).
+- `tests/smoke.py` now also checks: sample guide has no Book button; a real guide can be booked; SOS does not claim "sent" without the server.
+- Not yet automated: the visitor app's cloud path in a browser against staging (needs a staging web host), provider app UI, admin UI.
+
 ## Target
 | Level | Tool | Where it runs |
 |---|---|---|

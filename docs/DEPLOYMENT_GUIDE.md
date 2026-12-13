@@ -24,14 +24,26 @@ Android: `npm install && npm run android` (needs Android SDK) or use the CI arti
 - Feature branches → PR into `develop` → staging check → PR into `main`.
 - `phase-0-audit` = this documentation (not deployed).
 
-## Staging (to set up in Phase 1)
-- Supabase: create a second free project `yalla-staging`; apply migrations there first.
-- Front end: deploy `develop` to a separate free host (Cloudflare Pages project or a second GitHub Pages repo) with `config.js` pointing at staging.
+## Staging
+- Supabase project **`yalla-staging`** (`xolejfzrlpvqruxwtojc`, free plan, guest sign-ins on, confirm email on). Holds schema.sql + v7 + all migrations and the test fixtures (test users `*@test.local`, provider `t_real`).
+- Front end staging host: not set up yet (next step: second Pages site or Cloudflare Pages for `develop` with a staging `config.js`).
+
+## Database changes (migrations)
+1. Write `supabase/migrations/YYYYMMDD_NN_name.sql` (safe to re-run) and `supabase/rollbacks/YYYYMMDD_NN_name.down.sql`.
+2. `supabase/tests/run_local.sh` must pass (migrate twice, tests, rollback, re-apply, tests). CI runs the same on every push.
+3. Apply on staging in the SQL editor, then run the test files there.
+4. Production: run `supabase/backups/snapshot.sql` (rename the schema date), then the migration. Check `select * from schema_migrations`.
+5. Deploy the matching app to `main`.
+
+## Backups
+- In-database snapshot before each migration (`backup_YYYYMMDD` schema, not exposed by the API). Restore drill done on staging 14 Dec 2026.
+- Weekly encrypted `pg_dump`: `.github/workflows/db-backup.yml`. Needs repository secrets `SUPABASE_DB_URL` (Supabase → Connect → Session pooler string) and `BACKUP_PASSPHRASE`. Until both exist the job skips. Decrypt: `gpg -d file.sql.gz.gpg | gunzip > dump.sql`.
+- Daily managed backups need Supabase Pro ($25/month).
 
 ## Release checklist (from Phase 1)
-1. Migrations applied and tested on staging (SQL tests green). 2. E2E on staging green. 3. Backup taken (pg_dump) immediately before production migration. 4. Apply migration to production in a quiet hour. 5. Merge to `main`. 6. Verify live (smoke + manual booking on a test provider). 7. Note in CHANGELOG.md.
+1. Migrations applied and tested on staging (SQL tests green). 2. E2E on staging green. 3. Snapshot taken (`supabase/backups/snapshot.sql`) immediately before the production migration. 4. Apply migration to production in a quiet hour. 5. Merge to `main`. 6. Verify live (smoke + manual booking on a test provider). 7. Note in CHANGELOG.md.
 
 ## Rollback
 - Front end: revert the commit on `main` (Pages redeploys in ~3–8 min) or re-run the Pages workflow on an earlier commit.
-- Database: run the matching `supabase/rollback/NNN_*.sql`; if data was damaged, restore the pre-migration dump to staging, verify, then to production.
+- Database: run the matching `supabase/rollbacks/*.down.sql` (newest first); if data was damaged, restore the pre-migration dump to staging, verify, then to production.
 - Source backup: `yalla-app-source-2026-12-14.zip` (state before Phase 1) and Git history.

@@ -34,4 +34,16 @@ do $$ begin
   assert exists (select 1 from public.schema_migrations where version = '20261214_02_sos_escalation_ratelimit'), 'M1 migration not recorded';
   raise notice 'rate limit ok';
 end $$;
+-- C12: a visitor cannot file a complaint as 'refunded' or an SOS as 'closed'
+grant usage on schema auth to authenticated;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","email":"sos@test.local"}', false);
+insert into public.reports (case_no, type, status) values ('C12-TEST-' || extract(epoch from now())::bigint, 'r_other', 'refunded');
+insert into public.sos_events (status, acknowledged_at) values ('closed', now());
+reset role;
+do $$ begin
+  assert (select status from public.reports where case_no like 'C12-TEST-%' order by created_at desc limit 1) = 'open', 'S1 complaint status chosen by visitor';
+  assert (select status = 'new' and acknowledged_at is null from public.sos_events where user_id = '00000000-0000-0000-0000-0000000000c1' order by created_at desc limit 1), 'S2 SOS status chosen by visitor';
+  raise notice 'status on insert ok';
+end $$;
 select 'ALL PHASE 1B TESTS PASSED' as result;
