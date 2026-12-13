@@ -8,7 +8,7 @@ VIEWS = ['welcome', 'ob1', 'ob2', 'ob3', 'home', 'visa', 'arrival', 'trip', 'exp
          'tools', 'saferide', 'fakecall', 'embassy', 'plans', 'before', 'packing', 'ramadan', 'metro', 'transit', 'shopping', 'passport', 'journal', 'meds', ['receipt', {'id': 'none'}],
          'excards', 'alarm', 'ecard', 'split', 'budget', 'bargain', 'tripprint', 'favs', 'distance', 'hotelloc', 'nearby', 'units', 'numbers', 'bigtext',
          'water', 'stats', 'data', 'display', 'keys', 'search',
-         'daymap', 'planqr', 'trips', 'areas', 'compare', 'cash', 'rates', 'phrases', 'quiz', 'days', 'signs', 'holidays', 'qibla', 'timer', 'timeconv', 'pins', 'whatsnew', 'terms'] + [['g', {'id': g}] for g in ['sc', 'lp', 'hl', 'mn', 'cs', 'fd', 'wm', 'ag', 'nt', 'dh', 'nl', 'pg', 'kf', 'su', 'mc', 'mq', 'tp', 'qf', 'bp', 'tx']]
+         'daymap', 'planqr', 'trips', 'areas', 'compare', 'cash', 'rates', 'phrases', 'quiz', 'days', 'signs', 'holidays', 'qibla', 'timer', 'timeconv', 'pins', 'whatsnew', 'terms'] + [['g', {'id': g}] for g in ['sc', 'lp', 'hl', 'mn', 'cs', 'fd', 'wm', 'ag', 'nt', 'dh', 'nl', 'pg', 'kf', 'su', 'mc', 'mq', 'tp', 'qf', 'bp', 'tx']] + [['city', {'id': c}] for c in ['cairo', 'luxor', 'aswan', 'alex', 'sinai']]
 
 async def main():
     problems = []
