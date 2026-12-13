@@ -21,12 +21,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Yalla">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="image" href="photos/pyramids.webp" fetchpriority="high"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
 <script src="config.js"></script>
 <script type="module" src="js/cloud.js"></script>
 <title>Yalla – Let’s go, Egypt</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"></noscript>
 <style>
 :root{--teal:#055C66;--teal-d:#04464E;--teal-l:#E3EFEE;--ink:#13202B;--muted:#5A6670;--sand:#F7F3EC;--line:#E6DFD2;--gold:#C98A2E;--gold-l:#FBF1DC;--sos:#C2410C;--sos-l:#FFF1EA;--white:#fff;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -204,7 +204,7 @@ body[data-view=home] .grid3 .qa{height:96px}
 .plimg.n2{grid-template-columns:1fr 1fr}.plimg.n3{grid-template-columns:2fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.plimg.n3 img:first-child{grid-row:1/3}
 .plimg .pover{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.plimg .pn{font-size:21px}
 .plbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
-.pld .up{color:var(--gold);opacity:1}
+.pld .up{color:#8A5A12;opacity:1}html.dark .pld .up{color:#F1C77A}
 .tl{list-style:none;margin:6px 0 0;padding:0;position:relative}
 .tl li{display:flex;gap:10px;align-items:baseline;padding:4px 0 4px 18px;position:relative;font-size:13.5px}
 [dir=rtl] .tl li{padding:4px 18px 4px 0}
@@ -458,7 +458,7 @@ html.dark .pch{background:#16242D;border-color:var(--line);color:var(--ink)}html
 <script>
 (function(){
 const ICON = "icons/mark.png";
-const LOGO = "icons/logo.png";
+const LOGO = "icons/logo.webp";
 // ---------------- storage ----------------
 const KEY='yalla-demo-v1';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}}
@@ -771,7 +771,7 @@ V.careReq=()=>{const h=HOSP[view.p.i]||{};return topbar(t('crT'))+`<main class="
  <label class="check"><input type="checkbox" id="cr-visa"> <span>${t('crVisa')}</span></label><label class="check"><input type="checkbox" id="cr-comp"> <span>${t('crComp')}</span></label><label class="check"><input type="checkbox" id="cr-ok"> <span>${t('crOk')}</span></label>
  <button class="btn" data-act="careSend">${t('crSend')}</button><div class="xs muted">${t('noAdvice')} <a href="#" data-act="go" data-v="privacy">${t('privT')}</a></div></main>`};
 V.settings=()=>topbar(t('settings'))+`<main class="stack">${profHero()}${acctCard()}<label class="f">${t('language')}<select id="s-lang">${Object.keys(LANGS).map(k=>`<option value="${k}" ${S.lang===k?'selected':''}>${LANGS[k]}</option>`).join('')}</select></label><label class="f">${t('currency')}<select id="s-cur">${Object.keys(RATES).map(c=>`<option ${S.currency===c?'selected':''}>${c}</option>`).join('')}</select></label><div class="card stack" style="gap:8px"><div class="b small">${t('emT')}</div><div class="xs muted">${t('emD')}</div><input id="em-name" placeholder="${t('emName')}" value="${esc((S.emergency||{}).name||'')}" autocomplete="off"><input id="em-phone" type="tel" dir="ltr" placeholder="+49 151 2345678" value="${esc((S.emergency||{}).phone||'')}" autocomplete="off"></div><div class="card stack" style="gap:8px"><div class="b small">${t('medT')}</div><div class="xs muted">${t('medD')}</div>
- <select id="md-blood"><option value="">${t('medBlood')}</option>${['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=>`<option ${(S.med||{}).blood===b?'selected':''}>${b}</option>`).join('')}</select>
+ <select id="md-blood" aria-label="${t('medBlood')}"><option value="">${t('medBlood')}</option>${['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=>`<option ${(S.med||{}).blood===b?'selected':''}>${b}</option>`).join('')}</select>
  <input id="md-allergy" placeholder="${t('medAllergy')}" value="${esc((S.med||{}).allergy||'')}" autocomplete="off"><input id="md-cond" placeholder="${t('medCond')}" value="${esc((S.med||{}).cond||'')}" autocomplete="off"></div>
  <div class="card row" style="gap:14px"><img src="icons/qr.png" alt="QR code for Yalla" width="96" height="96" style="border-radius:10px;flex:none"><div class="stack" style="gap:6px;flex:1"><div class="b small">${t('shareApp')}</div><div class="xs muted">${t('shareAppD')}</div><button class="btn sm" data-act="shareApp">${ic('share','#fff',16)} ${t('shareTrip')}</button></div></div>
  <label class="f">${t('theme')}<select id="s-theme">${['light','dark','auto'].map(v=>`<option value="${v}" ${(S.theme||'light')===v?'selected':''}>${t('th_'+v)}</option>`).join('')}</select></label><label class="f">${t('textSize')}<select id="s-size"><option value="normal" ${S.textSize!=='big'?'selected':''}>${t('ts_normal')}</option><option value="big" ${S.textSize==='big'?'selected':''}>${t('ts_big')}</option></select></label><button class="btn sec" data-act="redoOb">${t('ob1')}</button><button class="btn sec" data-act="resetAll" style="color:#B91C1C">${t('resetDemo')}</button><button class="btn sec" data-act="go" data-v="privacy">${t('privT')}</button></main>`;
@@ -1448,7 +1448,7 @@ const NILE=[[22.34,31.61],[23.0,32.1],[24.09,32.9],[24.98,32.87],[25.69,32.64],[
 function egyptMap(){const path=pts=>pts.map(([a,b],i)=>(i?'L':'M')+MP(a,b).join(' ')).join(' ');
  const nodes=CITY_KEYS.map(c=>{const [x,y]=MP(...CITY_C[c]);const rt=c==='alex'||c==='sinai';return `<g class="mnode" data-act="xCity" data-id="${c}" role="button" tabindex="0" aria-label="${esc(t('city_'+c))}"><circle cx="${x}" cy="${y}" r="20" class="mp1"/><circle cx="${x}" cy="${y}" r="20" class="mp1 d2"/><circle cx="${x}" cy="${y}" r="15" fill="url(#mi-${c})" stroke="#FDE68A" stroke-width="2.5"/><text x="${rt?+x-22:+x+22}" y="${+y+4}" text-anchor="${rt?'end':'start'}" class="mlab">${esc(t('city_'+c))}</text></g>`}).join('');
  const route=['alex','cairo','luxor','aswan'].map(c=>MP(...CITY_C[c]).join(' ')).join(' L ');
- return `<div class="sech"><div class="sec-title">${t('mapT')}</div></div><div class="emap"><svg viewBox="-10 -12 395 330" role="img" aria-label="${t('mapT')}"><defs>${CITY_KEYS.map(c=>`<pattern id="mi-${c}" patternUnits="objectBoundingBox" width="1" height="1"><image href="photos/${CITY_IMG[c]}-t.webp" width="30" height="30" preserveAspectRatio="xMidYMid slice"/></pattern>`).join('')}<linearGradient id="eland" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D9A4"/><stop offset="1" stop-color="#C98A2E"/></linearGradient><filter id="eglow"><feGaussianBlur stdDeviation="6"/></filter></defs>
+ return `<div class="sech"><div class="sec-title">${t('mapT')}</div></div><div class="emap"><svg viewBox="-10 -12 395 330" role="group" aria-label="${t('mapT')}"><defs>${CITY_KEYS.map(c=>`<pattern id="mi-${c}" patternUnits="objectBoundingBox" width="1" height="1"><image href="photos/${CITY_IMG[c]}-t.webp" width="30" height="30" preserveAspectRatio="xMidYMid slice"/></pattern>`).join('')}<linearGradient id="eland" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D9A4"/><stop offset="1" stop-color="#C98A2E"/></linearGradient><filter id="eglow"><feGaussianBlur stdDeviation="6"/></filter></defs>
  <path d="${path(EG_OUT)}Z" fill="#E9B65C" opacity=".35" filter="url(#eglow)"/><path d="${path(EG_OUT)}Z" fill="url(#eland)" stroke="#FDE68A" stroke-width="1.5" opacity=".92"/>
  <path d="${path(NILE)}" fill="none" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="${path(NILE)}" fill="none" stroke="#E0F2FE" stroke-width="1.5" stroke-dasharray="3 9" class="mflow"/>
  <path d="M${route}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" class="mroute" opacity=".85"/><path d="M${MP(...CITY_C.cairo).join(' ')} Q ${MP(29.6,33.6).join(' ')} ${MP(...CITY_C.sinai).join(' ')}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" class="mroute" opacity=".6"/>

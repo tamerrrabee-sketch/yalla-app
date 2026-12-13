@@ -1,8 +1,9 @@
 // Yalla service worker: the app opens instantly and works offline.
-const VERSION = 'yalla-v26';
+const VERSION = 'yalla-v27';
 const SHELL = ['./', 'index.html', 'config.js', 'js/cloud.js', 'manifest.webmanifest',
-  'icons/logo.png', 'icons/mark.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png', 'icons/icon-32.png',
-  ...['pyramids','gem','khan','azhar','coptic','tahrir','felucca','citadel'].map(k => `photos/${k}-t.webp`)];
+  'icons/logo.webp', 'icons/logo.png', 'icons/mark.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png', 'icons/icon-32.png',
+  ...['pyramids','gem','khan','azhar','coptic','tahrir','felucca','citadel','karnak','luxortemple','kings','hatshepsut','philae','abusimbel','nubia','bibalex','qaitbay','alexmuseum','saqqara','rasmohammed','bluehole','stcatherine'].map(k => `photos/${k}-t.webp`),
+  ...['pyramids','karnak','abusimbel','philae'].map(k => `photos/${k}.webp`)];
 // Libraries and fonts from these hosts are cached after first use; live data (Supabase, rates, weather, map tiles) is not.
 const CDN = ['esm.sh', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -22,6 +23,11 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); return r; })
       .catch(() => caches.match('index.html')));
+    return;
+  }
+  // Photos and icons never change once published: serve them from the cache first.
+  if (same && /\/(photos|icons)\//.test(url.pathname)) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; })));
     return;
   }
   if (same) {
