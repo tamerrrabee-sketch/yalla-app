@@ -8,5 +8,7 @@ X = {
 'mGood': ("Best", "الأحسن", "Idéal", "Ideal", "Лучше всего", "最佳"),
 'mOk': ("Good", "كويس", "Bien", "Gut", "Хорошо", "适宜"),
 'mHot': ("Very hot", "حر جدًا", "Très chaud", "Sehr heiß", "Очень жарко", "非常炎热"),
+'pickDay': ("Add to which day?", "أضيفه لأي يوم؟", "Ajouter à quel jour ?", "Zu welchem Tag hinzufügen?", "В какой день добавить?", "添加到哪一天？"),
+'dayFree': ("free day", "يوم فاضي", "journée libre", "freier Tag", "свободный день", "空闲日"),
 }
 OVERRIDE = {}
