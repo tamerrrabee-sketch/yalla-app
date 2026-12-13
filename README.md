@@ -76,6 +76,10 @@ To add a provider: create their row in the dashboard (Provider applications → 
 
 Database: run `supabase/v7_providers.sql` once after `schema.sql`. Providers can only change bookings through `provider_set_status`, which checks every step.
 
+## Places and sources
+
+Places cover Cairo and Giza, Luxor, Aswan and Abu Simbel, Alexandria, and Sinai and the Red Sea (`tools/enhance_v8_data.py`). Opening hours and foreign-adult ticket prices were checked in December 2026 on the Ministry of Tourism and Antiquities site (egymonuments.gov.eg) and the Bibliotheca Alexandrina site; each place links to its source. Where no official hours were found (Sinai nature sites), the app says to check before going. Hospitals list their JCI accreditation with a source link. Photos come from Wikimedia Commons with credits in `photos/credits.json`.
+
 ## Travel tools
 
 Home → Travel tools (also in Help). All free, no account needed:
