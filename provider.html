@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#055C66">
+<title>Yalla · Providers</title>
+<link rel="icon" type="image/png" href="icons/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--teal:#055C66;--teal-d:#04464E;--teal-l:#E3EFEE;--ink:#13202B;--muted:#5A6670;--sand:#F7F3EC;--line:#E6DFD2;--gold:#C98A2E;--gold-l:#FBF1DC;--sos:#C2410C;--sos-l:#FFF1EA;--ok:#15803D;--ok-l:#E7F6EC}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--sand);color:var(--ink)}
+[dir=rtl] body{font-family:'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header img{height:30px}header h1{font:700 17px 'Space Grotesk','IBM Plex Sans Arabic',sans-serif;margin:0;flex:1}
+button{font:inherit;cursor:pointer}.btn{height:44px;border-radius:12px;border:none;background:var(--teal);color:#fff;font-weight:700;padding:0 16px}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #D9D2C5}.btn.sm{height:34px;padding:0 12px;font-size:13px}.btn.bad{background:#fff;color:var(--sos);border:1px solid #F5C8B2}.btn.ok{background:var(--ok)}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+.muted{color:var(--muted)}.xs{font-size:12px}.small{font-size:14px}.b{font-weight:700}
+.tag{display:inline-block;padding:4px 9px;border-radius:9px;font-size:12px;font-weight:700;background:var(--teal-l);color:var(--teal-d)}
+.tag.confirmed{background:var(--sos-l);color:var(--sos)}.tag.completed{background:var(--ok-l);color:var(--ok)}.tag.declined,.tag.cancelled{background:#EEE9E0;color:#5A6670}.tag.started{background:var(--gold-l);color:#8A5A12}
+.tabs{display:flex;gap:8px;margin:14px 0;overflow-x:auto}.tab{height:38px;border-radius:19px;border:1px solid #D9D2C5;background:#fff;padding:0 14px;font-weight:600;font-size:13px;white-space:nowrap}.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+input,textarea{width:100%;height:44px;border-radius:12px;border:1px solid #D9D2C5;padding:0 12px;font:inherit;background:#fff}textarea{height:70px;padding:10px 12px}
+label{display:block;font-size:14px;font-weight:600;margin-top:12px}.msg{margin-top:12px;font-size:13px;color:var(--sos)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}.kpi .n{font:700 24px 'Space Grotesk',sans-serif}
+.empty{padding:26px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #D9D2C5;border-radius:16px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
+.ltr{direction:ltr;unicode-bidi:isolate}.code{font:700 22px 'Space Grotesk';letter-spacing:.3em;text-align:center}
+</style>
+</head>
+<body>
+<header><img src="icons/logo.png" alt="Yalla"><h1 id="ttl"></h1><button class="btn sec sm" id="lang">EN</button><button class="btn sec sm" id="out" hidden></button></header>
+<main id="root"></main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const cfg = window.YALLA_CONFIG || {};
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, storageKey: 'yalla-provider-auth' } });
+const root = document.getElementById('root');
+let L = localStorage.getItem('yalla-prov-lang') || 'ar';
+const TX = {
+  ttl: ['Provider app', 'تطبيق مقدّمي الخدمة'], out: ['Sign out', 'خروج'], signIn: ['Sign in', 'تسجيل الدخول'],
+  signD: ['For guides, drivers and partners listed on Yalla. Use the email the Yalla team linked to your profile.', 'للمرشدين والسواقين والشركاء المسجلين في يلا. استخدم الإيميل اللي فريق يلا ربطه بحسابك.'],
+  email: ['Email', 'الإيميل'], pw: ['Password', 'كلمة السر'], checking: ['Checking…', 'بنراجع…'],
+  forgot: ['Forgot password?', 'نسيت كلمة السر؟'], resetSent: ['If this email has an account, a reset link is on its way.', 'لو الإيميل ده عليه حساب، هيوصلك لينك تغيير كلمة السر.'],
+  newAcc: ['No account yet? Create one in the Yalla app (Settings → Account) with the same email, then come back.', 'معندكش حساب؟ اعمل حساب من تطبيق يلا (الإعدادات ← الحساب) بنفس الإيميل وارجع هنا.'],
+  notLinked: ['This email is not linked to a provider yet. Send it to the Yalla team.', 'الإيميل ده لسه مش مربوط بمقدّم خدمة. ابعته لفريق يلا.'],
+  t_new: ['New requests', 'طلبات جديدة'], t_up: ['Upcoming', 'جاية'], t_now: ['In progress', 'شغالة دلوقتي'], t_done: ['History', 'السجل'],
+  accept: ['Accept', 'اقبل'], decline: ['Decline', 'ارفض'], start: ['Start with code', 'ابدأ بالكود'], complete: ['Mark as completed', 'خلصت'],
+  note: ['Message to the visitor (optional)', 'رسالة للزائر (اختياري)'], notePh: ['e.g. I will wait at the main gate', 'مثال: هستناك عند البوابة الرئيسية'],
+  codeAsk: ['Ask the visitor for their 4-digit start code', 'اطلب من الزائر كود البداية (٤ أرقام)'], wrongCode: ['Wrong code. Ask the visitor again.', 'الكود غلط. اسأل الزائر تاني.'],
+  done: ['Saved.', 'اتحفظ.'], notAllowed: ['This booking can no longer be changed.', 'الحجز ده مينفعش يتغيّر دلوقتي.'],
+  visitor: ['Visitor', 'الزائر'], meet: ['Meeting point', 'مكان المقابلة'], when: ['When', 'الميعاد'], price: ['Price', 'السعر'],
+  none: ['Nothing here yet.', 'مفيش حاجة هنا لسه.'], kNew: ['New', 'جديدة'], kUp: ['Upcoming', 'جاية'], kMonth: ['Earned this month', 'دخل الشهر ده'],
+  listed: ['Listed in the app', 'ظاهر في التطبيق'], hidden: ['Hidden from visitors', 'مش ظاهر للزوار'], verified: ['Verified by Yalla', 'متراجع من يلا'],
+  alertsT: ['Booking alerts on your phone', 'تنبيهات الحجز على تليفونك'],
+  alertsD: ['Free: install the ntfy app, then subscribe to your private topic. Alerts contain no visitor details.', 'مجاني: نزّل تطبيق ntfy واشترك في الموضوع الخاص بيك. التنبيهات مفيهاش أي بيانات للزائر.'],
+  alertsOn: ['Turn on alerts', 'شغّل التنبيهات'], alertsOff: ['Turn off', 'اقفل'], topic: ['Your topic', 'الموضوع بتاعك'], openNtfy: ['Open in ntfy', 'افتح في ntfy'],
+  st_confirmed: ['New request', 'طلب جديد'], st_accepted: ['Accepted', 'مقبول'], st_started: ['In progress', 'شغال'], st_completed: ['Completed', 'خلص'], st_declined: ['Declined', 'مرفوض'], st_cancelled: ['Cancelled by visitor', 'الزائر لغاه'], st_reported: ['Issue reported', 'فيه بلاغ'],
+  rules: ['Accept or decline new requests quickly. Start only after the visitor gives you their code. Never ask for more than the price shown.', 'رد على الطلبات الجديدة بسرعة. ابدأ بس بعد ما الزائر يديك الكود. متطلبش أكتر من السعر المكتوب.']
+};
+const t = k => (TX[k] || [k, k])[L === 'ar' ? 1 : 0];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = d => { if (!d) return '—'; const x = new Date(d); return isNaN(x) ? esc(d) : x.toLocaleString(L === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const egp = n => (L === 'ar' ? 'ج.م ' : 'EGP ') + Number(n || 0).toLocaleString(L === 'ar' ? 'ar-EG' : 'en-US');
+const toast = m => { const x = document.createElement('div'); x.className = 'toast'; x.textContent = m; document.body.appendChild(x); setTimeout(() => x.remove(), 2600); };
+let ME = null, BK = [], tab = 'new', ch = null;
+
+function setLang() { document.documentElement.lang = L; document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr'; document.getElementById('lang').textContent = L === 'ar' ? 'EN' : 'ع'; document.getElementById('ttl').textContent = t('ttl'); document.getElementById('out').textContent = t('out'); }
+document.getElementById('lang').onclick = () => { L = L === 'ar' ? 'en' : 'ar'; localStorage.setItem('yalla-prov-lang', L); setLang(); ME ? render() : login(); };
+
+function captcha() {
+  if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
+  return new Promise(res => {
+    const go = () => { const box = document.getElementById('cf'); if (!box) return res(undefined); window.turnstile.render(box, { sitekey: cfg.turnstileSiteKey, appearance: 'interaction-only', callback: res, 'error-callback': () => res(undefined) }); };
+    if (window.turnstile) return go();
+    const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = go; s.onerror = () => res(undefined); document.head.appendChild(s);
+  });
+}
+
+function login(msg = '') {
+  ME = null; document.getElementById('out').hidden = true;
+  root.innerHTML = `<div class="card" style="margin-top:30px"><h2 style="margin:0 0 6px">${t('signIn')}</h2><div class="muted small">${t('signD')}</div>
+  <label>${t('email')}<input id="em" type="email" dir="ltr" autocomplete="username"></label><label>${t('pw')}<input id="pw" type="password" dir="ltr" autocomplete="current-password"></label>
+  <div id="cf" style="margin-top:12px"></div><button class="btn" id="go" style="width:100%;margin-top:14px">${t('signIn')}</button>
+  <button class="btn sec sm" id="fg" style="margin-top:10px">${t('forgot')}</button><div class="msg">${esc(msg)}</div><p class="xs muted">${t('newAcc')}</p></div>`;
+  document.getElementById('go').onclick = async () => {
+    const b = document.getElementById('go'); b.disabled = true; b.textContent = t('checking');
+    const captchaToken = await captcha();
+    const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value, options: { captchaToken } });
+    if (error) return login(error.message);
+    start();
+  };
+  document.getElementById('fg').onclick = async () => {
+    const em = document.getElementById('em').value.trim(); if (!em) { document.getElementById('em').focus(); return; }
+    const captchaToken = await captcha();
+    await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname.replace(/[^/]*$/, ''), captchaToken }).catch(() => {});
+    login(t('resetSent'));
+  };
+}
+
+async function load() {
+  const { data } = await sb.from('bookings').select('id,title,subtitle,scheduled_for,total_egp,status,visitor_name,meeting_point,provider_note,created_at,accepted_at,completed_at').order('created_at', { ascending: false }).limit(300);
+  BK = data || [];
+}
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  const u = data.session && data.session.user;
+  if (!u || u.is_anonymous) return login();
+  const { data: rows } = await sb.rpc('my_provider');
+  ME = rows && rows[0];
+  const out = document.getElementById('out'); out.hidden = false; out.onclick = async () => { await sb.auth.signOut(); if (ch) sb.removeChannel(ch); ch = null; login(); };
+  if (!ME) { root.innerHTML = `<div class="card" style="margin-top:30px"><div class="b">${esc(u.email)}</div><p class="muted">${t('notLinked')}</p></div>`; return; }
+  await load(); render();
+  ch = sb.channel('prov-' + ME.id).on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: 'provider_id=eq.' + ME.id }, async p => {
+    if (p.eventType === 'INSERT') { toast(t('st_confirmed')); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} }
+    await load(); render();
+  }).subscribe();
+  setInterval(async () => { if (!document.hidden) { await load(); render(); } }, 60000);
+}
+
+const groups = { new: b => b.status === 'confirmed', up: b => b.status === 'accepted', now: b => b.status === 'started', done: b => ['completed', 'declined', 'cancelled', 'reported'].includes(b.status) };
+function card(b) {
+  const acts = b.status === 'confirmed' ? `<label>${t('note')}<input id="n-${b.id}" maxlength="300" placeholder="${t('notePh')}"></label><div class="row" style="margin-top:10px"><button class="btn ok" style="flex:1" data-a="accepted" data-id="${b.id}">${t('accept')}</button><button class="btn bad" style="flex:1" data-a="declined" data-id="${b.id}">${t('decline')}</button></div>`
+    : b.status === 'accepted' ? `<label>${t('codeAsk')}<input id="c-${b.id}" class="code" inputmode="numeric" maxlength="4" dir="ltr" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn" style="flex:2" data-a="started" data-id="${b.id}">${t('start')}</button><button class="btn bad" style="flex:1" data-a="declined" data-id="${b.id}">${t('decline')}</button></div>`
+    : b.status === 'started' ? `<button class="btn ok" style="width:100%;margin-top:10px" data-a="completed" data-id="${b.id}">${t('complete')}</button>` : '';
+  return `<div class="card"><div class="row between"><div class="b">${esc(b.title)}</div><span class="tag ${b.status}">${t('st_' + b.status)}</span></div><div class="xs muted" style="margin-top:2px">${esc(b.subtitle || '')}</div>
+  <div class="small" style="margin-top:10px;line-height:1.7">${t('when')}: <b>${when(b.scheduled_for)}</b><br>${b.visitor_name ? `${t('visitor')}: <b>${esc(b.visitor_name)}</b><br>` : ''}${b.meeting_point ? `${t('meet')}: <b>${esc(b.meeting_point)}</b><br>` : ''}${t('price')}: <b class="ltr">${egp(b.total_egp)}</b>${b.provider_note ? `<br><span class="xs muted">“${esc(b.provider_note)}”</span>` : ''}</div>${acts}</div>`;
+}
+function render() {
+  if (!ME) return;
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+  const earned = BK.filter(b => b.status === 'completed' && new Date(b.completed_at || b.created_at) >= m0).reduce((a, b) => a + (b.total_egp || 0), 0);
+  const list = BK.filter(groups[tab]);
+  root.innerHTML = `<div class="card"><div class="row between"><div><div class="b" style="font-size:18px">${esc(L === 'ar' ? (ME.name_ar || ME.name) : ME.name)}</div><div class="xs muted">${esc(L === 'ar' ? (ME.service_ar || ME.service_en) : ME.service_en)}</div></div><div style="text-align:end"><div class="b">★ ${ME.rating ?? '—'} <span class="xs muted">(${ME.reviews_count || 0})</span></div><div class="xs ${ME.active ? '' : 'muted'}">${ME.active ? t('listed') : t('hidden')}${ME.verified ? ' · ' + t('verified') : ''}</div></div></div></div>
+  <div class="kpis"><div class="kpi"><div class="n">${BK.filter(groups.new).length}</div><div class="xs muted">${t('kNew')}</div></div><div class="kpi"><div class="n">${BK.filter(groups.up).length}</div><div class="xs muted">${t('kUp')}</div></div><div class="kpi"><div class="n ltr" style="font-size:18px">${egp(earned)}</div><div class="xs muted">${t('kMonth')}</div></div></div>
+  <div class="tabs">${['new', 'up', 'now', 'done'].map(k => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${t('t_' + k)} (${BK.filter(groups[k]).length})</button>`).join('')}</div>
+  ${list.length ? list.map(card).join('') : `<div class="empty">${t('none')}</div>`}
+  <div class="card" style="margin-top:18px"><div class="b">🔔 ${t('alertsT')}</div><div class="xs muted" style="margin-top:4px">${t('alertsD')}</div>
+  ${ME.ntfy_topic ? `<div class="small" style="margin-top:10px">${t('topic')}: <b class="ltr">${esc(ME.ntfy_topic)}</b></div><div class="row wrap" style="margin-top:10px"><a class="btn sm" style="display:inline-grid;place-items:center;text-decoration:none" href="https://ntfy.sh/${encodeURIComponent(ME.ntfy_topic)}" target="_blank" rel="noopener">${t('openNtfy')}</a><button class="btn sec sm" id="aoff">${t('alertsOff')}</button></div>` : `<button class="btn sm" style="margin-top:10px" id="aon">${t('alertsOn')}</button>`}</div>
+  <p class="xs muted">${t('rules')}</p>`;
+}
+root.addEventListener('click', async e => {
+  const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); return; }
+  if (e.target.id === 'aon' || e.target.id === 'aoff') {
+    const topic = e.target.id === 'aon' ? 'yalla-p-' + [...crypto.getRandomValues(new Uint8Array(10))].map(x => x.toString(16).padStart(2, '0')).join('') : null;
+    const { data, error } = await sb.rpc('provider_set_topic', { p_topic: topic });
+    if (error || data !== 'ok') return toast((error && error.message) || data);
+    ME.ntfy_topic = topic; render(); return;
+  }
+  const a = e.target.closest('[data-a]'); if (!a) return;
+  const id = a.dataset.id, st = a.dataset.a;
+  const note = (document.getElementById('n-' + id) || {}).value || null;
+  const code = (document.getElementById('c-' + id) || {}).value || null;
+  if (st === 'started' && !/^\d{4}$/.test(code || '')) { toast(t('codeAsk')); return; }
+  a.disabled = true;
+  const { data, error } = await sb.rpc('provider_set_status', { p_booking: id, p_status: st, p_code: code, p_note: note });
+  if (error) { toast(error.message); a.disabled = false; return; }
+  toast(data === 'ok' ? t('done') : data === 'wrong_code' ? t('wrongCode') : t('notAllowed'));
+  await load(); render();
+});
+setLang();
+if (!cfg.supabaseUrl) root.innerHTML = '<div class="empty">Cloud is not set up.</div>'; else start();
+</script>
+</body>
+</html>

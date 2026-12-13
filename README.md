@@ -68,6 +68,14 @@ Exchange rates (open.er-api.com), Giza weather and 16-day forecast (Open-Meteo),
 After every change GitHub runs `tests/smoke.py` (Actions → "Test app"): it opens all screens in the 6 languages and tests booking and SOS. A red ✗ means something broke.
 Every morning "Uptime check" also confirms the live app is online; if it fails, GitHub emails you.
 
+## Provider app (provider.html)
+
+Guides, drivers and other partners sign in at `provider.html` (Arabic and English) to accept or decline new bookings, start a booking with the visitor's 4-digit code and mark it completed. Visitors see each change live in My bookings.
+
+To add a provider: create their row in the dashboard (Provider applications → List as provider), then type the email they use for their Yalla account in Providers → Sign-in email. They can turn on free booking alerts (ntfy app) inside the provider app; the alerts carry no visitor details.
+
+Database: run `supabase/v7_providers.sql` once after `schema.sql`. Providers can only change bookings through `provider_set_status`, which checks every step.
+
 ## Travel tools
 
 Home → Travel tools (also in Help). All free, no account needed:

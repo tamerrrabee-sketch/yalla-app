@@ -10,10 +10,11 @@ const emit = () => window.dispatchEvent(new Event('yalla-cloud'));
 const appReady = () => new Promise(res => (window.YallaApp ? res() : window.addEventListener('yalla-app-ready', res, { once: true })));
 const toast = m => window.YallaApp && window.YallaApp.toast(m);
 const ar = () => window.YallaApp && window.YallaApp.state().lang === 'ar';
+const S0 = () => window.YallaApp.state();
 
 // Everything below is a no-op until the Supabase URL and anon key are set in config.js
 const noop = async () => ({ ok: false, msg: 'Cloud sync is not set up yet.' });
-Object.assign(YC, { saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
+Object.assign(YC, { logError: () => {}, saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
 
 if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')) {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
@@ -62,7 +63,8 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
   // ---- writers (each returns quickly; the work continues in the background) ----
   async function insertBooking(b) {
     const row = { local_id: b.id, provider_id: b.pid || null, kind: b.kind, ride: b.ride || null, title: b.title, subtitle: b.sub, total_egp: b.total,
-      start_code: b.code, status: b.status, scheduled_for: b.when || null };
+      start_code: b.code, status: 'confirmed', scheduled_for: b.when || null,
+      visitor_name: ((S0().profile.name || '').trim().split(/\s+/)[0] || '').slice(0, 80) || null, meeting_point: (b.meet || '').slice(0, 200) || null };
     const { data, error } = await sb.from('bookings').insert(row).select('id').single();
     if (error) throw error;
     return data.id;
@@ -159,17 +161,42 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
   YC.signOut = async () => { await sb.auth.signOut(); YC.user = null; await ensureUser(); emit(); };
 
   // Bookings made on another phone appear here after sign-in.
+  // Apply a booking row from the database (status changes made by the provider or the team).
+  function applyRow(row) {
+    const S = window.YallaApp.state();
+    let b = S.bookings.find(x => x.cloudId === row.id || (row.local_id && x.id === row.local_id));
+    if (!b) {
+      b = { id: row.local_id || ('c' + row.id), cloudId: row.id, kind: row.kind, ride: row.ride, pid: row.provider_id, title: row.title, sub: row.subtitle,
+        total: row.total_egp, code: row.start_code, status: row.status, when: row.scheduled_for || '', meet: row.meeting_point || '' };
+      S.bookings.push(b); return true;
+    }
+    const prev = b.status; let changed = false;
+    if (!b.cloudId) { b.cloudId = row.id; changed = true; }
+    // the phone's own "reported" mark stays; everything else follows the database
+    if (row.status !== prev && !(prev === 'reported' && row.status !== 'cancelled')) { b.status = row.status; changed = true; }
+    if ((row.provider_note || '') !== (b.pnote || '')) { b.pnote = row.provider_note || ''; changed = true; }
+    if (changed && b.status !== prev) window.dispatchEvent(new CustomEvent('yalla-booking-status', { detail: { b, prev } }));
+    return changed;
+  }
   async function pullBookings() {
     const { data, error } = await sb.from('bookings').select('*').order('created_at');
     if (error || !data) return;
-    const S = window.YallaApp.state();
-    for (const row of data) {
-      if (S.bookings.find(b => b.cloudId === row.id || b.id === row.local_id)) continue;
-      S.bookings.push({ id: row.local_id || ('c' + row.id), cloudId: row.id, kind: row.kind, ride: row.ride, title: row.title, sub: row.subtitle,
-        total: row.total_egp, code: row.start_code, status: row.status, when: row.scheduled_for || '' });
-    }
-    window.YallaApp.save(); emit();
+    let ch = false; for (const row of data) ch = applyRow(row) || ch;
+    if (ch) { window.YallaApp.save(); emit(); }
   }
+  YC.pullBookings = pullBookings;
+  let liveCh = null;
+  function liveBookings() {
+    if (!YC.user || liveCh) return;
+    liveCh = sb.channel('my-bookings-' + YC.user.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bookings', filter: 'user_id=eq.' + YC.user.id },
+      p => { if (p.new && applyRow(p.new)) { window.YallaApp.save(); emit(); } }).subscribe();
+  }
+  // backup when live updates are not available: check open bookings every minute
+  setInterval(() => {
+    const S = window.YallaApp && window.YallaApp.state();
+    if (S && navigator.onLine && !document.hidden && S.bookings.some(b => b.cloudId && ['confirmed', 'accepted', 'started'].includes(b.status))) pullBookings().catch(() => {});
+  }, 60000);
+  YC.logError = (msg, src, view) => { sb.from('client_errors').insert({ msg, src, view: view || null, version: (window.YALLA_VERSION || '').slice(0, 40) || null, ua: navigator.userAgent.slice(0, 300) }).then(() => {}, () => {}); };
 
   // Verified providers come from the database (falls back to the built-in list offline).
   async function loadProviders() {
@@ -180,12 +207,13 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
       svc: { en: p.service_en, ar: p.service_ar || p.service_en }, bio: { en: p.bio_en || '', ar: p.bio_ar || p.bio_en || '' } })));
   }
 
-  sb.auth.onAuthStateChange((_e, session) => { YC.user = session ? session.user : null; emit(); });
+  sb.auth.onAuthStateChange((_e, session) => { const old = YC.user && YC.user.id; YC.user = session ? session.user : null; if (YC.user && YC.user.id !== old) { if (liveCh) { sb.removeChannel(liveCh); liveCh = null; } liveBookings(); } emit(); });
   window.addEventListener('online', flush);
 
   await appReady();
   await ensureUser();
   YC.ready = true; emit();
   loadProviders().catch(() => {});
-  flush().catch(() => {});
+  flush().catch(() => {}).then(() => pullBookings()).catch(() => {});
+  liveBookings();
 }
