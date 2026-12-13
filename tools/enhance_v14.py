@@ -40,3 +40,15 @@ CSS15 = r"""
 """
 _si = s.rindex('</style>')
 s = s[:_si] + CSS15 + s[_si:]
+
+# ---------- iteration 10: content security policy (limits where the app may load from and send data to) ----------
+_CSP = ("default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://unpkg.com https://esm.sh https://challenges.cloudflare.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com https://api.qrserver.com; "
+        "connect-src 'self' https://esm.sh https://mvpwzobxuijvntcgvdru.supabase.co wss://mvpwzobxuijvntcgvdru.supabase.co https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.aladhan.com https://date.nager.at https://overpass-api.de https://open.er-api.com https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com; "
+        "frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; "
+        "object-src 'none'; base-uri 'self'; form-action 'self'")
+assert s.count('<link rel="manifest" href="manifest.webmanifest">') == 1
+s = s.replace('<link rel="manifest" href="manifest.webmanifest">', '<meta http-equiv="Content-Security-Policy" content="' + _CSP + '">\n<meta name="referrer" content="strict-origin-when-cross-origin">\n<link rel="manifest" href="manifest.webmanifest">')
