@@ -32,3 +32,8 @@ Live site, Lighthouse mobile, two runs: Performance 63 / 72 · Accessibility 100
 axe-core: 0 WCAG A/AA violations on 15 screens in light, dark and Arabic. Content policy: 0 violations on 21 screens. Smoke test: every screen and flow in 6 languages passes.
 
 Further iterations run automatically every 3 hours (scheduled task "Yalla app improvement round") and append here.
+| 18 | Travel tools | Search became a gradient header card with a large search box (was a plain list row) (`enhance_v18.py`) | Screenshot; axe 0 light; dark-mode contrast issue found (2.44:1) and fixed → 0 |
+| 19 | Onboarding | "What brings you to Egypt?" choices are large tiles with an icon each (history, beach, medical, study, business, family) | Screenshot; axe 0 |
+| 20 | Money feature | Exchange rates screen is now a live converter: type an amount in EGP and every currency updates instantly, with flags; your own currency is highlighted first | 2,500 EGP → $46.09 checked against the stored rate; axe 0 light + dark |
+| 21 | Feedback states | Messages ("toasts") are a dark glass pill with an icon that slides in and fades out; loading placeholders are photo-card shaped with a soft shimmer | Offline message screenshot; reduced-motion respected |
+| 22 | Home | "Today" is a swipeable row of photo cards with the time on a chip, instead of plain rows | Screenshot; axe 0 |
