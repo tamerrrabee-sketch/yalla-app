@@ -37,6 +37,28 @@
   ],
   "shortcuts": [
     {
+      "name": "Smart trip planner",
+      "short_name": "Planner",
+      "url": "./?go=planner",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Explore Egypt",
+      "short_name": "Explore",
+      "url": "./?go=explore",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Travel tools",
       "url": "./?go=tools",
       "icons": [
@@ -49,26 +71,6 @@
     {
       "name": "My Trip",
       "url": "./?go=trip",
-      "icons": [
-        {
-          "src": "icons/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Emergency cards",
-      "url": "./?go=excards",
-      "icons": [
-        {
-          "src": "icons/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Help and SOS numbers",
-      "url": "./?go=help",
       "icons": [
         {
           "src": "icons/icon-192.png",

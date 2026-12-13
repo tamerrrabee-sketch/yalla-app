@@ -552,6 +552,10 @@ html:not(.yint) .hxs:first-child{animation:kb 18s ease-out forwards;opacity:1}
 .bgprog{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:24px;color:#fff;background:linear-gradient(135deg,#7C3AED,#0A7F8A);box-shadow:var(--sh2)}
 .bgprog>div{flex:1}.bgpc{font-size:28px;font-family:'Space Grotesk',sans-serif}
 html.dark .bkempty{background:#16242D}html.dark .bkempty .tkt::before,html.dark .bkempty .tkt::after{background:#16242D}
+
+/* ---------- iteration 16 ---------- */
+.pcard:focus-visible,.dcard:focus-visible,.sbub:focus-visible .sring,.sgi:focus-visible,.sgadd:focus-visible,.nowi:focus-visible,.spc:focus-visible,.stamp:focus-visible,.spcta:focus-visible,.fx:focus-visible,.emt:focus-visible,.hxq button:focus-visible,.pch:focus-visible{outline:3px solid #E9B65C;outline-offset:3px}
+.mnode:focus-visible circle:nth-of-type(3){stroke:#fff;stroke-width:5}
 </style>
 </head>
 <body>
@@ -1242,7 +1246,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
  case 'xDup':{const i=+d.d;if(S.itin.length>=30)break;S.itin.splice(i+1,0,JSON.parse(JSON.stringify(S.itin[i]||[])));save();view.p.day=i+1;render();break}
  case 'xClear':{const i=+d.d;if(view.p.clr!==i){view.p.clr=i;render();break}S.itin[i]=[];view.p.clr=null;save();render();break}
  case 'xFav':{const k=d.id,i=S.favs.indexOf(k);i<0?S.favs.push(k):S.favs.splice(i,1);save();render();break}
- case 'xSharePlace':{const p=PLACES[d.id];if(!p)break;const txt=L(p)+' – '+L(p.desc)+(COORDS[d.id]?'\nhttps://maps.google.com/?q='+COORDS[d.id].join(','):'');if(navigator.share)navigator.share({title:L(p),text:txt,url:location.href.split('?')[0]}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast(t('copied')));break}
+ case 'xSharePlace':{const p=PLACES[d.id];if(!p)break;const txt=L(p)+' – '+L(p.desc)+(COORDS[d.id]?'\nhttps://maps.google.com/?q='+COORDS[d.id].join(','):'');if(navigator.share)navigator.share({title:L(p),text:txt,url:location.href.split(/[?#]/)[0]+'?go=place&id='+d.id}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast(t('copied')));break}
  case 'xDriver':{const p=PLACES[d.id];if(p)bigShow(p.ar+(p.area&&p.area.ar?'، '+p.area.ar:''),'من فضلك وصّلني هنا');break}
  case 'xHotelSave':withPos(pos=>{if(!pos){toast(t('nbNeedLoc'));return}S.hotelPos=[+pos[0].toFixed(5),+pos[1].toFixed(5)];save();toast(t('hlocSaved'));render()});break;
  case 'xNbRetry':LIVE.nb=null;render();break;
@@ -1397,7 +1401,7 @@ const _vDisp=V.display;V.display=()=>appendMain(_vDisp(),`<label class="check"><
 
 // app updates + deep links
 if('serviceWorker' in navigator&&navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(document.querySelector('.updbar'))return;const b=document.createElement('div');b.className='updbar';b.innerHTML=`<span>${t('updAvail')}</span><button class="btn sm" style="background:#fff;color:var(--teal)" onclick="location.reload()">${t('updNow')}</button>`;document.body.appendChild(b)})}
-(function(){const q=new URLSearchParams(location.search).get('go');if(q&&V[q]&&S.onboarded){view={name:q,p:{}};stack=[{name:'home',p:{}}]}else if(S.onboarded&&S.lastView&&V[S.lastView]&&['home','explore','trip','help','tools'].includes(S.lastView))view={name:S.lastView,p:{}}})();
+(function(){const q=new URLSearchParams(location.search).get('go');if(q&&V[q]&&S.onboarded){const qi=new URLSearchParams(location.search).get('id');view={name:q,p:qi&&/^[a-z0-9_-]{1,30}$/.test(qi)&&(q!=='place'||PLACES[qi])?{id:qi}:{}};stack=[{name:'home',p:{}}]}else if(S.onboarded&&S.lastView&&V[S.lastView]&&['home','explore','trip','help','tools'].includes(S.lastView))view={name:S.lastView,p:{}}})();
 
 // actions
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
@@ -1666,6 +1670,7 @@ document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[d
 let _lfLoad=null;
 function ensureLeaflet(){if(window.L)return Promise.resolve();if(_lfLoad)return _lfLoad;_lfLoad=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';c.crossOrigin='';document.head.appendChild(c);const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.crossOrigin='';sc.onload=ok;sc.onerror=()=>{_lfLoad=null;no()};document.head.appendChild(sc)});return _lfLoad}
 {const _r15=render;render=function(){_r15();if(!window.L&&(document.getElementById('lmap')||document.getElementById('dmap')))ensureLeaflet().then(()=>{initMap();if(typeof drawDayMap==='function')drawDayMap()}).catch(()=>{})}}
+{const qp=new URLSearchParams(location.search),q=qp.get('go'),qi=qp.get('id');if(q&&S.onboarded){const okId=qi&&/^[a-z0-9_-]{1,30}$/.test(qi)?qi:null;if((q==='place'&&!(okId&&PLACES[okId]))||(q==='city'&&!(okId&&CITY_KEYS.includes(okId)))||!V[q]){view={name:'home',p:{}};stack=[]}else{view={name:q,p:okId?{id:okId}:{}};stack=[{name:'home',p:{}}]}}}
 window.addEventListener('offline',()=>toast(t('offline')));
 render();
 window.YallaApp={render:()=>render(),save:()=>save(),state:()=>S,toast,go:(n,p)=>go(n,p||{}),

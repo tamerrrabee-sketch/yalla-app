@@ -53,3 +53,17 @@ function ensureLeaflet(){if(window.L)return Promise.resolve();if(_lfLoad)return 
 """
 rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();",
     MOD19 + "window.addEventListener('offline',()=>toast(t('offline')));\nrender();")
+
+# ---------- iteration 16: deep links for places and cities, keyboard focus on new components ----------
+rep1("if(q&&V[q]&&S.onboarded){view={name:q,p:{}};", "if(q&&V[q]&&S.onboarded){const qi=new URLSearchParams(location.search).get('id');view={name:q,p:qi&&/^[a-z0-9_-]{1,30}$/.test(qi)&&(q!=='place'||PLACES[qi])?{id:qi}:{}};")
+rep1("navigator.share({title:L(p),text:txt,url:location.href.split('?')[0]})", "navigator.share({title:L(p),text:txt,url:location.href.split(/[?#]/)[0]+'?go=place&id='+d.id})")
+CSS21 = r"""
+/* ---------- iteration 16 ---------- */
+.pcard:focus-visible,.dcard:focus-visible,.sbub:focus-visible .sring,.sgi:focus-visible,.sgadd:focus-visible,.nowi:focus-visible,.spc:focus-visible,.stamp:focus-visible,.spcta:focus-visible,.fx:focus-visible,.emt:focus-visible,.hxq button:focus-visible,.pch:focus-visible{outline:3px solid #E9B65C;outline-offset:3px}
+.mnode:focus-visible circle:nth-of-type(3){stroke:#fff;stroke-width:5}
+"""
+_si = s.rindex('</style>')
+s = s[:_si] + CSS21 + s[_si:]
+rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();",
+    "{const qp=new URLSearchParams(location.search),q=qp.get('go'),qi=qp.get('id');if(q&&S.onboarded){const okId=qi&&/^[a-z0-9_-]{1,30}$/.test(qi)?qi:null;if((q==='place'&&!(okId&&PLACES[okId]))||(q==='city'&&!(okId&&CITY_KEYS.includes(okId)))||!V[q]){view={name:'home',p:{}};stack=[]}else{view={name:q,p:okId?{id:okId}:{}};stack=[{name:'home',p:{}}]}}}\n"
+    "window.addEventListener('offline',()=>toast(t('offline')));\nrender();")
