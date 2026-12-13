@@ -11,10 +11,11 @@ const appReady = () => new Promise(res => (window.YallaApp ? res() : window.addE
 const toast = m => window.YallaApp && window.YallaApp.toast(m);
 const ar = () => window.YallaApp && window.YallaApp.state().lang === 'ar';
 const S0 = () => window.YallaApp.state();
+const msgT = k => (window.YallaApp && window.YallaApp.t ? window.YallaApp.t(k) : k);
 
 // Everything below is a no-op until the Supabase URL and anon key are set in config.js
 const noop = async () => ({ ok: false, msg: 'Cloud sync is not set up yet.' });
-Object.assign(YC, { logError: () => {}, saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
+Object.assign(YC, { renewCode: async () => null, logError: () => {}, saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
 
 if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')) {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
@@ -61,13 +62,19 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
   }
 
   // ---- writers (each returns quickly; the work continues in the background) ----
+  // Bookings are created by the server: it sets the price from the provider record and makes the start code.
+  // The same request id (client_ref) sent twice returns the first booking, so retries never double-book.
+  const FINAL = ['demo_provider', 'provider_unavailable', 'bad_client_ref'];
   async function insertBooking(b) {
-    const row = { local_id: b.id, provider_id: b.pid || null, kind: b.kind, ride: b.ride || null, title: b.title, subtitle: b.sub, total_egp: b.total,
-      start_code: b.code, status: 'confirmed', scheduled_for: b.when || null,
-      visitor_name: ((S0().profile.name || '').trim().split(/\s+/)[0] || '').slice(0, 80) || null, meeting_point: (b.meet || '').slice(0, 200) || null };
-    const { data, error } = await sb.from('bookings').insert(row).select('id').single();
-    if (error) throw error;
-    return data.id;
+    const { data, error } = await sb.rpc('create_booking', { p_client_ref: b.id, p_provider_id: b.pid,
+      p_scheduled_for: b.when || null, p_visitor_name: ((S0().profile.name || '').trim().split(/\s+/)[0] || '').slice(0, 80) || null,
+      p_meeting_point: (b.meet || '').slice(0, 200) || null });
+    if (error) { if (FINAL.some(k => (error.message || '').includes(k))) return { final: error.message }; throw error; }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('no booking returned');
+    let code = row.start_code;
+    if (!code && !b.code) code = (await sb.rpc('renew_start_code', { p_booking: row.booking_id })).data || '';
+    return { id: row.booking_id, code, total: row.total_egp };
   }
   async function insertReport(r, cloudBookingId) {
     const { error } = await sb.from('reports').insert({ case_no: r.id, type: r.type, details: r.text || '', booking_id: cloudBookingId || null });
@@ -86,8 +93,11 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
     if (!(await ensureUser())) throw new Error('no user');
     const S = window.YallaApp.state();
     if (job.t === 'booking') {
-      const b = S.bookings.find(x => x.id === job.id); if (!b || b.cloudId) return;
-      b.cloudId = await insertBooking(b); window.YallaApp.save();
+      const b = S.bookings.find(x => x.id === job.id); if (!b || b.cloudId || !b.pid) return;   // rides are not sent to providers yet
+      const res = await insertBooking(b);
+      if (res.final) { b.status = 'cancelled'; b.syncErr = res.final; window.YallaApp.save(); toast(msgT('bookFail')); return; }
+      b.cloudId = res.id; if (res.code) b.code = res.code; if (Number.isFinite(res.total)) b.total = res.total;
+      window.YallaApp.save(); window.YallaApp.render && window.YallaApp.render();
     } else if (job.t === 'report') {
       const r = S.reports.find(x => x.id === job.id); if (!r || r.synced) return;
       const b = r.booking ? S.bookings.find(x => x.id === r.booking) : null;
@@ -96,11 +106,13 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
       await insertSOS(job.pos ? { coords: job.pos } : null, job.booking ? { id: job.booking } : null);
     } else if (job.t === 'cancel') {
       const b = S.bookings.find(x => x.id === job.id); if (!b || !b.cloudId) return;
-      const { error } = await sb.from('bookings').update({ status: 'cancelled' }).eq('id', b.cloudId);
+      const { data, error } = await sb.rpc('cancel_booking', { p_booking: b.cloudId });
       if (error) throw error;
+      if (data !== 'ok') { await pullBookings(); return; }   // already started: the server's status wins
     } else if (job.t === 'review') {
-      if (!job.data.provider_id) return;
-      const { error } = await sb.from('reviews').insert(job.data);
+      // only for the visitor's own completed booking, once (checked by the server)
+      if (!job.data.booking_id) return;
+      const { error } = await sb.rpc('submit_review', { p_booking: job.data.booking_id, p_stars: job.data.stars, p_comment: job.data.comment || null });
       if (error) throw error;
     } else if (job.t === 'care') {
       const { error } = await sb.from('care_requests').insert(job.data);
@@ -130,6 +142,8 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
   YC.saveCare = r => enqueue({ t: 'care', data: r });
   YC.cancelBooking = b => enqueue({ t: 'cancel', id: b.id });
   YC.saveReview = r => enqueue({ t: 'review', data: r });
+  // A fresh start code for the visitor's own open booking (new phone, or after too many wrong tries)
+  YC.renewCode = async b => { if (!b.cloudId) return null; const { data, error } = await sb.rpc('renew_start_code', { p_booking: b.cloudId }); return error ? null : data; };
   YC.saveProfile = (p, lang) => enqueue({ t: 'profile', data: { name: p.name || null, nationality: p.nationality, purpose: p.purpose,
     travel_party: p.who, budget: p.budget, step_free: !!p.access, language: lang } });
   YC.sendSOS = booking => new Promise(resolve => {
@@ -167,7 +181,7 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
     let b = S.bookings.find(x => x.cloudId === row.id || (row.local_id && x.id === row.local_id));
     if (!b) {
       b = { id: row.local_id || ('c' + row.id), cloudId: row.id, kind: row.kind, ride: row.ride, pid: row.provider_id, title: row.title, sub: row.subtitle,
-        total: row.total_egp, code: row.start_code, status: row.status, when: row.scheduled_for || '', meet: row.meeting_point || '' };
+        total: row.total_egp, code: '', status: row.status, when: row.scheduled_for || '', meet: row.meeting_point || '' };
       S.bookings.push(b); return true;
     }
     const prev = b.status; let changed = false;
@@ -203,7 +217,7 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
     const { data, error } = await sb.from('providers').select('*').eq('active', true).order('rating', { ascending: false });
     if (error || !data || !data.length) return;
     window.YallaApp.setGuides(data.map(p => ({ id: p.id, name: p.name, ar: p.name_ar || p.name, f: !!p.female, langs: p.languages || [],
-      rating: Number(p.rating) || 0, n: p.reviews_count || 0, price: p.price_egp,
+      rating: Number(p.rating) || 0, n: p.reviews_count || 0, price: p.price_egp, demo: !!p.is_demo,
       svc: { en: p.service_en, ar: p.service_ar || p.service_en }, bio: { en: p.bio_en || '', ar: p.bio_ar || p.bio_en || '' } })));
   }
 
