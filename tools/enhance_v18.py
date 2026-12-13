@@ -58,3 +58,43 @@ html.dark .cvc{background:#16242D;border-color:var(--line)}html.dark .tsbox{back
 """
 _si = s.rindex('</style>')
 s = s[:_si] + CSS23 + s[_si:]
+
+# ---------- iteration 23: settings in labelled groups ----------
+rep1("""${profHero()}${acctCard()}<label class="f">${t('language')}""", """${profHero()}${acctCard()}<div class="sgrp"><div class="sgh">${ic('globe','#fff',16)}<b>${t('setGen')}</b></div><label class="f">${t('language')}""")
+rep1("""<option ${S.currency===c?'selected':''}>${c}</option>`).join('')}</select></label><div class="card stack" style="gap:8px"><div class="b small">${t('emT')}</div>""",
+     """<option ${S.currency===c?'selected':''}>${c}</option>`).join('')}</select></label></div><div class="sgh solo">${ic('shield','#fff',16)}<b>${t('setSafe')}</b></div><div class="card stack" style="gap:8px"><div class="b small">${t('emT')}</div>""")
+rep1("""<label class="f">${t('theme')}<select id="s-theme">""", """<div class="sgrp"><div class="sgh">${ic('sun','#fff',16)}<b>${t('setLook')}</b></div><label class="f">${t('theme')}<select id="s-theme">""")
+rep1("""<option value="big" ${S.textSize==='big'?'selected':''}>${t('ts_big')}</option></select></label>""", """<option value="big" ${S.textSize==='big'?'selected':''}>${t('ts_big')}</option></select></label></div>""")
+# ---------- iteration 24: saved places as photo cards ----------
+rep1("""V.favs=()=>{const F=S.favs.filter(k=>PLACES[k]),R=S.recent.filter(k=>PLACES[k]).slice(0,8);return topbar(t('favT'))+`<main class="stack">${F.length?`<div class="stack">${F.map(plRow).join('')}</div>`:`<div class="card empty">${t('favNone')}</div>`}${R.length?`<div class="sec-title">${t('recentT')}</div><div class="stack">${R.map(plRow).join('')}</div>`:''}</main>`};""",
+     """V.favs=()=>{const F=S.favs.filter(k=>PLACES[k]),R=S.recent.filter(k=>PLACES[k]&&!S.favs.includes(k)).slice(0,8);return topbar(t('favT'))+`<main class="stack">${F.length?`<div class="pgrid">${F.map(k=>pCard(k)).join('')}</div>`:`<div class="exempty"><div class="exei" style="background:linear-gradient(135deg,#F43F5E,#BE123C)">${ic('heart','#fff',34)}</div><div class="b">${t('favNone')}</div><button class="btn sm" data-act="nav" data-v="explore">${t('exploreT')}</button></div>`}${R.length?`<div class="sec-title">${t('recentT')}</div><div class="rail">${R.map(k=>pCard(k,{w:1,s:1})).join('')}</div>`:''}</main>`};""")
+# ---------- iteration 25: city best time strip ----------
+rep1("""${goldCard(c)}<div class="pgrid">${ks.map(k=>pCard(k)).join('')}</div>""", """${seasonCard(c)}${goldCard(c)}<div class="pgrid">${ks.map(k=>pCard(k)).join('')}</div>""")
+MOD21 = r"""
+// ---------------- iteration 25: best time to visit ----------------
+const SEASON={cairo:'gggoohhhoggg',luxor:'gggohhhhhogg',aswan:'ggoohhhhhogg',alex:'oooggghhggoo',sinai:'ooggghhhggoo'};
+function seasonCard(c){const sx=SEASON[c];if(!sx)return '';const mNow=new Date().getMonth(),fmt=new Intl.DateTimeFormat(LOCALE[S.lang]||'en-GB',{month:'narrow'});
+ return `<div class="ssn"><div class="row between"><b>${t('cityBest')}</b><span class="xs ssl"><i class="g"></i>${t('mGood')} <i class="o"></i>${t('mOk')} <i class="h"></i>${t('mHot')}</span></div><div class="ssm">${[...sx].map((x,i)=>`<div class="${x==='g'?'g':x==='h'?'h':'o'}${i===mNow?' now':''}" title="${new Intl.DateTimeFormat(LOCALE[S.lang]||'en-GB',{month:'long'}).format(new Date(2026,i,15))}"><span>${fmt.format(new Date(2026,i,15))}</span></div>`).join('')}</div></div>`}
+"""
+rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();", MOD21 + "window.addEventListener('offline',()=>toast(t('offline')));\nrender();")
+CSS24 = r"""
+/* ---------- iterations 23-26 ---------- */
+.sgrp{background:#fff;border:1px solid rgba(230,223,210,.8);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--sh1)}
+.sgh{display:flex;align-items:center;gap:10px;font-size:15px}.sgh svg{width:30px;height:30px;padding:7px;border-radius:10px;background:var(--grad);flex:none}
+.sgh.solo{margin:6px 0 -4px}
+.ssn{background:#fff;border:1px solid rgba(230,223,210,.8);border-radius:22px;padding:14px 16px;box-shadow:var(--sh1);display:flex;flex-direction:column;gap:10px}
+.ssl{display:flex;align-items:center;gap:6px;color:var(--muted)}.ssl i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ssm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.ssm>div{height:38px;border-radius:9px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:11px;font-weight:800;color:#fff}
+.g{background:linear-gradient(180deg,#34D399,#059669)}.o{background:linear-gradient(180deg,#FCD34D,#D97706)}.h{background:linear-gradient(180deg,#FB7185,#BE123C)}
+.ssl i.g,.ssl i.o,.ssl i.h{height:10px}
+.ssm>div.now{outline:3px solid var(--ink);outline-offset:2px}
+body[data-view=help] main>.card.stack .row.between.small{padding:6px 0}
+body[data-view=help] main>.card.stack b[lang=ar]{font-size:17px}
+details.card{border-radius:18px}details.card summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:'+';width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:var(--teal-l);color:var(--teal-d);font-weight:800;flex:none;transition:transform .2s}
+details.card[open] summary::after{transform:rotate(45deg)}
+html.dark .sgrp,html.dark .ssn{background:#16242D;border-color:var(--line)}
+"""
+_si = s.rindex('</style>')
+s = s[:_si] + CSS24 + s[_si:]

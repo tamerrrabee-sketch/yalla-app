@@ -37,3 +37,7 @@ Further iterations run automatically every 3 hours (scheduled task "Yalla app im
 | 20 | Money feature | Exchange rates screen is now a live converter: type an amount in EGP and every currency updates instantly, with flags; your own currency is highlighted first | 2,500 EGP → $46.09 checked against the stored rate; axe 0 light + dark |
 | 21 | Feedback states | Messages ("toasts") are a dark glass pill with an icon that slides in and fades out; loading placeholders are photo-card shaped with a soft shimmer | Offline message screenshot; reduced-motion respected |
 | 22 | Home | "Today" is a swipeable row of photo cards with the time on a chip, instead of plain rows | Screenshot; axe 0 |
+| 23 | Settings | Settings grouped into labelled cards with icons (Language and money, Safety, Display) instead of one long form (`enhance_v18.py`) | Screenshot; axe 0 light, dark, Arabic |
+| 24 | Saved places | Saved places shown as photo cards with open/closed status; designed empty state with a link to Explore; recently viewed as a photo row (saved ones not repeated) | Screenshot; axe 0 |
+| 25 | City feature | "Best time to visit" strip on every city page: 12 months coloured best / good / very hot, the current month outlined, month names in the user's language (general climate guidance) | Luxor and Aswan checked in English and Arabic; axe 0 |
+| 26 | Help | FAQ answers open with a round +/× button; phrasebook rows have more space and larger Arabic text | Screenshot; axe 0; full smoke test passed for batch 23–26 |
