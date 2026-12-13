@@ -88,6 +88,10 @@ Full-screen photo welcome; city "stories" (tap through each city's places full s
 
 Smart trip planner (days, cities, pace → day-by-day plan in travel order, loads into My Trip); illuminated Egypt map with flowing Nile and tappable glowing cities; voice search on Home (where the browser supports it); home sky that changes with Cairo time (dawn, day, dusk, night with stars); 3D tilt on cards for mouse users; stamp-book Egypt passport. Code: `tools/enhance_v11.py`.
 
+## v12: splash, postcards, live ticker
+
+3D pyramid splash on first open; floating glass bottom bar; place pages with status chips, a postcard maker (photo card to share or save) and an "Also in this city" rail; live ticker on Home (Cairo time, temperature, rates, places open now, sunset); profile card in Settings; bookings shown as tickets; custom checkboxes; photo banners in onboarding. Official prices with sources for the Pyramids (EGP 700), the Citadel (EGP 550) and the Grand Egyptian Museum (EGP 1,830 from 1 Nov 2026). Code: `tools/enhance_v12.py`.
+
 ## Places and sources
 
 Places cover Cairo and Giza, Luxor, Aswan and Abu Simbel, Alexandria, and Sinai and the Red Sea (`tools/enhance_v8_data.py`). Opening hours and foreign-adult ticket prices were checked in December 2026 on the Ministry of Tourism and Antiquities site (egymonuments.gov.eg) and the Bibliotheca Alexandrina site; each place links to its source. Where no official hours were found (Sinai nature sites), the app says to check before going. Hospitals list their JCI accreditation with a source link. Photos come from Wikimedia Commons with credits in `photos/credits.json`.
