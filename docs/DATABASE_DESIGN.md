@@ -1,0 +1,53 @@
+# Database design
+
+## 1. Current schema (production, from `supabase/schema.sql` + `supabase/v7_providers.sql`)
+
+| Table | Purpose | Key columns | RLS summary |
+|---|---|---|---|
+| profiles | Visitor profile | id → auth.users | own row; admins read |
+| providers | Guides/drivers (incl. 5 sample rows) | id text, price_egp, rating, verified, active, login_email, ntfy_topic | **anyone reads active rows (all columns)**; admins manage |
+| provider_vetting | Licence/ID checks | provider_id | no policy (dashboard only) |
+| bookings | Bookings | user_id, provider_id, total_egp, start_code, status, scheduled_for (text) | own read/insert/cancel; provider reads own; admins read/update |
+| reports | Complaints | case_no, booking_id, type, status | own read/insert; admins |
+| sos_events | SOS | lat, lng, accuracy_m, status | own insert/read; admins; realtime |
+| reviews | Ratings | provider_id, booking_id (optional), stars | **own all (no booking check)**; trigger updates provider rating |
+| provider_applications | Join requests | name, phone, status | insert own; admins |
+| care_requests | Hospital quotes | treatment, contact, status | insert own; admins |
+| admins | Team allow-list | email | none (function only) |
+| app_settings | Team ntfy topic | key, value | none |
+| client_errors | App error log | msg, src, view | anyone inserts; admins read |
+
+Functions: `is_admin`, `my_provider_id`, `my_provider`, `provider_set_status`, `provider_set_topic`, `refresh_provider_rating` (trigger), `notify_team` (trigger), `notify_provider` (trigger).
+
+## 2. Target domain model (built up phase by phase; no duplicate entities)
+
+```
+identity:      auth.users ─1:1─ profiles ─ preferences, language
+               user_roles(user_id, role: traveler|provider|merchant|support|admin)
+catalogue:     destinations ─< attractions (opening_hours, prices, source_url, checked_at)
+               merchants (hotel|restaurant|experience) ─< listings (title, description i18n, base_price, currency, capacity, is_demo, status)
+               providers (people) ─ provider_private (login link, alert topic) ─ provider_verifications (doc refs, checked_by, at)
+               availability(listing_id, starts_at, ends_at, capacity, booked)
+commerce:      bookings(id, client_ref unique per user, traveler_id, listing_id, provider_id, scheduled_at timestamptz, people,
+                        unit_price, total, currency, fees, taxes, price_snapshot jsonb, status, code_hash, code_attempts, code_locked_until)
+               booking_events(booking_id, actor, from_status, to_status, at, meta)   ← state machine log
+               payments(booking_id, gateway, gateway_ref unique, amount, status, raw_webhook, verified_at)
+               refunds(payment_id, amount, reason, status, gateway_ref, approved_by)
+               commission_rules(scope, percent, fixed, valid_from/to) · commissions(booking_id, amount) · settlements(provider_id, period, amount, status)
+               subscriptions(subject_type user|provider|merchant, plan, status, period) · promotions(listing_id, label 'Sponsored', starts/ends)
+trust:         reviews(booking_id unique, author_id, stars, text, status published|hidden, moderated_by)
+               reports/support_tickets(…, owner_id, status, sla_due_at) · audit_log(actor, action, entity, entity_id, before, after, at)
+trip:          itineraries ─< itinerary_items · expenses
+safety:        emergency_contacts · sos_events(+acknowledged_by/at, owner_id, escalated_at, resolution) · sos_updates
+engagement:    notifications(user_id, channel, template, status) · loyalty_ledger(user_id, points, reason, booking_id)
+ai:            ai_interactions(user_id, purpose, tokens_in/out, cost, created_at) (content retention per policy)
+```
+
+Rules: foreign keys with explicit `on delete`; `timestamptz` for all times; money as `numeric(12,2)` + currency; indexes on every foreign key and on `(provider_id, status, scheduled_at)`, `(traveler_id, created_at)`; status columns with CHECK constraints; RLS on every table; security-definer functions for multi-table writes.
+
+## 3. Migrations
+- From Phase 1, every change is a numbered file `supabase/migrations/NNN_name.sql` with a matching `supabase/rollback/NNN_name.sql`, applied first to staging, then production; applied versions recorded in `schema_migrations`.
+- Existing `schema.sql` and `v7_providers.sql` become migration 000 (baseline) — already applied in production.
+
+## 4. Retention (proposal)
+SOS locations 12 months then anonymise; client_errors 90 days; anonymous guest accounts with no bookings deleted after 90 days inactive; audit_log 5 years.
