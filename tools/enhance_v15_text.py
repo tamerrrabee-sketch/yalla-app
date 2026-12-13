@@ -7,5 +7,8 @@ X = {
 'nwEarly': ("Beat the crowds: {p} opens at {t}.", "اسبق الزحمة: {p} بيفتح الساعة {t}.", "Évitez la foule : {p} ouvre à {t}.", "Vor den Massen da sein: {p} öffnet um {t}.", "Опередите толпы: {p} открывается в {t}.", "避开人潮：{p} {t} 开门。"),
 'nwPlan': ("No plan for today yet? Build one in 10 seconds.", "لسه معندكش خطة للنهارده؟ اعمل واحدة في ١٠ ثواني.", "Pas encore de programme aujourd’hui ? Créez-en un en 10 secondes.", "Noch kein Plan für heute? In 10 Sekunden erstellt.", "Ещё нет плана на сегодня? Составьте за 10 секунд.", "今天还没有计划？10 秒生成一个。"),
 'nwHeat': ("Hot today ({t}). Visit outdoor sites before 11:00 and carry water.", "الجو حر النهارده ({t}). زور الأماكن المفتوحة قبل ١١ وخد معاك مية.", "Il fait chaud aujourd’hui ({t}). Visitez les sites en plein air avant 11 h et emportez de l’eau.", "Heute heiß ({t}). Freiluftstätten vor 11 Uhr besuchen und Wasser mitnehmen.", "Сегодня жарко ({t}). Посещайте открытые места до 11:00 и берите воду.", "今天炎热（{t}）。请在 11:00 前参观户外景点并带水。"),
+'exNone': ("No places match these filters.", "مفيش أماكن مطابقة للفلاتر دي.", "Aucun lieu ne correspond à ces filtres.", "Keine Orte passen zu diesen Filtern.", "Нет мест по этим фильтрам.", "没有符合筛选条件的地点。"),
+'exClear': ("Clear filters", "امسح الفلاتر", "Effacer les filtres", "Filter löschen", "Сбросить фильтры", "清除筛选"),
+'exShow': ("Showing {n}", "بيعرض {n}", "{n} affichés", "{n} angezeigt", "Показано: {n}", "显示 {n} 个"),
 }
 OVERRIDE = {}

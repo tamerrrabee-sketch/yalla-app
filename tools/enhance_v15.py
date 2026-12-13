@@ -52,3 +52,38 @@ html.dark .nowi[data-act]:hover{background:#1C2B34}
 """
 _si = s.rindex('</style>')
 s = s[:_si] + CSS16 + s[_si:]
+
+# ---------- iteration 9: Explore – result count, empty state, photo-marker map ----------
+rep1("""${!view.p.loading?`<div class="pgrid" style="margin-top:14px">${keys.length?keys.map(k=>pCard(k,{d:1})).join(''):`<div class="card empty">—</div>`}</div>`:''}</main>`};""",
+     """${!view.p.loading?(keys.length?`<div class="excount"><span>${t('exShow',{n:keys.length})}</span>${(view.p.city||view.p.q||view.p.open||view.p.free||view.p.acc||(view.p.cat&&view.p.cat!=='all'))?`<button class="pill" data-act="xExpClear">✕ ${t('exClear')}</button>`:''}</div><div class="pgrid">${keys.map(k=>pCard(k,{d:1})).join('')}</div>`:`<div class="exempty"><div class="exei">${ic('explore','#fff',34)}</div><div class="b">${t('exNone')}</div><button class="btn sm" data-act="xExpClear">${t('exClear')}</button></div>`):''}</main>`};""")
+MOD16 = r"""
+// ---------------- iteration 9: explore map with photo markers ----------------
+function expKeys(){const p=view.p,cat=p.cat||'all',q=(p.q||'').toLowerCase().trim();return Object.keys(PLACES).filter(k=>COORDS[k]&&(cat==='all'||PLACES[k].cat===cat)&&(!p.acc||PLACES[k].access)&&(!p.city||cityOf(k)===p.city)&&(!p.open||isOpen(k))&&(!p.free||!PLACES[k].entry)&&(!q||(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k].area)).toLowerCase().includes(q)))}
+initMap=function(){const el=document.getElementById('lmap');if(!el)return;if(!window.L){setTimeout(()=>{if(document.getElementById('lmap'))initMap()},400);return}const keys=expKeys(),LF=window.L,dk=document.documentElement.classList.contains('dark');
+ el.innerHTML='';el.removeAttribute('role');el.style.height=innerWidth>=1024?'560px':'440px';const m=LF.map(el,{zoomControl:true}).setView([30.02,31.2],6);
+ LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+ const pts=[];keys.forEach(k=>{const p=PLACES[k],o=isOpen(k);const icon=LF.divIcon({className:'ymk',iconSize:[46,46],iconAnchor:[23,46],html:`<span class="ymkp${o===false?' off':''}" style="${PHOTOS[k]?`background-image:url(photos/${k}-t.webp)`:`background:${p.color}`}">${PHOTOS[k]?'':ic(p.cat==='food'?'food':p.cat==='useful'?'heart':'map','#fff',18)}</span>`});
+  const mk=LF.marker(COORDS[k],{icon,title:L(p),keyboard:true}).addTo(m);mk.bindTooltip((S.favs.includes(k)?'♥ ':'')+L(p),{direction:'top',offset:[0,-44]});mk.on('click',()=>go('place',{id:k}));pts.push(COORDS[k])});
+ if(LIVE.pos){LF.circleMarker(LIVE.pos,{radius:8,color:'#fff',weight:3,fillColor:'#1E6FE8',fillOpacity:1}).addTo(m).bindTooltip(t('meOnMap'));pts.push(LIVE.pos)}
+ if(pts.length>1)m.fitBounds(pts,{padding:[40,40],maxZoom:14});else if(pts.length)m.setView(pts[0],13);setTimeout(()=>m.invalidateSize(),60)};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act="xExpClear"]');if(!el)return;['city','q','open','free','acc','az','near'].forEach(k=>delete view.p[k]);view.p.cat='all';render()});
+"""
+rep("window.addEventListener('offline',()=>toast(t('offline')));\nrender();",
+    MOD16 + "window.addEventListener('offline',()=>toast(t('offline')));\nrender();")
+CSS17 = r"""
+/* ---------- iteration 9 ---------- */
+.excount{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px;font-size:13px;font-weight:700;color:var(--muted)}
+.exempty{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:30px 16px;border-radius:24px;background:#fff;border:1px dashed var(--line)}
+.exei{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:var(--grad);box-shadow:0 12px 26px rgba(5,92,102,.3);transform:rotate(-8deg)}
+#lmap{border-radius:24px;overflow:hidden;box-shadow:var(--sh2)}
+.ymk{background:none;border:none}
+.ymkp{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background-size:cover;background-position:center;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.35);transition:transform .15s;transform-origin:50% 100%}
+.ymkp::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top:7px solid #fff;border-bottom:0}
+.ymkp.off{filter:grayscale(.6)}
+.leaflet-marker-icon:hover .ymkp,.leaflet-marker-icon:focus .ymkp{transform:scale(1.18)}
+html.dark .exempty{background:#16242D}
+html.dark #lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+#lmap .leaflet-tile-pane{filter:saturate(.75) sepia(.12)}
+"""
+_si = s.rindex('</style>')
+s = s[:_si] + CSS17 + s[_si:]
