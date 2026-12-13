@@ -31,3 +31,21 @@ html.dark .dpo{background:#16242D;border-color:var(--line)}html.dark .dpth i{bor
 """
 _si = s.rindex('</style>')
 s = s[:_si] + CSS25 + s[_si:]
+CSS26 = r"""
+/* ---------- iteration 31: photo banners on tool screens ---------- */
+body[data-view=eat] main::before,body[data-view=stay] main::before,body[data-view=move] main::before,body[data-view=price] main::before,body[data-view=packing] main::before,body[data-view=budget] main::before,body[data-view=nearby] main::before,body[data-view=phrases] main::before{content:'';display:block;height:130px;border-radius:24px;margin-bottom:4px;background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/khan.webp) center/cover;box-shadow:var(--sh2)}
+body[data-view=stay] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/felucca.webp) center/cover}
+body[data-view=move] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/tahrir.webp) center/cover}
+body[data-view=price] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/azhar.webp) center 70%/cover}
+body[data-view=packing] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/bluehole.webp) center/cover}
+body[data-view=budget] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/gem.webp) center/cover}
+body[data-view=nearby] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/citadel.webp) center/cover}
+body[data-view=phrases] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.3)),url(photos/coptic.webp) center/cover}
+@media(min-width:1024px){body[data-view=eat] main::before,body[data-view=stay] main::before,body[data-view=move] main::before,body[data-view=price] main::before,body[data-view=packing] main::before,body[data-view=budget] main::before,body[data-view=nearby] main::before,body[data-view=phrases] main::before{height:200px}}
+/* ---------- iteration 32: food and stay cards ---------- */
+body[data-view=eat] .list-item,body[data-view=stay] .list-item{padding:14px;border-radius:22px;gap:14px}
+body[data-view=eat] .list-item .thumb,body[data-view=stay] .list-item .thumb{width:64px;height:64px;border-radius:20px;box-shadow:0 8px 18px rgba(0,0,0,.18);background-image:linear-gradient(135deg,rgba(255,255,255,.18),rgba(0,0,0,.18))!important}
+body[data-view=eat] .list-item .b,body[data-view=stay] .list-item .b{font-size:16px;font-family:'Space Grotesk','IBM Plex Sans Arabic',sans-serif}
+"""
+_si = s.rindex('</style>')
+s = s[:_si] + CSS26 + s[_si:]

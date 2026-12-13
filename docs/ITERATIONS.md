@@ -45,3 +45,5 @@ Further iterations run automatically every 3 hours (scheduled task "Yalla app im
 | 28 | Trip planning | "Add to My Trip" on a place now asks which day (sheet showing each day's date, its places and photo thumbnails, or "free day") and slots the place after that day's last stop instead of always 15:00 on Day 1 (`enhance_v20.py`) | Citadel added to Day 2 → placed at 20:00 after the felucca ride, list kept in time order |
 | 29 | My Trip | Day tabs show the weekday and date under "Day 1/2/3" once an arrival date is set | Screenshot with arrival 20 Dec → Sun 20 / Mon 21 / Tue 22 |
 | 30 | Delight | Short confetti burst when you stamp a visited place, add a place to a day, or load a plan (off with reduced motion) | Visual check; axe 0 light + dark; smoke passed |
+| 31 | Tool screens | Eight plain tool screens (Eat, Stay, Move, Fair price, Packing, Budget, Nearby, Phrasebook) open with a photo banner of a matching Egyptian scene (`enhance_v20.py`) | Screenshots; axe 0 on all 8 |
+| 32 | Eat + Stay | Restaurant and hotel rows became larger cards with shaded colour tiles and display-font names | Screenshots; smoke passed |
