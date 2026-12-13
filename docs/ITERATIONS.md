@@ -25,3 +25,10 @@ Baseline before iteration 5 (live site, Lighthouse mobile): Performance 72 · Ac
 | 15 | Performance + reliability | The map library (Leaflet, ~46 KB plus CSS) is no longer downloaded on every visit; it loads only when a map is on screen (Explore map, day map). Fixed a double-start of the Explore map that could leave it without pins (`enhance_v17.py`, `enhance_v15.py`) | Home: 0 map-library requests; Explore map: 26 pins, Aswan filter: 3 pins; day map tiles load; content policy 0 violations; smoke passed |
 | 16 | Sharing + keyboard | Links straight to a place or city (`?go=place&id=karnak`, `?go=city&id=aswan`); shared places now carry that link instead of the home page; invalid or unknown ids fall back safely to Home; phone home-screen shortcuts for the planner and Explore; visible gold focus ring on every new card and button for keyboard users (`enhance_v17.py`, `manifest.webmanifest`) | 7 link cases tested (incl. `<script>` and unknown ids → Home, no errors); smoke passed |
 | 17 | Tablet | At 600–1023 px the Egypt map was ~600 px tall: capped and centred; golden hour full width with weather and rates side by side below; larger hero title (`enhance_v17.py`) | 820 px screenshots of Home, Explore, place page; home 3,894 px tall with no oversized blocks; smoke passed |
+
+## Status after iteration 17 (13 December 2026)
+
+Live site, Lighthouse mobile, two runs: Performance 63 / 72 · Accessibility 100 · Best practices 96–100 · SEO 100. First paint 2.0–2.1 s (was 2.6 s), largest paint 4.3–4.6 s (was 5.8 s), layout shift 0, page weight 1.4–2.0 MB (was 2.7 MB). Main-thread blocking got worse (110 ms → 360–630 ms) because the app's single script has grown with each feature; the next performance step is splitting the language texts and rarely used screens out of the main script.
+axe-core: 0 WCAG A/AA violations on 15 screens in light, dark and Arabic. Content policy: 0 violations on 21 screens. Smoke test: every screen and flow in 6 languages passes.
+
+Further iterations run automatically every 3 hours (scheduled task "Yalla app improvement round") and append here.
