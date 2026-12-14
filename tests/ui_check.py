@@ -103,4 +103,5 @@ async def main():
         finally:
             await b.close()
 
-sys.exit(asyncio.run(main()))
+if __name__ == '__main__':
+    sys.exit(asyncio.run(main()))

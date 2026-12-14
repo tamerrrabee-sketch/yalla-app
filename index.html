@@ -734,6 +734,8 @@ body[data-view=confirmed] .bsteps{text-align:start}
 .wlogo,html.dark .wlogo{filter:none!important;width:200px;max-width:62%;background:#fff;padding:14px 20px 12px;border-radius:22px;box-shadow:0 10px 30px rgba(7,20,28,.28);box-sizing:border-box}
 .welc .hxk{margin-top:14px}
 
+.sos-fab .ring{width:auto;height:auto;border-radius:inherit;pointer-events:none}
+
 /* ---------- iteration 27: language sheet ---------- */
 .sheet:has(.lgo){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sheet:has(.lgo)>.b{grid-column:1/-1}
 .lgo{display:flex!important;align-items:center;gap:10px;padding:14px!important}.lgf{font-size:26px;line-height:1}
@@ -924,7 +926,7 @@ function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());c
 function go(name,p={},push=true){if(push)stack.push(view);view={name,p};render();window.scrollTo(0,0)}
 function back(){view=stack.pop()||{name:'home',p:{}};render()}
 function setLang(l){if(!LANGS[l])l='en';loadLang(l).then(()=>{S.lang=l;save();render()}).catch(()=>toast(t('error')))}
-const topbar=(title,opts={})=>`<div class="top">${opts.noBack?'':`<button class="iconbtn" data-act="back" aria-label="${t('back')}">${ic('back')}</button>`}<h1 class="h-display">${title}</h1>${opts.right||''}<button class="lang" data-act="lang" aria-label="${t('language')}">${ic('globe','currentColor',16)} ${LSHORT[S.lang]||'EN'}</button></div>`;
+const topbar=(title,opts={})=>`<div class="top">${opts.noBack?'':`<button class="iconbtn" data-act="back" aria-label="${t('back')}">${ic('back')}</button>`}<h1 class="h-display">${title}</h1>${opts.right||''}<button class="lang" data-act="lang" aria-label="${t('language')}: ${LSHORT[S.lang]||'EN'}">${ic('globe','currentColor',16)} ${LSHORT[S.lang]||'EN'}</button></div>`;
 // ---------------- views ----------------
 const V={};
 V.welcome=()=>`<main class="wel">${['pyramids','karnak','abusimbel','philae'].map((k,i)=>`<div class="hxs" style="background-image:url(photos/${k}.webp);animation-delay:${i*6}s"></div>`).join('')}<span class="hxg"></span>
@@ -1067,7 +1069,7 @@ function render(){
  document.body.dataset.view=view.name;document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
  const fn=V[view.name]||V.home;let html=fn();
  const tabs={home:'home',explore:'explore',trip:'trip',help:'help'};const inOb=['welcome','ob1','ob2','ob3'].includes(view.name);
- if(!inOb){html+=`<nav class="nav" aria-label="Main"><button class="nav-logo" data-act="nav" data-v="home" aria-label="Yalla"><img src="${LOGO}" alt="Yalla"></button>${[['home','home'],['explore','explore'],['sos'],['trip','mytrip'],['help','help']].map(([v,k])=>v==='sos'?`<div class="sos-slot"><button class="sos-fab" id="sos" aria-label="${t('sosHold')}"><span class="ring"></span>SOS</button><span class="sos-hint">${t('sosHint')}</span></div>`:`<button class="${view.name===v?'on':''}" data-act="nav" data-v="${v}" ${view.name===v?'aria-current="page"':''}>${ic(v==='trip'?'trip':v)}${t(k)}</button>`).join('')}<div class="nav-extra">${[['tools','bulb','toolsT'],['bookings','list','bookingsT'],['settings','gear','settings']].map(([v,i,k])=>`<button class="${view.name===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t(k)}</button>`).join('')}</div></nav>`}
+ if(!inOb){html+=`<nav class="nav" aria-label="Main"><button class="nav-logo" data-act="nav" data-v="home" aria-label="Yalla"><img src="${LOGO}" alt="Yalla"></button>${[['home','home'],['explore','explore'],['sos'],['trip','mytrip'],['help','help']].map(([v,k])=>v==='sos'?`<div class="sos-slot"><button class="sos-fab" id="sos" aria-label="SOS${S.lang==='ar'?'،':','} ${t('sosHold')}"><span class="ring"></span>SOS</button><span class="sos-hint">${t('sosHint')}</span></div>`:`<button class="${view.name===v?'on':''}" data-act="nav" data-v="${v}" ${view.name===v?'aria-current="page"':''}>${ic(v==='trip'?'trip':v)}${t(k)}</button>`).join('')}<div class="nav-extra">${[['tools','bulb','toolsT'],['bookings','list','bookingsT'],['settings','gear','settings']].map(([v,i,k])=>`<button class="${view.name===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t(k)}</button>`).join('')}</div></nav>`}
  app.innerHTML=html;bindInputs();initMap();{const dk=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dk);document.documentElement.classList.toggle('big',S.textSize==='big');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0F1A21':'#0E6E6B'}
  if(view.name==='ride')scheduleRide();
 }
@@ -1844,7 +1846,7 @@ function legChip(a,b){const A=COORDS[a.id],B=COORDS[b.id];if(!A||!B)return '<div
  if(km<0.15)txt='📍';else if(km<2.5)txt='🚶 '+t('walkMin',{m:Math.max(1,Math.round(km*13))});else if(km<60)txt='🚗 '+t('dsMin',{n:Math.max(5,Math.round(km*1.35/18*60))})+' · <span class="ltr">'+km.toFixed(km<10?1:0)+' km</span>';else txt='✈ <span class="ltr">'+Math.round(km)+' km</span>';
  return `<div class="leg"><span>${txt}</span></div>`}
 function sugRail(sug,d){const day=S.itin[d]||[],c=day.length&&PLACES[day[0].id]?cityOf(day[0].id):homeCity();const L1=sug.slice().sort((a,b)=>(cityOf(b)===c)-(cityOf(a)===c)||(PHOTOS[b]?1:0)-(PHOTOS[a]?1:0));
- return `<div class="rail">${L1.map(k=>{const p=PLACES[k];return `<div class="sgc"><button class="sgi" data-act="place" data-id="${k}" aria-label="${esc(L(p))}">${PHOTOS[k]?`<img src="photos/${k}-t.webp" alt="" loading="lazy">`:''}<span class="pgrad"></span><span class="sgn">${esc(L(p))}</span><span class="sga">${t('city_'+cityOf(k))}</span></button><button class="sgadd" data-act="addAct" data-id="${k}" aria-label="${t('addActivity')}: ${esc(L(p))}">${ic('plus','#fff',18)}</button></div>`}).join('')}</div>`}
+ return `<div class="rail">${L1.map(k=>{const p=PLACES[k];return `<div class="sgc"><button class="sgi" data-act="place" data-id="${k}">${PHOTOS[k]?`<img src="photos/${k}-t.webp" alt="" loading="lazy">`:''}<span class="pgrad"></span><span class="sgn">${esc(L(p))}</span><span class="sga">${t('city_'+cityOf(k))}</span></button><button class="sgadd" data-act="addAct" data-id="${k}" aria-label="${t('addActivity')}: ${esc(L(p))}">${ic('plus','#fff',18)}</button></div>`}).join('')}</div>`}
 ['pointerdown','keydown','touchstart','wheel','scroll'].forEach(ev=>addEventListener(ev,function f(){document.documentElement.classList.add('yint');['pointerdown','keydown','touchstart','wheel','scroll'].forEach(x=>removeEventListener(x,f,true))},{passive:true,capture:true,once:true}));
 
 // ---------------- iteration 14: before-you-go progress ----------------

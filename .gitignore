@@ -5,3 +5,4 @@ ios/
 *.apk
 .DS_Store
 web/dist/
+__pycache__/
