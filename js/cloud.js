@@ -15,15 +15,29 @@ const msgT = k => (window.YallaApp && window.YallaApp.t ? window.YallaApp.t(k) :
 
 // Everything below is a no-op until the Supabase URL and anon key are set in config.js
 const noop = async () => ({ ok: false, msg: 'Cloud sync is not set up yet.' });
+// Free times + services of one provider for the checkout (Phase 4). null = no cloud here (not set up, or it failed to load).
+let sbReady; const sbP = new Promise(r => { sbReady = r; });
+YC.freeTimes = async pid => {
+  const sb = await Promise.race([sbP, new Promise(r => setTimeout(() => r(null), 8000))]);
+  if (!sb) return null;
+  const [sl, sv] = await Promise.all([
+    sb.rpc('list_free_slots', { p_provider_id: pid, p_days: 60 }),
+    sb.from('provider_services').select('id,title_en,title_ar,duration_min,price_egp,sort').eq('provider_id', pid).eq('active', true).order('sort')
+  ]);
+  if (sl.error || sv.error) throw sl.error || sv.error;
+  return { slots: sl.data || [], services: sv.data || [] };
+};
 Object.assign(YC, { renewCode: async () => null, logError: () => {}, saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
 
-if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')) {
+if (!(cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-'))) sbReady(null);
+else {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
   const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'yalla-auth' }
   });
   YC.sb = sb;
   YC.enabled = true;
+  sbReady(sb);
 
   const outbox = {
     read() { try { return JSON.parse(localStorage.getItem(OUTBOX) || '[]'); } catch (_) { return []; } },
@@ -64,11 +78,13 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
   // ---- writers (each returns quickly; the work continues in the background) ----
   // Bookings are created by the server: it sets the price from the provider record and makes the start code.
   // The same request id (client_ref) sent twice returns the first booking, so retries never double-book.
-  const FINAL = ['demo_provider', 'provider_unavailable', 'bad_client_ref'];
+  // Phase 4: a guide booking needs a free time the provider opened; the server checks it again and refuses a taken one.
+  const SLOT_GONE = ['slot_required', 'slot_unavailable', 'slot_full', 'slot_too_short', 'service_required', 'service_unavailable'];
+  const FINAL = ['demo_provider', 'provider_unavailable', 'bad_client_ref', ...SLOT_GONE];
   async function insertBooking(b) {
     const { data, error } = await sb.rpc('create_booking', { p_client_ref: b.id, p_provider_id: b.pid,
       p_scheduled_for: b.when || null, p_visitor_name: ((S0().profile.name || '').trim().split(/\s+/)[0] || '').slice(0, 80) || null,
-      p_meeting_point: (b.meet || '').slice(0, 200) || null });
+      p_meeting_point: (b.meet || '').slice(0, 200) || null, p_service_id: b.serviceId || null, p_slot_id: b.slotId || null });
     if (error) { if (FINAL.some(k => (error.message || '').includes(k))) return { final: error.message }; throw error; }
     const row = Array.isArray(data) ? data[0] : data;
     if (!row) throw new Error('no booking returned');
@@ -95,7 +111,7 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-')
     if (job.t === 'booking') {
       const b = S.bookings.find(x => x.id === job.id); if (!b || b.cloudId || !b.pid) return;   // rides are not sent to providers yet
       const res = await insertBooking(b);
-      if (res.final) { b.status = 'cancelled'; b.syncErr = res.final; window.YallaApp.save(); toast(msgT('bookFail')); return; }
+      if (res.final) { b.status = 'cancelled'; b.syncErr = res.final; window.YallaApp.save(); toast(msgT(SLOT_GONE.some(k => res.final.includes(k)) ? 'ckGone' : 'bookFail')); window.YallaApp.render && window.YallaApp.render(); return; }
       b.cloudId = res.id; if (res.code) b.code = res.code; if (Number.isFinite(res.total)) b.total = res.total;
       window.YallaApp.save(); window.YallaApp.render && window.YallaApp.render();
     } else if (job.t === 'report') {

@@ -1,3 +1,4 @@
+# FROZEN (D-015, Phase 4): web/ is the source of the app now. Do not add patches here; edit web/src instead.
 """Phase 3 step 2 (D-001): extract the single-file app (index.html, produced by the legacy string-patch
 build tools/build_index.py + enhance_v*.py) into the Vite + TypeScript source tree in web/.
 

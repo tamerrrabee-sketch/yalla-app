@@ -10,6 +10,14 @@ VIEWS = ['welcome', 'ob1', 'ob2', 'ob3', 'home', 'visa', 'arrival', 'trip', 'exp
          'water', 'stats', 'data', 'display', 'keys', 'search',
          'daymap', 'planqr', 'trips', 'areas', 'compare', 'cash', 'rates', 'phrases', 'quiz', 'days', 'signs', 'holidays', 'qibla', 'timer', 'timeconv', 'pins', 'whatsnew', 'terms', 'planner'] + [['g', {'id': g}] for g in ['sc', 'lp', 'hl', 'mn', 'cs', 'fd', 'wm', 'ag', 'nt', 'dh', 'nl', 'pg', 'kf', 'su', 'mc', 'mq', 'tp', 'qf', 'bp', 'tx']] + [['city', {'id': c}] for c in ['cairo', 'luxor', 'aswan', 'alex', 'sinai']]
 
+# Stand-ins for the database answers (the real rules are proven by the SQL tests in supabase/tests).
+FREE_NONE = "window.YC.freeTimes=async()=>({slots:[],services:[]})"
+FREE_SOME = """window.YC.freeTimes=async()=>({services:[{id:'sv1',title_en:'Short walk',title_ar:'جولة قصيرة',duration_min:60,price_egp:900,sort:0},
+  {id:'sv2',title_en:'Half day',title_ar:'نص يوم',duration_min:180,price_egp:1500,sort:1}],
+  slots:[{slot_id:'s1',starts_at:'2030-01-10T07:00:00Z',ends_at:'2030-01-10T08:00:00Z',places_left:1},
+  {slot_id:'s2',starts_at:'2030-01-10T09:00:00Z',ends_at:'2030-01-10T13:00:00Z',places_left:2},
+  {slot_id:'s3',starts_at:'2030-01-11T07:00:00Z',ends_at:'2030-01-11T11:00:00Z',places_left:3}]})"""
+
 async def main():
     problems = []
     async with async_playwright() as p:
@@ -36,9 +44,27 @@ async def main():
             # a real (non-sample) guide can be booked
             await pg.evaluate("""YallaApp.setGuides([{id:'t_real',name:'Test',ar:'تست',f:false,langs:['EN'],rating:0,n:0,price:1200,
                 svc:{en:'Test tour',ar:'جولة'},bio:{en:'',ar:''}}])""")
-            await pg.evaluate("YallaApp.go('guide',{id:'t_real'})"); await pg.click('[data-act="bookGuide"]')
-            await pg.fill('#c-when', '2030-01-10T09:00'); await pg.click('[data-act="pay"]'); await pg.wait_for_timeout(300)
-            if await pg.evaluate('YallaApp.state().bookings.length') < 1: problems.append(f'[{lang}] booking failed')
+            # Phase 4: without the cloud there are no free times, so nothing can be booked (no invented availability)
+            await pg.evaluate("YallaApp.go('guide',{id:'t_real'})"); await pg.click('[data-act="bookGuide"]'); await pg.wait_for_timeout(300)
+            if await pg.locator('[data-act="pay"]').count() or not await pg.locator('[data-act="ckRetry"]').count():
+                problems.append(f'[{lang}] checkout without free times offered to pay or no retry')
+            # a provider with no free times: "no free times yet", no pay button
+            await pg.evaluate(FREE_NONE); await pg.click('[data-act="ckRetry"]'); await pg.wait_for_timeout(300)
+            if await pg.locator('[data-act="pay"]').count():
+                problems.append(f'[{lang}] provider without free times could be booked')
+            if await pg.evaluate("!document.querySelector('main').textContent.includes(YallaApp.t('ckNone'))"):
+                problems.append(f'[{lang}] "no free times yet" not shown')
+            # free times + services: pay needs a picked time; the chosen service sets the price; the booking keeps the slot
+            await pg.evaluate(FREE_SOME); await pg.evaluate("YallaApp.go('guide',{id:'t_real'})"); await pg.click('[data-act="bookGuide"]'); await pg.wait_for_timeout(300)
+            if await pg.locator('input[name="c-sl"]').count() != 3: problems.append(f'[{lang}] free times not listed')
+            await pg.click('[data-act="pay"]'); await pg.wait_for_timeout(100)
+            if await pg.evaluate('YallaApp.state().bookings.length'): problems.append(f'[{lang}] booked without a free time')
+            await pg.check('input[name="c-sv"][value="sv2"]')
+            if not await pg.locator('input[name="c-sl"][value="s1"]').is_disabled(): problems.append(f'[{lang}] too-short time not disabled')
+            await pg.check('input[name="c-sl"][value="s2"]'); await pg.click('[data-act="pay"]'); await pg.wait_for_timeout(300)
+            bk = await pg.evaluate('YallaApp.state().bookings.slice(-1)[0]||null')
+            if not bk or bk.get('slotId') != 's2' or bk.get('serviceId') != 'sv2' or bk.get('total') != 1500:
+                problems.append(f'[{lang}] booking failed or lost the free time/service: {bk}')
             # SOS hold
             await pg.evaluate("YallaApp.go('home')"); await pg.wait_for_timeout(200)
             box = await pg.locator('#sos').bounding_box(); await pg.mouse.move(box['x'] + 30, box['y'] + 30)

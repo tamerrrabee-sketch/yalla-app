@@ -4,7 +4,7 @@
 
 | Layer | Technology | Where |
 |---|---|---|
-| Visitor app | Vanilla JS single-page app, one inline script; string-patch build (`tools/build_index.py` + `tools/enhance_v*.py`) | `index.html` (built), `prototype/src.html` (base) |
+| Visitor app | Vite 6 + TypeScript build of the app modules (D-001, D-015: `web/` is the source; the old string-patch build and root `index.html` are frozen) | `web/src` → `web/dist` (what Pages serves) |
 | Languages | EN + AR inline; FR/DE/RU/ZH in `lang/<code>.json` + `lang/<code>-x.json`, fetched on demand | `lang/` |
 | Offline | Service worker: precache shell + thumbnails + 4 hero photos; cache-first photos/icons; network-first app files | `sw.js` |
 | Cloud client | `@supabase/supabase-js@2` via esm.sh; outbox for offline writes; realtime on own bookings | `js/cloud.js` |

@@ -1,0 +1,15 @@
+/* Phase 4 marketplace (written directly in web/, D-015): checkout service + free-time picker. */
+.ck-set{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ck-set legend{padding:0;margin-bottom:8px;font-size:15px}
+.ck-day{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.ck-dh{margin-top:2px}
+.ck-opt{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.ck-opt input{width:20px;height:20px;margin:0;accent-color:var(--teal)}
+.ck-opt:has(input:checked){border:2px solid var(--teal);background:var(--teal-l);padding:9px 11px}
+.ck-opt:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:2px}
+.ck-main{font-weight:700;font-size:15px}
+.ck-sub{font-size:13px;color:var(--muted);text-align:end}
+.ck-off{cursor:not-allowed}
+html.dark .ck-opt{background:#16242D;border-color:var(--line)}
+html.dark .ck-opt:has(input:checked){background:#123A3D;border-color:#4FB8B4}
+html.dark .ck-opt input{accent-color:#4FB8B4}

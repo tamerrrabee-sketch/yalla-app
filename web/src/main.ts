@@ -7,4 +7,5 @@ import './styles/base.css';
 import './styles/iterations.css';
 import './styles/calm.css';
 import './styles/lang-sheet.css';
+import './styles/market.css';
 import './legacy/app.js';

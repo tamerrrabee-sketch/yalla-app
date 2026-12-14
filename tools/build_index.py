@@ -1,3 +1,4 @@
+# FROZEN (D-015, Phase 4): web/ is the source of the app now. Do not add patches here; edit web/src instead.
 """Builds index.html from the clickable prototype (prototype/src.html) and turns it into the real app:
 installable PWA, Supabase cloud sync, live exchange rates and Giza temperature, OpenStreetMap map,
 install prompts, and real (not demo) wording. Run: python3 tools/build_index.py"""

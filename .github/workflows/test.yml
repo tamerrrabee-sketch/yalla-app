@@ -7,25 +7,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  smoke:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install browser
-        run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: Run smoke test
-        run: |
-          python -m http.server 8765 &
-          sleep 1
-          python tests/smoke.py
-      - name: Golden render snapshot (Phase 3 refactor must not change output)
-        run: python tests/golden/snapshot.py check
-
   vite:
-    # Phase 3 (D-001): the Vite + TypeScript build in web/ must render exactly like index.html.
+    # D-015 (Phase 4): web/ is the source of the app; the legacy single-file build (index.html) is frozen and no longer tested.
+    # The golden render still guards every screen that was not changed on purpose (re-record it when one is).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,8 +22,6 @@ jobs:
       - name: Install web dependencies
         working-directory: web
         run: npm ci
-      - name: web/ is extracted from the current index.html (data modules included)
-        run: python tools/extract_web.py --check
       - name: Unit tests (vitest, jsdom)
         working-directory: web
         run: npm test

@@ -27,14 +27,11 @@ jobs:
         with:
           node-version: 22
 
-      # Phase 3 (D-001): the site is the Vite + TypeScript build (web/dist). It must be extracted from the
-      # current index.html, pass the unit tests and type-check before anything is published.
+      # Phase 3 (D-001): the site is the Vite + TypeScript build (web/dist); since D-015 web/ is the source.
+      # It must pass the unit tests and type-check before anything is published.
       - name: Install web dependencies
         working-directory: web
         run: npm ci
-
-      - name: web/ is extracted from the current index.html
-        run: python tools/extract_web.py --check
 
       - name: Unit tests (vitest)
         working-directory: web

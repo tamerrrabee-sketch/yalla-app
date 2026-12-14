@@ -12,8 +12,8 @@ Config: `config.js` holds the Supabase URL, publishable anon key and Turnstile s
 
 ## Build locally
 ```
-python3 tools/build_index.py          # builds index.html (enhance_v19.py must stay last) — still the source until Phase 3 ends
-python3 tools/extract_web.py          # refreshes web/ from index.html (CI fails if web/ is stale: --check)
+# Since D-015 (Phase 4) web/ is the source: edit web/src (and js/cloud.js, lang/*.json) directly.
+# tools/build_index.py, enhance_v*.py, extract_web.py and the root index.html are frozen (kept for history only).
 (cd web && npm ci && npm test && npm run build)   # unit tests, type-check, Vite build → web/dist (what Pages serves)
 (cd web/dist && python3 -m http.server 8765 &)    # serve the deployable build
 python3 tests/smoke.py                # all screens × 6 languages

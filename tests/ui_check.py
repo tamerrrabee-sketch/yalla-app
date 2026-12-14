@@ -18,6 +18,8 @@ MODES = [('light', 'en', 'light'), ('dark', 'en', 'dark'), ('arabic', 'ar', 'lig
 REAL_GUIDE = """YallaApp.setGuides([{id:'t_real',name:'Test',ar:'تست',f:false,langs:['EN'],rating:0,n:0,price:1200,
     svc:{en:'Test tour',ar:'جولة'},bio:{en:'',ar:''}}])"""
 
+from smoke import FREE_NONE, FREE_SOME  # noqa: E402  (stand-in database answers for the checkout)
+
 async def open_app(b, base, lang, theme, width):
     ctx = await b.new_context(viewport={'width': width, 'height': 844}, timezone_id='Africa/Cairo', service_workers='block',
                               reduced_motion='reduce')
@@ -40,13 +42,22 @@ async def open_app(b, base, lang, theme, width):
 def screens():
     for v in SCREENS:
         yield (v if isinstance(v, list) else [v, {}])
+    yield ['checkout-off', None]
+    yield ['checkout-none', None]
     yield ['checkout', None]
     yield ['confirmed', None]
 
 async def show(pg, name, arg):
-    if name == 'checkout':
+    if name in ('checkout-off', 'checkout-none'):
+        # Phase 4: no cloud → "free times need a connection"; provider without free times → "no free times yet"
+        await pg.evaluate(REAL_GUIDE)
+        if name == 'checkout-none': await pg.evaluate(FREE_NONE)
+        await pg.evaluate("YallaApp.go('guide',{id:'t_real'})"); await pg.wait_for_timeout(150)
+        await pg.click('[data-act="bookGuide"]')
+    elif name == 'checkout':
         await pg.evaluate(REAL_GUIDE); await pg.evaluate("YallaApp.go('guide',{id:'t_real'})"); await pg.wait_for_timeout(150)
-        await pg.click('[data-act="bookGuide"]'); await pg.fill('#c-when', '2030-01-10T09:00')
+        await pg.evaluate(FREE_SOME); await pg.click('[data-act="bookGuide"]'); await pg.wait_for_timeout(300)
+        await pg.check('input[name="c-sl"][value="s2"]')
     elif name == 'confirmed':
         await pg.click('[data-act="pay"]')
     else:
@@ -66,9 +77,9 @@ async def run_axe(b):
             res = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>[v.tags.includes('experimental'),v.id+' x'+v.nodes.length+' '+(v.nodes[0]||{}).target]))")
             for exp, v in res: (info if exp else bad).append(f'{mode} {name}: {v}')
         await ctx.close()
-    n = len(MODES) * (len(SCREENS) + 2)
+    n = len(MODES) * (len(SCREENS) + 4)
     if info: print(f'experimental rules (not counted): {len(info)} findings, e.g. {sorted(set(i.split(": ",1)[1].split(" x")[0] for i in info))}')
-    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout + confirmation; light, dark, Arabic).')
+    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation; light, dark, Arabic).')
     return 1 if bad else 0
 
 async def shots(b, base, out):
