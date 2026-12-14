@@ -21,3 +21,7 @@ Motion: 150–250 ms ease-out for state changes; no idle animations except the S
 Photography: licensed, credited, consistent grade; no stock imagery of identifiable people without releases.
 
 Deliverable for Phase 2: token file (`tokens.css` / `tokens.ts`), component gallery page, redesigned Home, Destination, Search, Booking journey, Partner dashboard — each checked at 360/390/820/1366 px, light/dark, EN/AR.
+
+
+## Implemented 14 Dec 2026 (Phase 2)
+Tokens live in the calm layer (`tools/enhance_v24.py`): `--teal #0B4F4A`, `--surf` (white-text surface, `#0F5A53` in dark), `--gold #86660F`, `--sand`, `--ink`, `--fs-*`, `--sp1…7`, `--rad-s/m/l`, `--sh1…3`, `--scrim`. Use these for all new UI.
