@@ -99,3 +99,11 @@ s = s[:_si] + CSS40 + s[_si:]
 # checkout fields get accessible names (were unlabelled)
 rep1('<input type="datetime-local" id="c-when" min="${minWhen()}"', '<input type="datetime-local" id="c-when" aria-label="${t(\'when\')}" min="${minWhen()}"')
 rep1('<select id="c-ppl" style="width:90px;height:40px">', '<select id="c-ppl" aria-label="${t(\'people\')}" style="width:90px;height:40px">')
+# welcome logo: the real full-colour logo on a white card (was forced to flat white, which hid the gold wave and pyramids)
+_si = s.rindex('</style>')
+s = s[:_si] + """
+.wlogo,html.dark .wlogo{filter:none!important;width:200px;max-width:62%;background:#fff;padding:14px 20px 12px;border-radius:22px;box-shadow:0 10px 30px rgba(7,20,28,.28);box-sizing:border-box}
+.welc .hxk{margin-top:14px}
+""" + s[_si:]
+# arrow follows reading direction (Arabic: ←)
+rep1("""data-v="ob1">${t('getStarted')} →</button>""", """data-v="ob1">${t('getStarted')} ${S.lang==='ar'?'←':'→'}</button>""")
