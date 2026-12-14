@@ -1,0 +1,110 @@
+// In-browser stand-in for @supabase/supabase-js used by tests/admin_check.py (team dashboard). No network.
+// Mimics the result codes of the Phase 4 team functions closely enough to drive the page; the real rules are proven
+// by the SQL tests in supabase/tests/ (phase4_documents_test, phase4_approval_test, phase4_commission_test).
+const W = window;
+const db = W.__fakeDb;
+const TABLES = ['sos_events', 'reports', 'bookings', 'provider_applications', 'reviews', 'care_requests', 'providers', 'provider_private', 'client_errors', 'provider_documents', 'booking_commissions'];
+for (const t of TABLES) db[t] = db[t] || [];
+const calls = W.__calls || (W.__calls = []);
+const ok = data => Promise.resolve({ data, error: null });
+const isAdmin = () => db.admin !== false;
+
+function query(table) {
+  let rows = (db[table] || []).slice(); let upd = null;
+  const q = {
+    select() { return q; },
+    order(c, o) { const asc = !(o && o.ascending === false); rows.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1)); return q; },
+    limit(n) { rows = rows.slice(0, n); return q; },
+    update(v) { upd = v; return q; },
+    eq(c, v) {
+      if (upd) {
+        calls.push(['update', table, upd, v]);
+        const r = db[table].find(x => x[c] === v);
+        if (table === 'provider_applications' && upd.status && ['approved', 'rejected'].includes(r.status)) return Promise.resolve({ data: null, error: { message: 'application_closed' } });
+        if (table === 'provider_applications' && ['approved', 'rejected'].includes(upd.status)) return Promise.resolve({ data: null, error: { message: 'use_approval_flow' } });
+        if (table === 'providers' && upd.verified === true) return Promise.resolve({ data: null, error: { message: 'use_verification_flow' } });
+        Object.assign(r, upd); return Promise.resolve({ data: null, error: null });
+      }
+      rows = rows.filter(r => r[c] === v); return q;
+    },
+    then(res, rej) { calls.push(['from', table]); return Promise.resolve({ data: JSON.parse(JSON.stringify(rows)), error: null }).then(res, rej); },
+  };
+  return q;
+}
+
+const KIND = k => ({ driver: 'driver', camel: 'camel', felucca: 'felucca' }[k] || 'guide');
+function missing(docs, kind) {
+  const acc = docs.filter(d => d.status === 'accepted').map(d => d.kind);
+  const req = ['identity', ...(kind === 'guide' ? ['guide_licence'] : kind === 'driver' ? ['driving_licence'] : [])];
+  return req.filter(k => k === 'identity' ? !acc.some(x => x === 'national_id' || x === 'passport') : !acc.includes(k));
+}
+
+function rpc(name, a) {
+  calls.push(['rpc', name, a]);
+  if (name === 'is_admin') return ok(isAdmin());
+  if (!isAdmin() && name !== 'is_admin') return ok('not_team');
+  if (name === 'review_provider_document') {
+    if (!['accepted', 'rejected'].includes(a.p_decision)) return ok('bad_decision');
+    if (a.p_decision === 'rejected' && (!a.p_note || a.p_note.trim().length < 3)) return ok('note_required');
+    const d = db.provider_documents.find(x => x.id === a.p_id); if (!d) return ok('not_found');
+    if (d.status !== 'pending') return ok('not_pending');
+    Object.assign(d, { status: a.p_decision, review_note: a.p_note, reviewed_by: 'team@example.com', reviewed_at: new Date().toISOString() });
+    return ok('ok');
+  }
+  if (name === 'reject_provider_application') {
+    if (!a.p_reason || a.p_reason.trim().length < 3) return ok('note_required');
+    const x = db.provider_applications.find(y => y.id === a.p_app); if (!x) return ok('not_found');
+    if (['approved', 'rejected'].includes(x.status)) return ok('closed');
+    Object.assign(x, { status: 'rejected', decision_note: a.p_reason, reviewed_by: 'team@example.com', reviewed_at: new Date().toISOString() });
+    return ok('ok');
+  }
+  if (name === 'approve_provider_application') {
+    const x = db.provider_applications.find(y => y.id === a.p_app); if (!x) return ok('not_found');
+    if (['approved', 'rejected'].includes(x.status)) return ok('closed');
+    if (!x.user_id) return ok('no_account');
+    if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(a.p_provider_id || '')) return ok('bad_id');
+    if (db.providers.some(p => p.id === a.p_provider_id)) return ok('id_taken');
+    if (!(a.p_price_egp >= 1 && a.p_price_egp <= 1000000)) return ok('bad_price');
+    const kind = KIND(x.kind); const m = missing(db.provider_documents.filter(d => d.user_id === x.user_id), kind);
+    if (m.length) return ok('documents_incomplete:' + m.join(','));
+    db.providers.push({ id: a.p_provider_id, name: x.name, kind, languages: [], price_egp: a.p_price_egp, service_en: a.p_service_en, verified: true, active: false, is_demo: false, rating: 0, reviews_count: 0 });
+    Object.assign(x, { status: 'approved', provider_id: a.p_provider_id, reviewed_by: 'team@example.com', reviewed_at: new Date().toISOString() });
+    return ok('ok:' + a.p_provider_id);
+  }
+  if (name === 'admin_set_provider_verified') {
+    const p = db.providers.find(y => y.id === a.p_provider); if (!p) return ok('not_found');
+    if (a.p_verified) {
+      if (p.is_demo) return ok('demo_provider');
+      const m = missing(db.provider_documents.filter(d => d.provider_id === p.id), p.kind);
+      if (m.length) return ok('documents_incomplete:' + m.join(','));
+    } else if (!a.p_note || a.p_note.trim().length < 3) return ok('note_required');
+    p.verified = a.p_verified; return ok('ok');
+  }
+  if (name === 'admin_set_commission') {
+    const p = db.providers.find(y => y.id === a.p_provider); if (!p) return ok('not_found');
+    if (p.is_demo) return ok('demo_provider');
+    if (a.p_pct !== null && !(a.p_pct >= 0 && a.p_pct <= 50 && Math.round(a.p_pct * 100) === a.p_pct * 100)) return ok('bad_pct');
+    let pp = db.provider_private.find(y => y.provider_id === p.id); if (!pp) db.provider_private.push(pp = { provider_id: p.id });
+    pp.commission_pct = a.p_pct; return ok('ok');
+  }
+  if (name === 'admin_set_provider_email' || name === 'ack_sos') return ok('ok');
+  return Promise.resolve({ data: null, error: { message: 'unknown rpc ' + name } });
+}
+
+export function createClient() {
+  const user = { id: 'team1', email: 'team@example.com', is_anonymous: false };
+  return {
+    auth: {
+      getSession: () => ok({ session: db.signedIn === false ? null : { user } }),
+      signInWithPassword: () => { db.signedIn = true; return Promise.resolve({ error: null }); },
+      signOut: () => { db.signedIn = false; return Promise.resolve({ error: null }); },
+    },
+    from: query,
+    storage: { from(bucket) { return { createSignedUrl(path, secs) {
+      calls.push(['signedUrl', bucket, path, secs]);
+      return ok({ signedUrl: location.origin + '/signed-file?path=' + encodeURIComponent(path) });
+    } }; } },
+    rpc,
+    channel() { const c = { on: () => c, subscribe: () => c }; return c; },
+  };
+}

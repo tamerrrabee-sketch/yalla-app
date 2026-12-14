@@ -38,3 +38,4 @@ jobs:
           python tests/golden/snapshot.py check
           python tests/lazy_check.py
           python tests/provider_check.py
+          python tests/admin_check.py

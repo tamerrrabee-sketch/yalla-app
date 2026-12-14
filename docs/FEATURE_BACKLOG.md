@@ -79,3 +79,4 @@ Each item below carries the required fields in short form: **Story** (user story
 | P4-01 | AR landmark overlays | Planned |
 | P4-02 | Fraud detection on bookings/reviews | Planned |
 | P4-03 | Offline AI phrase assistant | Planned |
+- Team dashboard (admin.html) in Arabic for the Egypt team (D-016).

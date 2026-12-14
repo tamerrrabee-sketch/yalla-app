@@ -1,0 +1,226 @@
+"""Team dashboard (admin.html) in the browser, against an in-browser fake Supabase (tests/fake_supabase_team.js; no network).
+
+  python3 tests/admin_check.py [SHOTS_DIR]     # BASE defaults to http://localhost:8765/
+
+Checks (Phase 4 step 8): document review queue (pending oldest first, checked list, private file opened through a 60-second
+signed link, accept, not-accept needs a reason and sends it), provider applications (required documents shown as accepted /
+missing, approve form checked before sending and the right arguments sent, server refusals shown as text, not-approve needs a
+reason, decided applications have no status menu), providers (verified tick goes through admin_set_provider_verified, removing
+it needs a reason, commission percent checked then sent, empty clears it, samples cannot get one), bookings show the commission
+as not charged, a non-team account is refused. axe-core (WCAG 2.1 A/AA) 0 violations on every tab at 390 and 1280 px and on
+each open form. Fails if any request leaves for a real server. Screenshots at 390 and 1280 px when SHOTS_DIR is given.
+Needs: (cd web && npm ci) for axe-core, Playwright with Chromium.
+"""
+import asyncio, json, os, pathlib, sys
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BASE = os.environ.get('BASE', 'http://localhost:8765/')
+FAKE = (ROOT / 'tests' / 'fake_supabase_team.js').read_text()
+AXE = (ROOT / 'web' / 'node_modules' / 'axe-core' / 'axe.min.js').read_text()
+SHOTS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+T0 = '2026-12-1'
+SEED = {
+    'providers': [
+        {'id': 'p-sample', 'name': 'Sample Guide', 'kind': 'guide', 'languages': ['EN'], 'price_egp': 900, 'verified': False, 'active': True, 'is_demo': True, 'rating': 0, 'reviews_count': 0},
+        {'id': 'mona-guide', 'name': 'Mona Guide', 'kind': 'guide', 'languages': ['EN', 'AR'], 'price_egp': 1200, 'verified': False, 'active': False, 'is_demo': False, 'rating': 0, 'reviews_count': 0},
+        {'id': 'omar-driver', 'name': 'Omar Driver', 'kind': 'driver', 'languages': ['AR'], 'price_egp': 600, 'verified': True, 'active': True, 'is_demo': False, 'rating': 0, 'reviews_count': 0}],
+    'provider_private': [{'provider_id': 'omar-driver', 'login_email': 'omar@example.com', 'commission_pct': 10}],
+    'provider_applications': [
+        {'id': 'a1aa0000', 'name': 'Sara Hassan', 'phone': '+20 100 111 2222', 'kind': 'guide', 'city': 'Luxor', 'languages': 'English, French', 'licence_no': 'G-123', 'status': 'vetting', 'user_id': 'u-sara', 'created_at': T0 + '1T08:00:00Z'},
+        {'id': 'a2bb0000', 'name': 'Karim Nile', 'phone': '+20 100 333 4444', 'kind': 'felucca', 'city': 'Aswan', 'languages': 'Arabic', 'status': 'new', 'user_id': None, 'created_at': T0 + '2T08:00:00Z'},
+        {'id': 'a3cc0000', 'name': 'Hany Taxi', 'phone': '+20 100 555 6666', 'kind': 'driver', 'city': 'Cairo', 'languages': 'Arabic, English', 'status': 'called', 'user_id': 'u-hany', 'created_at': T0 + '2T09:00:00Z'},
+        {'id': 'a4dd0000', 'name': 'Old Applicant', 'phone': '+20 100 777 8888', 'kind': 'guide', 'city': 'Giza', 'status': 'rejected', 'decision_note': 'Licence expired in 2024.', 'user_id': 'u-old', 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '0T08:00:00Z', 'created_at': T0 + '0T07:00:00Z'},
+        {'id': 'a5ee0000', 'name': 'Laila Cook', 'phone': '+20 100 999 0000', 'kind': 'hotel', 'city': 'Dahab', 'status': 'new', 'user_id': 'u-laila', 'created_at': T0 + '3T09:00:00Z'}],
+    'provider_documents': [
+        {'id': 'd1', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'passport', 'status': 'accepted', 'file_name': 'passport.pdf', 'storage_path': 'u-sara/passport-1.pdf', 'size_bytes': 812000, 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '2T10:00:00Z', 'created_at': T0 + '1T09:00:00Z'},
+        {'id': 'd2', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'guide_licence', 'status': 'pending', 'file_name': 'licence-scan.jpg', 'storage_path': 'u-sara/guide_licence-2.jpg', 'size_bytes': 2400000, 'created_at': T0 + '1T09:05:00Z'},
+        {'id': 'd3', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'insurance', 'status': 'pending', 'file_name': 'شهادة-تأمين.pdf', 'storage_path': 'u-sara/insurance-3.pdf', 'size_bytes': 51000, 'created_at': T0 + '3T09:05:00Z'},
+        {'id': 'd4', 'user_id': 'u-hany', 'application_id': 'a3cc0000', 'kind': 'national_id', 'status': 'accepted', 'file_name': 'id.png', 'storage_path': 'u-hany/national_id-4.png', 'size_bytes': 400000, 'created_at': T0 + '2T09:30:00Z'},
+        {'id': 'd5', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'passport', 'status': 'accepted', 'file_name': 'p.pdf', 'storage_path': 'u-mona/passport-5.pdf', 'size_bytes': 300000, 'created_at': T0 + '0T09:30:00Z'},
+        {'id': 'd6', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'guide_licence', 'status': 'accepted', 'file_name': 'l.pdf', 'storage_path': 'u-mona/guide_licence-6.pdf', 'size_bytes': 300000, 'created_at': T0 + '0T09:31:00Z'}],
+    'bookings': [{'id': 'b1', 'title': 'Airport ride', 'subtitle': 'Omar Driver', 'total_egp': 1500, 'status': 'confirmed', 'provider_id': 'omar-driver', 'scheduled_for': T0 + '6T07:00:00Z', 'created_at': T0 + '4T07:00:00Z'},
+                 {'id': 'b2', 'title': 'Pyramids walk', 'subtitle': 'Sample Guide', 'total_egp': 900, 'status': 'cancelled', 'provider_id': 'p-sample', 'scheduled_for': None, 'created_at': T0 + '4T06:00:00Z'}],
+    'booking_commissions': [{'booking_id': 'b1', 'provider_id': 'omar-driver', 'commission_pct': 10, 'base_egp': 1500, 'commission_egp': 150, 'charged': False, 'created_at': T0 + '4T07:00:00Z'}],
+}
+TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'providers', 'reviews', 'errors']
+fails, leaks = [], []
+
+def check(cond, msg):
+    if not cond: fails.append(msg)
+
+async def open_page(b, width=1280, seed=None):
+    ctx = await b.new_context(viewport={'width': width, 'height': 900}, timezone_id='Asia/Riyadh', service_workers='block', reduced_motion='reduce')
+    pg = await ctx.new_page()
+    await pg.clock.set_fixed_time('2026-12-14T10:00:00+02:00')
+    host = BASE.rstrip('/')
+    async def route(r):
+        u = r.request.url
+        if u.startswith('https://esm.sh/@supabase/supabase-js'):
+            return await r.fulfill(body=FAKE, content_type='application/javascript', headers={'access-control-allow-origin': '*'})
+        if u.startswith('https://unpkg.com/leaflet'):
+            return await r.fulfill(body='', content_type='text/css' if u.endswith('.css') else 'application/javascript')
+        if 'fonts.g' in u: return await r.abort()
+        if u.startswith(host) or u.startswith('about:'): return await r.continue_()
+        leaks.append(u); return await r.abort()
+    await ctx.route('**/*', route)
+    await pg.add_init_script(f"window.__fakeDb={json.dumps(seed or SEED)};")
+    await pg.goto(BASE + 'admin.html', wait_until='load'); await pg.wait_for_timeout(400)
+    return ctx, pg
+
+async def axe(pg, label):
+    if not await pg.evaluate('!!window.axe'): await pg.evaluate(AXE)
+    v = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>v.id+' x'+v.nodes.length+' '+(v.nodes[0]||{}).target))")
+    check(not v, f'axe {label}: {v}')
+    return 1
+
+async def rpcs(pg, name):
+    return [c[2] for c in await pg.evaluate('__calls') if c[0] == 'rpc' and c[1] == name]
+
+async def tabto(pg, t):
+    await pg.click(f'.tabs [data-tab={t}]'); await pg.wait_for_timeout(100)
+
+async def main():
+    n_axe = 0
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        # every tab, both widths
+        for w in (390, 1280):
+            ctx, pg = await open_page(b, w)
+            for t in TABS:
+                await tabto(pg, t)
+                n_axe += await axe(pg, f'{t} {w}')
+                check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1') or t in ('providers',), f'{t} {w}: no horizontal scroll')
+                if SHOTS: await pg.screenshot(path=str(SHOTS / f'admin-{t}-{w}.png'), full_page=True)
+            if w == 390:
+                await tabto(pg, 'docs')
+                check(await pg.locator('[data-accept=d2]').is_visible() and await pg.locator('[data-open=d2]').is_visible(), 'docs 390: actions visible on a phone')
+                await tabto(pg, 'apps')
+                check(await pg.locator('[data-approve=a1aa0000]').is_visible(), 'apps 390: approve visible on a phone')
+            await ctx.close()
+
+        ctx, pg = await open_page(b)
+        txt = await pg.inner_text('.kpis')
+        check('Documents to check 2' in ' '.join(txt.split()), f'KPI documents to check = 2: {txt!r}')
+        # ---------- documents ----------
+        await tabto(pg, 'docs')
+        tv = await pg.inner_text('#tv')
+        check('Waiting for review (2)' in tv, 'two pending documents')
+        ids = await pg.evaluate("[...document.querySelectorAll('[data-accept]')].map(b=>b.dataset.accept)")
+        check(ids == ['d2', 'd3'], f'pending oldest first: {ids}')
+        check('Sara Hassan' in tv and 'applicant · guide' in tv and 'Mona Guide' in tv and 'provider mona-guide' in tv, 'document owner shown (applicant / provider)')
+        check('2.3 MB' in tv and '50 KB' in tv, 'file sizes shown')
+        async with ctx.expect_page() as pop:
+            await pg.click('[data-open=d2]')
+        popup = await pop.value; await popup.wait_for_url('**/signed-file**'); await popup.wait_for_load_state()
+        check(popup.url.startswith(BASE.rstrip('/') + '/signed-file?path=u-sara%2Fguide_licence-2.jpg'), f'file opened through the signed link: {popup.url}')
+        check(await popup.evaluate('window.opener === null'), 'file tab has no opener')
+        await popup.close()
+        su = [c for c in await pg.evaluate('__calls') if c[0] == 'signedUrl']
+        check(su == [['signedUrl', 'provider-docs', 'u-sara/guide_licence-2.jpg', 60]], f'signed link for 60 s on the private bucket: {su}')
+        await pg.click('[data-accept=d2]'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'review_provider_document'))[-1:] == [{'p_id': 'd2', 'p_decision': 'accepted', 'p_note': None}], 'accept args')
+        check(await pg.locator('[data-accept=d2]').count() == 0 and 'Waiting for review (1)' in await pg.inner_text('#tv'), 'accepted leaves the queue')
+        await pg.click('[data-rejdoc=d3]'); await pg.wait_for_timeout(100)
+        check(await pg.evaluate("document.activeElement.id") == 'rn', 'reason box focused')
+        n_axe += await axe(pg, 'docs reject form')
+        await pg.fill('#rn', ' x '); await pg.click('#rn-ok'); await pg.wait_for_timeout(100)
+        check('at least 3 characters' in await pg.inner_text('#pn-msg'), 'reason required message')
+        check(len(await rpcs(pg, 'review_provider_document')) == 1, 'no rejection sent without a reason')
+        n_axe += await axe(pg, 'docs reject form with error')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-docs-reject-1280.png'), full_page=True)
+        await pg.fill('#rn', 'Insurance certificate is not readable.'); await pg.click('#rn-ok'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'review_provider_document'))[-1] == {'p_id': 'd3', 'p_decision': 'rejected', 'p_note': 'Insurance certificate is not readable.'}, 'reject args')
+        tv = await pg.inner_text('#tv')
+        check('No documents waiting.' in tv and 'Insurance certificate is not readable.' in tv, 'queue empty, reason shown in checked list')
+        # Escape closes a panel
+        await tabto(pg, 'apps'); await pg.click('[data-rejapp=a3cc0000]'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+        check(await pg.locator('.panel').count() == 0 and await pg.evaluate("document.activeElement.dataset.rejapp") == 'a3cc0000', 'Escape closes the form and returns focus')
+
+        # ---------- applications ----------
+        tv = await pg.inner_text('#tv')
+        check(await pg.locator('select[data-id=a4dd0000]').count() == 0 and 'Licence expired in 2024.' in tv, 'decided application: no status menu, reason shown')
+        opts = await pg.evaluate("[...document.querySelectorAll('select[data-id=a1aa0000] option')].map(o=>o.value)")
+        check(opts == ['new', 'called', 'vetting'], f'status menu has only working states: {opts}')
+        sara = await pg.inner_text('tr:has([data-approve=a1aa0000])')
+        check('✓ ID or passport' in sara and '✓ Guide licence' in sara, f'Sara: documents complete after accept: {sara!r}')
+        hany = await pg.inner_text('tr:has([data-approve=a3cc0000])')
+        check('✓ ID or passport' in hany and '✗ Driving licence' in hany and 'Documents still needed' in hany, 'Hany: driving licence missing')
+        check('listed as guide' in await pg.inner_text('tr:has([data-approve=a5ee0000])'), 'hotel application shows the kind it would be listed as')
+        check('No sign-in account' in await pg.inner_text('tr:has([data-approve=a2bb0000])'), 'application without account flagged')
+        await pg.click('[data-approve=a1aa0000]'); await pg.wait_for_timeout(100)
+        check(await pg.input_value('#ap-id') == 'sara-hassan-a1aa', 'suggested provider id')
+        check(await pg.input_value('#ap-egp') == '', 'no invented price')
+        check(await pg.evaluate("document.activeElement.id") == 'ap-egp', 'price field focused')
+        n_axe += await axe(pg, 'approve form')
+        await pg.click('#ap-ok'); await pg.wait_for_timeout(100)
+        check('Price:' in await pg.inner_text('#pn-msg') and not await rpcs(pg, 'approve_provider_application'), 'price required, nothing sent')
+        await pg.fill('#ap-id', 'Sara!'); await pg.fill('#ap-egp', '1400'); await pg.click('#ap-ok'); await pg.wait_for_timeout(100)
+        check('Provider id' in await pg.inner_text('#pn-msg') and not await rpcs(pg, 'approve_provider_application'), 'bad id refused before sending')
+        n_axe += await axe(pg, 'approve form with error')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-approve-1280.png'), full_page=True)
+        await pg.fill('#ap-id', 'mona-guide'); await pg.click('#ap-ok'); await pg.wait_for_timeout(200)
+        check('already used' in await pg.inner_text('#pn-msg'), 'server refusal id_taken shown as text')
+        await pg.fill('#ap-id', 'sara-luxor'); await pg.fill('#ap-ar', 'مرشدة في الأقصر'); await pg.click('#ap-ok'); await pg.wait_for_timeout(300)
+        check((await rpcs(pg, 'approve_provider_application'))[-1] == {'p_app': 'a1aa0000', 'p_provider_id': 'sara-luxor', 'p_price_egp': 1400, 'p_service_en': 'Guide · Luxor', 'p_service_ar': 'مرشدة في الأقصر'}, 'approve args')
+        row = await pg.inner_text('tr:has(b:text-is("Sara Hassan"))')
+        check('approved' in row and 'sara-luxor' in row and await pg.locator('[data-approve=a1aa0000]').count() == 0, f'approved row: {row!r}')
+        # approve Hany (driving licence missing) -> server refusal shown
+        await pg.click('[data-approve=a3cc0000]'); await pg.fill('#ap-egp', '700'); await pg.click('#ap-ok'); await pg.wait_for_timeout(200)
+        check('Documents still needed (accepted): driving licence.' in await pg.inner_text('#pn-msg'), 'documents_incomplete shown')
+        await pg.click('#pn-no')
+        await pg.click('[data-approve=a2bb0000]'); await pg.fill('#ap-egp', '500'); await pg.click('#ap-ok'); await pg.wait_for_timeout(200)
+        check('no sign-in account' in await pg.inner_text('#pn-msg'), 'no_account shown')
+        await pg.click('#pn-no')
+        await pg.click('[data-rejapp=a3cc0000]'); await pg.click('#rn-ok'); await pg.wait_for_timeout(100)
+        check(not await rpcs(pg, 'reject_provider_application'), 'no rejection without reason')
+        await pg.fill('#rn', 'We need a valid driving licence first.'); await pg.click('#rn-ok'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'reject_provider_application'))[-1] == {'p_app': 'a3cc0000', 'p_reason': 'We need a valid driving licence first.'}, 'reject application args')
+        check(await pg.locator('select[data-id=a3cc0000]').count() == 0, 'rejected application has no status menu')
+        await pg.select_option('select[data-id=a5ee0000]', 'called'); await pg.wait_for_timeout(250)
+        up = [c for c in await pg.evaluate('__calls') if c[0] == 'update' and c[1] == 'provider_applications']
+        check(up[-1:] == [['update', 'provider_applications', {'status': 'called'}, 'a5ee0000']], f'working state saved: {up}')
+
+        # ---------- providers ----------
+        await tabto(pg, 'providers')
+        check(await pg.locator('[data-verify=p-sample]').is_disabled() and await pg.locator('[data-comm=p-sample]').count() == 0, 'sample: no verify, no commission')
+        check(await pg.locator('[data-verify=sara-luxor]').is_checked(), 'approved provider verified')
+        await pg.check('[data-verify=mona-guide]'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'admin_set_provider_verified'))[-1] == {'p_provider': 'mona-guide', 'p_verified': True, 'p_note': None}, 'verify args')
+        check(await pg.locator('[data-verify=mona-guide]').is_checked(), 'verified ticked')
+        check(not [c for c in await pg.evaluate('__calls') if c[0] == 'update' and c[1] == 'providers' and 'verified' in c[2]], 'verified never written directly')
+        await pg.click('[data-verify=omar-driver]'); await pg.wait_for_timeout(150)
+        check(await pg.locator('.panel').count() == 1 and len(await rpcs(pg, 'admin_set_provider_verified')) == 1, 'unverify asks for a reason first')
+        n_axe += await axe(pg, 'unverify form')
+        await pg.fill('#rn', 'Licence suspended by the ministry.'); await pg.click('#rn-ok'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'admin_set_provider_verified'))[-1] == {'p_provider': 'omar-driver', 'p_verified': False, 'p_note': 'Licence suspended by the ministry.'}, 'unverify args')
+        check(not await pg.locator('[data-verify=omar-driver]').is_checked(), 'unverified')
+        check(await pg.input_value('[data-comm=omar-driver]') == '10', 'existing commission shown')
+        await pg.fill('[data-comm=mona-guide]', '60'); await pg.press('[data-comm=mona-guide]', 'Tab'); await pg.wait_for_timeout(200)
+        check(not await rpcs(pg, 'admin_set_commission') and await pg.input_value('[data-comm=mona-guide]') == '', 'commission over 50 refused before sending')
+        await pg.fill('[data-comm=mona-guide]', '12.5'); await pg.press('[data-comm=mona-guide]', 'Tab'); await pg.wait_for_timeout(200)
+        check((await rpcs(pg, 'admin_set_commission'))[-1] == {'p_provider': 'mona-guide', 'p_pct': 12.5}, 'commission args')
+        await pg.fill('[data-comm=omar-driver]', ''); await pg.press('[data-comm=omar-driver]', 'Tab'); await pg.wait_for_timeout(200)
+        check((await rpcs(pg, 'admin_set_commission'))[-1] == {'p_provider': 'omar-driver', 'p_pct': None}, 'empty clears the rate')
+        await pg.check('[data-prov=mona-guide][data-f=active]'); await pg.wait_for_timeout(200)
+        up = [c for c in await pg.evaluate('__calls') if c[0] == 'update' and c[1] == 'providers']
+        check(up[-1:] == [['update', 'providers', {'active': True}, 'mona-guide']], f'listing saved: {up}')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-providers-after-1280.png'), full_page=True)
+        # ---------- bookings ----------
+        await tabto(pg, 'bookings')
+        tv = await pg.inner_text('#tv')
+        check('EGP 150' in tv and '(10 %)' in tv and 'never charged' in tv, 'commission shown as not charged')
+        await ctx.close()
+
+        # not on the team
+        ctx, pg = await open_page(b, 1280, {**SEED, 'admin': False})
+        check('not on the Yalla team list' in await pg.inner_text('#root') and await pg.locator('.kpis').count() == 0, 'non-team account refused')
+        n_axe += await axe(pg, 'refused sign-in')
+        await ctx.close()
+        await b.close()
+    if leaks: fails.append(f'network requests left the test: {leaks[:5]}')
+    if fails:
+        print('FAILED:'); [print(' -', f) for f in fails]; sys.exit(1)
+    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings; axe-core 0 violations on {n_axe} checks; no network.')
+
+asyncio.run(main())

@@ -1,0 +1,255 @@
+// Yalla team dashboard (admin.html). Team only: every read and write is checked again by the database (is_admin(),
+// RLS, and the Phase 4 functions), so this page only offers what the database allows.
+// Phase 4 step 8: document review queue (private files opened through short-lived signed links), approve/reject
+// provider applications through approve_provider_application()/reject_provider_application(), verify/unverify through
+// admin_set_provider_verified(), commission rate per provider through admin_set_commission() (stored, never charged).
+// Team-only page, English only (see DECISIONS D-016).
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { requiredDocs, missingDocs, serverKind, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct } from './admin-lib.js';
+
+const cfg = window.YALLA_CONFIG || {};
+const root = document.getElementById('root');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = d => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+const REPORT_TYPES = { r_over: 'Asked for more money', r_noshow: 'Did not show up', r_unsafe: 'Felt unsafe', r_notdesc: 'Not as described', r_other: 'Other' };
+let sb = null;
+let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [], care: [], providers: [], errors: [], docs: [], comms: [] };
+let tab = 'sos', range = 30, paused = false, filterQ = '';
+// Open panel (reason box or approve form). While one is open, auto-refresh does not re-render (typing is kept).
+let panel = null;   // { type: 'rejectDoc' | 'rejectApp' | 'unverify' | 'approve', id }
+
+function captcha() {
+  if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
+  return new Promise(res => {
+    const go = () => { const box = document.getElementById('cf'); window.turnstile.render(box, { sitekey: cfg.turnstileSiteKey, appearance: 'interaction-only', callback: res, 'error-callback': () => res(undefined) }); };
+    if (window.turnstile) return go();
+    const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = go; s.onerror = () => res(undefined); document.head.appendChild(s);
+  });
+}
+
+function login(msg = '') {
+  document.getElementById('out').hidden = true; document.getElementById('who').textContent = '';
+  root.innerHTML = `<main><div class="login"><h2>Sign in</h2><div class="muted xs">For the Yalla team only. Use the email and password of your Yalla account.</div>
+  <label>Email<input id="em" type="email" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+  <div id="cf" style="margin-top:12px"></div><button class="btn" id="go" style="width:100%;margin-top:14px">Sign in</button><div class="msg" role="alert">${esc(msg)}</div></div></main>`;
+  document.getElementById('go').onclick = async () => {
+    const b = document.getElementById('go'); b.disabled = true; b.textContent = 'Checking…';
+    const captchaToken = await captcha();
+    const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value, options: { captchaToken } });
+    if (error) return login(error.message);
+    start();
+  };
+}
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  const u = data.session && data.session.user;
+  if (!u || u.is_anonymous) return login();
+  const { data: ok } = await sb.rpc('is_admin');
+  if (!ok) { await sb.auth.signOut(); return login(`${u.email} is not on the Yalla team list yet. Ask the project owner to add it in Supabase (table: admins).`); }
+  document.getElementById('who').textContent = u.email; const out = document.getElementById('out'); out.hidden = false; out.onclick = async () => { await sb.auth.signOut(); login(); };
+  await load(); render();
+  sb.channel('team').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sos_events' }, async () => { toast('New SOS!'); await load(); if (!panel) render(); }).subscribe();
+  setInterval(async () => { if (paused || panel) return; await load(); render(); }, 30000);
+}
+
+async function load() {
+  const q = (t, o = 'created_at', n = 200) => sb.from(t).select('*').order(o, { ascending: false }).limit(n);
+  const [s, r, b, a, v, c, p, pp, er, dc, cm] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews'), q('care_requests'),
+    sb.from('providers').select('*').order('name'), sb.from('provider_private').select('*'), q('client_errors', 'created_at', 100), q('provider_documents', 'created_at', 500), q('booking_commissions', 'created_at', 500)]);
+  const priv = (pp && pp.data) || [];
+  D = { sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [], care: c.data || [],
+    providers: (p.data || []).map(x => Object.assign({}, x, priv.find(y => y.provider_id === x.id) || {}, { id: x.id })),
+    errors: (er && er.data) || [], docs: (dc && dc.data) || [], comms: (cm && cm.data) || [] };
+}
+
+const sel = (table, id, cur, opts, label) => `<select data-t="${table}" data-id="${esc(id)}" aria-label="${esc(label)}">${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+const egp = n => 'EGP ' + Number(n || 0).toLocaleString('en-GB');
+const tag = s => `<span class="tag ${esc(s)}">${esc(s)}</span>`;
+
+// Who a document belongs to: the application (by user) or the provider.
+function ownerOf(d) {
+  const app = D.apps.find(a => a.id === d.application_id) || D.apps.find(a => a.user_id && a.user_id === d.user_id);
+  const prov = d.provider_id && D.providers.find(p => p.id === d.provider_id);
+  return prov ? `<b>${esc(prov.name)}</b><div class="xs muted">provider ${esc(prov.id)}</div>` : app ? `<b>${esc(app.name)}</b><div class="xs muted">applicant · ${esc(app.kind)}${app.city ? ' · ' + esc(app.city) : ''}</div>` : `<span class="muted xs">account ${esc(String(d.user_id || '').slice(0, 8))}</span>`;
+}
+
+function reasonPanel(title, hint, btn) {
+  return `<section class="panel" aria-labelledby="pn-t"><h2 id="pn-t">${esc(title)}</h2><p class="xs muted">${esc(hint)}</p>
+  <label for="rn">Reason (at least 3 characters)</label><textarea id="rn" maxlength="500" rows="3"></textarea>
+  <div class="row"><button class="btn" id="rn-ok">${esc(btn)}</button><button class="btn sec" id="pn-no">Cancel</button></div><div class="msg" id="pn-msg" role="alert"></div></section>`;
+}
+
+function approvePanel(a) {
+  const k = serverKind(a.kind);
+  return `<section class="panel" aria-labelledby="pn-t"><h2 id="pn-t">Approve ${esc(a.name)}</h2>
+  <p class="xs muted">Creates the provider linked to the applicant's own sign-in, marked verified (documents checked), and <b>hidden from the app</b> until you tick “Listed in app” — after they have added services and free times. Rating starts empty. Kind: ${esc(k)}.</p>
+  <div class="grid"><div><label for="ap-id">Provider id (a–z, 0–9, - or _)</label><input id="ap-id" value="${esc(providerIdFor(a))}" maxlength="40" autocomplete="off"></div>
+  <div><label for="ap-egp">Starting price, EGP (from the applicant)</label><input id="ap-egp" type="number" inputmode="numeric" min="1" max="1000000" step="1"></div>
+  <div><label for="ap-en">Service name in English</label><input id="ap-en" maxlength="120" value="${esc(((a.kind || 'guide').replace(/^./, c => c.toUpperCase())) + (a.city ? ' · ' + a.city : ''))}"></div>
+  <div><label for="ap-ar">Service name in Arabic (optional)</label><input id="ap-ar" maxlength="120" dir="rtl"></div></div>
+  <div class="row"><button class="btn" id="ap-ok">Approve and verify</button><button class="btn sec" id="pn-no">Cancel</button></div><div class="msg" id="pn-msg" role="alert"></div></section>`;
+}
+
+function docChips(a) {
+  if (!a.user_id) return '<span class="xs muted">Applied without a sign-in account: ask them to apply from provider.html so documents can be checked.</span>';
+  const docs = D.docs.filter(d => d.user_id === a.user_id);
+  const miss = missingDocs(docs, a.kind);
+  const pend = docs.filter(d => d.status === 'pending').length;
+  return `<ul class="chips">${requiredDocs(a.kind).map(k => `<li class="${miss.includes(k) ? 'miss' : 'ok'}">${miss.includes(k) ? '✗' : '✓'} ${esc(DOC_LABEL[k])}</li>`).join('')}</ul>${pend ? `<button class="linkbtn xs" data-tab="docs">${pend} waiting for review</button>` : ''}`;
+}
+
+const VIEWS = {
+  sos: () => D.sos.length ? `<table><tr><th>When</th><th>Status</th><th>Location</th><th>Language</th><th>Booking</th><th>Seen</th></tr>${D.sos.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('sos_events', x.id, x.status, ['new', 'contacted', 'closed'], 'SOS status')}</td><td>${x.lat ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}">Open map</a> <span class="xs muted">±${x.accuracy_m || '?'} m</span>` : '<span class="muted">No location shared</span>'}</td><td>${esc(x.language)}</td><td class="xs muted">${esc(x.booking_local_id || '—')}</td><td>${x.acknowledged_at ? `<span class="xs muted">${when(x.acknowledged_at)}</span>` : `<button class="btn sm" data-ack="${esc(x.id)}">I’m handling it</button>${x.escalations ? `<div class="xs" style="color:#B42318">re-alerted ${x.escalations}×</div>` : ''}`}</td></tr>`).join('')}</table>` : `<div class="empty">No SOS alerts.</div>`,
+  reports: () => D.reports.length ? `<table><tr><th>Case</th><th>Status</th><th>Problem</th><th>Details</th><th>When</th></tr>${D.reports.map(x => `<tr><td><b>${esc(x.case_no)}</b></td><td>${sel('reports', x.id, x.status, ['open', 'in_progress', 'refunded', 'resolved'], 'Complaint status')}</td><td>${esc(REPORT_TYPES[x.type] || x.type)}</td><td>${esc(x.details) || '<span class="muted">—</span>'}</td><td>${when(x.created_at)}</td></tr>`).join('')}</table>` : `<div class="empty">No complaints.</div>`,
+  bookings: () => { const cm = Object.fromEntries(D.comms.map(c => [c.booking_id, c]));
+    return D.bookings.length ? `<table><tr><th>When booked</th><th>Status</th><th>Service</th><th>Price</th><th>Date</th><th>Commission (not charged)</th></tr>${D.bookings.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('bookings', x.id, x.status, ['confirmed', 'accepted', 'declined', 'started', 'completed', 'reported', 'cancelled'], 'Booking status')}</td><td><b>${esc(x.title)}</b><div class="xs muted">${esc(x.subtitle)}</div></td><td>${egp(x.total_egp)}</td><td>${x.scheduled_for ? when(x.scheduled_for) : '<span class="muted">now</span>'}</td><td>${cm[x.id] ? `${egp(cm[x.id].commission_egp)} <span class="xs muted">(${Number(cm[x.id].commission_pct)} %)</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</table><p class="xs muted">Commission is recorded for the team only and is never charged: online payments are not set up.</p>` : `<div class="empty">No bookings yet.</div>`; },
+  docs: () => {
+    const pend = D.docs.filter(d => d.status === 'pending').sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const done = D.docs.filter(d => d.status !== 'pending');
+    const p = panel && panel.type === 'rejectDoc' ? D.docs.find(d => d.id === panel.id) : null;
+    const row = (d, actions) => `<tr><td>${when(d.created_at)}</td><td>${ownerOf(d)}</td><td><b>${esc(DOC_LABEL[d.kind] || d.kind)}</b><div class="xs muted"><bdi dir="ltr">${esc(d.file_name || '—')}</bdi> · ${esc(fileSize(d.size_bytes))}</div></td><td>${tag(d.status)}${d.review_note ? `<div class="xs muted">${esc(d.review_note)}</div>` : ''}${d.reviewed_by ? `<div class="xs muted">${esc(d.reviewed_by)} · ${when(d.reviewed_at)}</div>` : ''}</td><td class="acts"><button class="btn sec sm" data-open="${esc(d.id)}">Open file</button>${actions ? `<button class="btn sm" data-accept="${esc(d.id)}">Accept</button><button class="btn sec sm" data-rejdoc="${esc(d.id)}">Not accepted…</button>` : ''}</td></tr>`;
+    const head = '<tr><th>Sent</th><th>Person</th><th>Document</th><th>State</th><th class="acts">Actions</th></tr>';
+    return (p ? reasonPanel(`Not accept ${DOC_LABEL[p.kind] || p.kind}`, 'The person sees this reason in the provider app and can upload a new file.', 'Send — not accepted') : '') +
+      `<h2 class="h">Waiting for review (${pend.length})</h2><p class="xs muted">Files are private. “Open file” makes a link that works for 60 seconds. Check the name matches the application, the document is readable and not expired.</p>` +
+      (pend.length ? `<table class="docs">${head}${pend.map(d => row(d, true)).join('')}</table>` : '<div class="empty">No documents waiting.</div>') +
+      `<h2 class="h">Checked</h2>` + (done.length ? `<table class="docs">${head}${done.map(d => row(d, false)).join('')}</table>` : '<div class="empty">None yet.</div>');
+  },
+  apps: () => {
+    const a0 = panel && (panel.type === 'approve' || panel.type === 'rejectApp') ? D.apps.find(a => a.id === panel.id) : null;
+    const top = a0 ? (panel.type === 'approve' ? approvePanel(a0) : reasonPanel(`Not approve ${a0.name}`, 'The applicant sees this reason in the provider app. This is final.', 'Send — not approved')) : '';
+    return top + (D.apps.length ? `<table class="docs apps"><tr><th>Applied</th><th>Status</th><th>Name</th><th>Contact</th><th>Offers</th><th>Documents</th><th>Languages · Licence</th><th class="acts">Decision</th></tr>${D.apps.map(x => { const ph = (x.phone || '').replace(/[^\d+]/g, ''); const closed = ['approved', 'rejected'].includes(x.status);
+      const miss = x.user_id ? missingDocs(D.docs.filter(d => d.user_id === x.user_id), x.kind) : null;
+      return `<tr><td>${when(x.created_at)}</td><td>${closed ? tag(x.status) : sel('provider_applications', x.id, x.status || 'new', ['new', 'called', 'vetting'], 'Application status')}</td><td><b>${esc(x.name)}</b><div class="xs muted">${esc(x.city)}</div></td><td><a href="tel:${esc(ph)}">${esc(x.phone)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a></td><td>${esc(x.kind)}${serverKind(x.kind) !== x.kind ? `<div class="xs muted">listed as ${esc(serverKind(x.kind))}</div>` : ''}</td><td>${docChips(x)}</td><td class="xs">${esc(x.languages) || '—'}<br>${esc(x.licence_no) || '<span class="muted">no licence given</span>'}</td><td class="acts">${closed ? (x.status === 'approved' ? `<span class="xs">provider <b>${esc(x.provider_id || '')}</b></span>` : `<span class="xs muted">${esc(x.decision_note || '')}</span>`) + (x.reviewed_by ? `<div class="xs muted">${esc(x.reviewed_by)} · ${when(x.reviewed_at)}</div>` : '') : `<button class="btn sm" data-approve="${esc(x.id)}" ${miss && !miss.length ? '' : 'aria-describedby="nd-' + esc(x.id) + '"'}>Approve…</button><button class="btn sec sm" data-rejapp="${esc(x.id)}">Not approve…</button>${miss && !miss.length ? '' : `<div class="xs muted" id="nd-${esc(x.id)}">${x.user_id ? 'Documents still needed' : 'No sign-in account'}</div>`}`}</td></tr>`; }).join('')}</table>` : `<div class="empty">No applications yet. Providers apply at provider.html (sign in, then the application form) or in the app: Help → Join Yalla as a provider.</div>`);
+  },
+  care: () => D.care.length ? `<table><tr><th>Received</th><th>Status</th><th>Hospital</th><th>Treatment</th><th>When</th><th>Contact</th></tr>${D.care.map(x => { const c = x.contact || ''; const ph = c.replace(/[^\d+]/g, ''); const link = c.includes('@') ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : `<a href="tel:${esc(ph)}">${esc(c)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a>`; return `<tr><td>${when(x.created_at)}</td><td>${sel('care_requests', x.id, x.status, ['new', 'contacted', 'quoted', 'booked', 'closed'], 'Care request status')}</td><td>${esc(x.hospital)}</td><td>${esc(x.treatment)}</td><td>${esc(x.preferred_when) || '—'}</td><td>${link}</td></tr>`; }).join('')}</table>` : `<div class="empty">No care requests yet. Visitors send them from Care → Request quote.</div>`,
+  overview: () => { const day = 86400000, now = Date.now(), last = (a, n) => a.filter(x => now - new Date(x.created_at) < n * day);
+    const b30 = last(D.bookings, range), r30 = last(D.reports, range), c30 = last(D.care, range), s30 = last(D.sos, range), a30 = last(D.apps, range), v30 = last(D.reviews, range);
+    const avg = v30.length ? (v30.reduce((t, x) => t + (x.stars || 0), 0) / v30.length).toFixed(1) : '—';
+    const cancel = b30.length ? Math.round(100 * b30.filter(x => x.status === 'cancelled').length / b30.length) + '%' : '—';
+    const rate = b30.length ? Math.round(100 * r30.length / b30.length) + '%' : '—';
+    const rev = b30.filter(x => x.status !== 'cancelled').reduce((t, x) => t + Number(x.total_egp || 0), 0);
+    const days = [...Array(14)].map((_, i) => { const d = new Date(now - (13 - i) * day); const k = d.toISOString().slice(0, 10); return { k, n: D.bookings.filter(x => String(x.created_at).slice(0, 10) === k).length }; });
+    const mx = Math.max(1, ...days.map(d => d.n)), W = 560, H = 150, bw = W / 14;
+    const chart = `<svg viewBox="0 0 ${W} ${H + 24}" width="100%" role="img" aria-label="Bookings per day, last 14 days">${days.map((d, i) => { const h = Math.round((H - 20) * d.n / mx); return `<rect x="${i * bw + 6}" y="${H - h}" width="${bw - 12}" height="${h}" rx="4" fill="#0E6E6B"><title>${d.k}: ${d.n}</title></rect>${d.n ? `<text x="${i * bw + bw / 2}" y="${H - h - 5}" font-size="11" text-anchor="middle" fill="#13202B">${d.n}</text>` : ''}<text x="${i * bw + bw / 2}" y="${H + 16}" font-size="10" text-anchor="middle" fill="#5A6670">${d.k.slice(8)}</text>`; }).join('')}<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#E6E0D4"/></svg>`;
+    const types = {}; r30.forEach(x => types[x.type] = (types[x.type] || 0) + 1); const top = Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const row = (l, v) => `<tr><td>${l}</td><td><b>${v}</b></td></tr>`;
+    return `<div class="tabs" style="margin:0 0 10px">${[7, 30, 90].map(n => `<button class="tab ${range === n ? 'on' : ''}" data-range="${n}" aria-pressed="${range === n}">Last ${n} days</button>`).join('')}</div><table><tr><th>Last ${range} days</th><th></th></tr>${row('Bookings', b30.length)}${row('Booked value (not cancelled)', egp(rev))}${row('Cancelled bookings', cancel)}${row('Complaints per booking', rate)}${row('Average rating', avg + (v30.length ? ` (${v30.length})` : ''))}${row('SOS alerts', s30.length)}${row('Care requests', c30.length)}${row('Provider applications', a30.length)}${row('Top complaint types', top.length ? top.map(([k, n]) => esc(REPORT_TYPES[k] || k) + ' (' + n + ')').join(', ') : '—')}</table>
+    <h2 class="h">Bookings per day, last 14 days</h2><div style="background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px">${chart}</div>`; },
+  sosmap: () => `<div id="sosmap" style="height:520px;border-radius:16px;border:1px solid var(--line)"></div><p class="xs muted">${D.sos.filter(x => x.lat).length} SOS alerts with a location. Red = new, orange = contacted, grey = closed.</p>`,
+  providers: () => {
+    const p0 = panel && panel.type === 'unverify' ? D.providers.find(p => p.id === panel.id) : null;
+    return (p0 ? reasonPanel(`Remove “verified” from ${p0.name}`, 'Recorded in the audit log. Verifying again needs the required documents accepted.', 'Remove verified') : '') +
+    (D.providers.length ? `<table><tr><th>Provider</th><th>Kind</th><th>Languages</th><th>Price</th><th>Rating</th><th>Sign-in email</th><th>Verified</th><th>Listed in app</th><th>Commission %</th></tr>${D.providers.map(x => `<tr><td><b>${esc(x.name)}</b><div class="xs muted">${esc(x.id)}${x.is_demo ? ' · sample' : ''}</div></td><td>${esc(x.kind)}</td><td>${esc((x.languages || []).join(', '))}</td><td>${egp(x.price_egp)}</td><td>${x.reviews_count ? x.rating : '—'} <span class="xs muted">(${x.reviews_count || 0})</span></td><td><input type="email" data-provemail="${esc(x.id)}" value="${esc(x.login_email || '')}" placeholder="provider@email" aria-label="Sign-in email of ${esc(x.name)}" class="cell">${x.ntfy_topic ? '<div class="xs muted">alerts on</div>' : ''}</td><td><input type="checkbox" data-verify="${esc(x.id)}" ${x.verified ? 'checked' : ''} ${x.is_demo ? 'disabled' : ''} aria-label="${esc(x.name)} verified"></td><td><input type="checkbox" data-prov="${esc(x.id)}" data-f="active" ${x.active ? 'checked' : ''} aria-label="${esc(x.name)} listed in app"></td><td>${x.is_demo ? '<span class="xs muted">sample</span>' : `<input type="number" data-comm="${esc(x.id)}" value="${x.commission_pct ?? ''}" min="0" max="50" step="0.01" inputmode="decimal" placeholder="none" aria-label="Commission percent for ${esc(x.name)}" class="cell num">`}</td></tr>`).join('')}</table><p class="xs muted">Verified can be ticked only when the required documents are accepted (identity, plus a guide or driving licence for guides and drivers). Commission is stored for the team and never charged; empty = no rate.</p>` : `<div class="empty">No providers yet.</div>`);
+  },
+  errors: () => D.errors.length ? `<table><tr><th>When</th><th>Error</th><th>Where</th><th>Screen</th><th>Browser</th></tr>${D.errors.map(x => `<tr><td>${when(x.created_at)}</td><td>${esc(x.msg)}</td><td class="xs">${esc(x.src)}</td><td>${esc(x.view)}</td><td class="xs muted">${esc((x.ua || '').slice(0, 80))}</td></tr>`).join('')}</table>` : `<div class="empty">No app errors reported.</div>`,
+  reviews: () => D.reviews.length ? `<table><tr><th>When</th><th>Provider</th><th>Stars</th><th>Comment</th></tr>${D.reviews.map(x => `<tr><td>${when(x.created_at)}</td><td>${esc(x.provider_id)}</td><td style="color:var(--gold-d)" aria-label="${x.stars} stars">${'★'.repeat(x.stars)}</td><td>${esc(x.comment) || '<span class="muted">—</span>'}</td></tr>`).join('')}</table>` : `<div class="empty">No ratings yet.</div>`
+};
+
+function render() {
+  const n = { sos: D.sos.filter(x => x.status === 'new').length, reports: D.reports.filter(x => x.status === 'open').length, apps: D.apps.filter(x => (x.status || 'new') === 'new').length, docs: D.docs.filter(x => x.status === 'pending').length };
+  const rev = D.reviews.length ? (D.reviews.reduce((a, x) => a + x.stars, 0) / D.reviews.length).toFixed(1) : '—';
+  const k = (id, label, num, alert) => `<button class="kpi ${alert ? 'alert' : ''}" data-tab="${id}"><span class="l">${label}</span><span class="n">${num}</span></button>`;
+  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('reviews', 'Average rating', rev)}</div>
+  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  <div class="tabs" style="margin-top:0"><input id="fq" placeholder="Filter this table…" aria-label="Filter this table" value="${esc(filterQ)}" class="filter"><button class="tab" id="csv">⬇ CSV</button><button class="tab" id="prt">Print</button><button class="tab ${paused ? 'on' : ''}" id="pz">${paused ? '▶ Resume auto-refresh' : 'Pause auto-refresh'}</button></div>
+  <div id="tv">${VIEWS[tab]()}</div><p class="xs muted" style="margin-top:14px">Keys: R refresh. Updates every 30 seconds unless paused or a form is open. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
+  afterRender();
+  const f = document.querySelector('#rn, #ap-egp'); if (f) f.focus();
+}
+
+function afterRender() {
+  const fq = (filterQ || '').toLowerCase(); document.querySelectorAll('#tv table tr').forEach((tr, i) => { if (tr.querySelector('th')) return; tr.style.display = !fq || tr.innerText.toLowerCase().includes(fq) ? '' : 'none'; });
+  const el = document.getElementById('sosmap'); if (el && window.L) { const L = window.L; const m = L.map(el).setView([30.04, 31.24], 10); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(m); const pts = []; D.sos.filter(x => x.lat).forEach(x => { const c = x.status === 'new' ? '#C2410C' : x.status === 'contacted' ? '#E89B2E' : '#8A949C'; L.circleMarker([x.lat, x.lng], { radius: 9, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1 }).addTo(m).bindTooltip(when(x.created_at) + ' · ' + x.status); pts.push([x.lat, x.lng]); }); if (pts.length) m.fitBounds(pts, { padding: [30, 30], maxZoom: 14 }); }
+}
+
+const pmsg = m => { const e = document.getElementById('pn-msg'); if (e) e.textContent = m; };
+async function rpcCode(name, args) {
+  const { data, error } = await sb.rpc(name, args);
+  return error ? 'error:' + error.message : String(data);
+}
+
+async function submitPanel() {
+  const p = panel; if (!p) return;
+  if (p.type === 'approve') {
+    const v = { id: document.getElementById('ap-id').value.trim(), egp: document.getElementById('ap-egp').value.trim(), en: document.getElementById('ap-en').value.trim(), ar: document.getElementById('ap-ar').value.trim() };
+    const bad = checkApprove(v); if (bad) return pmsg(codeText(bad));
+    const btn = document.getElementById('ap-ok'); btn.disabled = true;
+    const r = await rpcCode('approve_provider_application', { p_app: p.id, p_provider_id: v.id, p_price_egp: Number(v.egp), p_service_en: v.en, p_service_ar: v.ar || null });
+    if (!r.startsWith('ok:')) { btn.disabled = false; return pmsg(codeText(r)); }
+    panel = null; toast(`Approved: provider ${r.slice(3)} created, verified and hidden. List it once it has services and free times.`);
+  } else {
+    const note = document.getElementById('rn').value.trim();
+    if (note.length < 3) return pmsg(codeText('note_required'));
+    const btn = document.getElementById('rn-ok'); btn.disabled = true;
+    const r = p.type === 'rejectDoc' ? await rpcCode('review_provider_document', { p_id: p.id, p_decision: 'rejected', p_note: note })
+      : p.type === 'rejectApp' ? await rpcCode('reject_provider_application', { p_app: p.id, p_reason: note })
+      : await rpcCode('admin_set_provider_verified', { p_provider: p.id, p_verified: false, p_note: note });
+    if (r !== 'ok') { btn.disabled = false; return pmsg(codeText(r)); }
+    panel = null; toast(p.type === 'rejectDoc' ? 'Saved: not accepted. The person sees your reason.' : p.type === 'rejectApp' ? 'Saved: not approved. The applicant sees your reason.' : 'Saved: no longer verified.');
+  }
+  await load(); render();
+}
+
+function wire() {
+  document.addEventListener('keydown', async e => {
+    if (e.key === 'Escape' && panel) { const t = panel; panel = null; render(); const b = document.querySelector(`[data-${{ rejectDoc: 'rejdoc', rejectApp: 'rejapp', approve: 'approve', unverify: 'verify' }[t.type]}="${CSS.escape(t.id)}"]`); if (b) b.focus(); return; }
+    if ((e.key === 'r' || e.key === 'R') && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !panel) { await load(); render(); toast('Updated'); }
+  });
+  root.addEventListener('input', e => { if (e.target.id === 'fq') { filterQ = e.target.value; afterRender(); } });
+  root.addEventListener('change', async e => {
+    const pe = e.target.closest('[data-provemail]');
+    if (pe) { const v = pe.value.trim().toLowerCase() || null; if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return toast('Check the email address'); const { data: res, error } = await sb.rpc('admin_set_provider_email', { p_provider: pe.dataset.provemail, p_email: v }); toast(error ? error.message : res === 'ok' ? (v ? 'Linked. The provider can now sign in at provider.html (their email must be confirmed)' : 'Unlinked') : res === 'email_in_use' ? 'That email is already linked to another provider' : 'Not saved: ' + res); return; }
+    const vf = e.target.closest('[data-verify]');
+    if (vf) {
+      const id = vf.dataset.verify;
+      if (!vf.checked) { vf.checked = true; panel = { type: 'unverify', id }; render(); return; }
+      const r = await rpcCode('admin_set_provider_verified', { p_provider: id, p_verified: true, p_note: null });
+      if (r !== 'ok') { vf.checked = false; toast(codeText(r)); return; }
+      const x = D.providers.find(y => y.id === id); if (x) x.verified = true; toast('Saved: verified.'); return;
+    }
+    const cm = e.target.closest('[data-comm]');
+    if (cm) {
+      const raw = cm.value.trim(); const bad = checkPct(raw); const x = D.providers.find(y => y.id === cm.dataset.comm);
+      if (bad) { toast(codeText(bad)); cm.value = x && x.commission_pct != null ? x.commission_pct : ''; return; }
+      const pct = raw === '' ? null : Number(raw);
+      const r = await rpcCode('admin_set_commission', { p_provider: cm.dataset.comm, p_pct: pct });
+      if (r !== 'ok') { toast(codeText(r)); cm.value = x && x.commission_pct != null ? x.commission_pct : ''; return; }
+      if (x) x.commission_pct = pct; toast(pct == null ? 'Saved: no commission rate (new bookings get no record).' : `Saved: ${pct} % on new bookings. Not charged.`); return;
+    }
+    const c = e.target.closest('[data-prov]');
+    if (c) { const { error } = await sb.from('providers').update({ [c.dataset.f]: c.checked }).eq('id', c.dataset.prov); if (error) { toast(error.message); c.checked = !c.checked; } else { const x = D.providers.find(y => y.id === c.dataset.prov); if (x) x[c.dataset.f] = c.checked; toast('Saved'); } return; }
+    const s = e.target.closest('select[data-t]');
+    if (s) { const { error } = await sb.from(s.dataset.t).update({ status: s.value }).eq('id', s.dataset.id); toast(error ? codeText('error:' + error.message) : 'Saved'); if (!error) { await load(); render(); } }
+  });
+  root.addEventListener('click', async e => {
+    const a = e.target.closest('[data-ack]');
+    if (a) { a.disabled = true; const { data, error } = await sb.rpc('ack_sos', { p_id: a.dataset.ack }); toast(error ? error.message : data === 'ok' ? 'Marked as seen. The visitor’s alert stops escalating.' : 'Not saved: ' + data); if (!error && data === 'ok') { const x = D.sos.find(y => y.id === a.dataset.ack); if (x) { x.acknowledged_at = new Date().toISOString(); x.status = 'contacted'; } render(); } else a.disabled = false; return; }
+    const rg = e.target.closest('[data-range]'); if (rg) { range = +rg.dataset.range; render(); return; }
+    if (e.target.id === 'pz') { paused = !paused; render(); return; }
+    if (e.target.id === 'prt') { window.print(); return; }
+    if (e.target.id === 'csv') { const rows = [...document.querySelectorAll('#tv table tr')].filter(tr => tr.style.display !== 'none').map(tr => [...tr.children].map(td => '"' + (td.querySelector('select') ? td.querySelector('select').value : td.querySelector('input[type=checkbox]') ? (td.querySelector('input').checked ? 'yes' : 'no') : td.innerText).replace(/"/g, '""').replace(/\n/g, ' ') + '"').join(',')); const blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'yalla-' + tab + '-' + new Date().toISOString().slice(0, 10) + '.csv'; l.click(); return; }
+    const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; panel = null; render(); return; }
+    if (e.target.id === 'rf') { await load(); render(); toast('Updated'); return; }
+    if (e.target.id === 'pn-no') { panel = null; render(); return; }
+    if (e.target.id === 'rn-ok' || e.target.id === 'ap-ok') { await submitPanel(); return; }
+    const op = e.target.closest('[data-open]');
+    if (op) {
+      const d = D.docs.find(x => x.id === op.dataset.open); if (!d) return;
+      const w = window.open('', '_blank');   // opened in the click so pop-up blockers allow it
+      const { data, error } = await sb.storage.from('provider-docs').createSignedUrl(d.storage_path, 60);
+      if (error || !data || !data.signedUrl) { if (w) w.close(); toast('Could not open the file: ' + ((error && error.message) || 'no link')); return; }
+      if (w) { w.opener = null; w.location.href = data.signedUrl; } else toast('Allow pop-ups for this page to open files.');
+      return;
+    }
+    const ac = e.target.closest('[data-accept]');
+    if (ac) { ac.disabled = true; const r = await rpcCode('review_provider_document', { p_id: ac.dataset.accept, p_decision: 'accepted', p_note: null }); toast(r === 'ok' ? 'Accepted.' : codeText(r)); await load(); render(); return; }
+    const rd = e.target.closest('[data-rejdoc]'); if (rd) { panel = { type: 'rejectDoc', id: rd.dataset.rejdoc }; render(); return; }
+    const ra = e.target.closest('[data-rejapp]'); if (ra) { panel = { type: 'rejectApp', id: ra.dataset.rejapp }; render(); return; }
+    const ap = e.target.closest('[data-approve]'); if (ap) { panel = { type: 'approve', id: ap.dataset.approve }; render(); return; }
+  });
+}
+
+if (!cfg.supabaseUrl) root.innerHTML = '<main><div class="login">Cloud is not set up (config.js).</div></main>';
+else { sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, storageKey: 'yalla-team-auth' } }); wire(); start(); }
