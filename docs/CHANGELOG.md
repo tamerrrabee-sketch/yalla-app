@@ -1,5 +1,8 @@
 # Changelog
 
+## 14 Dec 2026 — Phase 3 architecture (production, sw `yalla-v54`)
+The app is now built with Vite + TypeScript from `web/` (D-001): data and 84 screens as modules, 65 screens lazy-loaded (first-load JS 365 → 318 KB) and precached for offline, design tokens in `tokens.css`, 52 vitest unit tests, Pages/Android deploy the Vite build, and the page's CSP no longer allows inline scripts (C16). Same screens and texts (golden 612/612 identical). Evidence in `docs/PHASE3_REPORT.md`.
+
 ## 14 Dec 2026 — Visual sweep fixes (sw `yalla-v52`)
 Welcome cards and logo, photo banners, Help SOS card, bookings ticket, tools header, before-you-go card, dark-mode Flashing light button and emergency-card text; terms and FAQ no longer promise refunds or mention 4-digit codes.
 

@@ -31,7 +31,7 @@ Removed claims with nothing behind them: "24/7 support", "refund within 48 hours
 | C13 | No audit history | **Fixed** |
 | C14 | Anonymous grants | **Fixed** |
 | C15 | Unlimited error reports | **Fixed** (60/min, 30-day retention) |
-| C16 | CSP needs unsafe-inline | Open → Phase 3 (module build) |
+| C16 | CSP needs unsafe-inline | Closed for scripts on the app page in Phase 3 step 10 (styles and provider/admin pages still open) |
 
 ## Evidence (everything below was actually run)
 - Local Postgres 16 with a Supabase stand-in: migrations applied twice, security tests (T1–T10) and part-2 tests passed, rollback, re-apply, tests passed again. Negative control: the same tests fail on the pre-Phase-1 database.

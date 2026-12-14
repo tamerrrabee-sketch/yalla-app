@@ -8,7 +8,7 @@ Scope: visitor app, provider app, team dashboard, Supabase database. Evidence: P
 | A02 Cryptographic failures | Good | Start codes bcrypt-hashed, never readable; HTTPS everywhere (GitHub Pages, Supabase). No card data handled. |
 | A03 Injection | Good | No SQL built from strings in the app; Postgres functions use parameters; UI escapes user text (`esc()`). |
 | A04 Insecure design | Improved | Server-side price, idempotency, attempt lock, audit log. Payments not designed into code yet (see PAYMENTS_PLAN). |
-| A05 Security misconfiguration | **Open items** | CSP is a meta tag with `'unsafe-inline'` (C16, Phase 3); GitHub `main` not yet protected (owner code); no automated backups yet (owner secrets). |
+| A05 Security misconfiguration | **Open items** | CSP is a meta tag (no `frame-ancestors` on Pages); script `'unsafe-inline'` removed from the app page in Phase 3 (C16), styles still need it; GitHub `main` not yet protected (owner code); no automated backups yet (owner secrets). |
 | A06 Vulnerable components | Watch | supabase-js loaded from esm.sh, Leaflet from unpkg: pin versions + SRI hashes in the Phase 3 build. |
 | A07 Identification & auth | Good | Supabase Auth, confirm email ON, Turnstile captcha, provider/team require confirmed non-guest email. Add: optional 2FA for team accounts. |
 | A08 Software & data integrity | Improved | Migrations + rollbacks, CI DB tests. Add: protected `main` with required checks. |
