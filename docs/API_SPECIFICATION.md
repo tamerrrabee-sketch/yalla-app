@@ -68,3 +68,5 @@ Later (Edge Functions): `POST /payments/checkout`, `POST /payments/webhook` (sig
 
 Ledger rows are read with `select` on `loyalty_ledger` (RLS: own rows; team all). Points are never written by the client.
 
+Journal backup (migration 11): table `journal_entries` through PostgREST — `select` own rows; upsert `{day_index, body}` with `on_conflict=user_id,day_index` (the server fills `user_id` and `updated_at`); `delete` a day whose note was emptied. Only confirmed, non-guest accounts; anyone else gets no rows / a row-level-security refusal. The team has no access.
+
