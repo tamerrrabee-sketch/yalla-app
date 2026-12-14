@@ -1,0 +1,106 @@
+"""Accessibility (axe-core, WCAG 2 A/AA) and screenshots of the standard screens, in light, dark and Arabic.
+
+  python3 tests/ui_check.py axe                 # 0 violations required; BASE defaults to http://localhost:8765/
+  python3 tests/ui_check.py shots OUTDIR        # 390 and 1280 px screenshots (look at them)
+  python3 tests/ui_check.py compare OUTDIR REF_BASE   # pixel comparison of BASE against REF_BASE (old build)
+Needs: (cd web && npm ci) for axe-core, Playwright with Chromium.
+"""
+import asyncio, json, os, pathlib, sys
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BASE = os.environ.get('BASE', 'http://localhost:8765/')
+SCREENS = ['welcome', 'home', 'explore', ['place', {'id': 'pyramids'}], 'guides', ['guide', {'id': 'mona'}], 'move', 'trip',
+           'bookings', 'help', 'settings', 'search', 'eat', 'stay', 'care']
+MODES = [('light', 'en', 'light'), ('dark', 'en', 'dark'), ('arabic', 'ar', 'light')]
+REAL_GUIDE = """YallaApp.setGuides([{id:'t_real',name:'Test',ar:'تست',f:false,langs:['EN'],rating:0,n:0,price:1200,
+    svc:{en:'Test tour',ar:'جولة'},bio:{en:'',ar:''}}])"""
+
+async def open_app(b, base, lang, theme, width):
+    ctx = await b.new_context(viewport={'width': width, 'height': 844}, timezone_id='Africa/Cairo', service_workers='block',
+                              reduced_motion='reduce')
+    pg = await ctx.new_page()
+    await pg.clock.set_fixed_time('2026-12-14T10:00:00+02:00')
+    host = base.rstrip('/')
+    async def route(r):
+        u = r.request.url
+        if u.endswith('/config.js'):
+            return await r.fulfill(body='window.YALLA_CONFIG={}', content_type='application/javascript')
+        if u.startswith(host) or 'fonts.g' in u:
+            return await r.continue_()
+        return await r.abort()
+    await pg.route('**/*', route)
+    await pg.goto(base, wait_until='load'); await pg.wait_for_timeout(600)
+    await pg.evaluate(f"(()=>{{const S=YallaApp.state();S.lang={json.dumps(lang)};S.theme={json.dumps(theme)};S.onboarded=true;YallaApp.save();}})()")
+    await pg.reload(wait_until='load'); await pg.wait_for_timeout(700)
+    return ctx, pg
+
+def screens():
+    for v in SCREENS:
+        yield (v if isinstance(v, list) else [v, {}])
+    yield ['checkout', None]
+    yield ['confirmed', None]
+
+async def show(pg, name, arg):
+    if name == 'checkout':
+        await pg.evaluate(REAL_GUIDE); await pg.evaluate("YallaApp.go('guide',{id:'t_real'})"); await pg.wait_for_timeout(150)
+        await pg.click('[data-act="bookGuide"]'); await pg.fill('#c-when', '2030-01-10T09:00')
+    elif name == 'confirmed':
+        await pg.click('[data-act="pay"]')
+    else:
+        await pg.evaluate(f'YallaApp.go({json.dumps(name)},{json.dumps(arg)})')
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("document.querySelectorAll('.rv').forEach(e=>e.classList.add('in'))"); await pg.wait_for_timeout(100)
+
+async def run_axe(b):
+    axe = (ROOT / 'web' / 'node_modules' / 'axe-core' / 'axe.min.js').read_text()
+    bad, info = [], []
+    for mode, lang, theme in MODES:
+        ctx, pg = await open_app(b, BASE, lang, theme, 390)
+        for name, arg in screens():
+            await show(pg, name, arg)
+            await pg.evaluate(axe)
+            # Default axe rule set (WCAG 2.0/2.1 A + AA, best practices off); experimental rules reported separately.
+            res = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>[v.tags.includes('experimental'),v.id+' x'+v.nodes.length+' '+(v.nodes[0]||{}).target]))")
+            for exp, v in res: (info if exp else bad).append(f'{mode} {name}: {v}')
+        await ctx.close()
+    n = len(MODES) * (len(SCREENS) + 2)
+    if info: print(f'experimental rules (not counted): {len(info)} findings, e.g. {sorted(set(i.split(": ",1)[1].split(" x")[0] for i in info))}')
+    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout + confirmation; light, dark, Arabic).')
+    return 1 if bad else 0
+
+async def shots(b, base, out):
+    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
+    for mode, lang, theme in MODES:
+        for w in (390, 1280):
+            ctx, pg = await open_app(b, base, lang, theme, w)
+            for name, arg in screens():
+                await show(pg, name, arg)
+                await pg.screenshot(path=str(out / f'{mode}-{w}-{name}.png'))
+            await ctx.close()
+
+async def main():
+    mode = sys.argv[1]
+    async with async_playwright() as p:
+        kw = {"executable_path": "/usr/bin/google-chrome", "args": ["--no-sandbox"]} if os.path.exists('/usr/bin/google-chrome') and not os.environ.get('CI') else {}
+        b = await p.chromium.launch(**kw)
+        try:
+            if mode == 'axe':
+                return await run_axe(b)
+            if mode == 'shots':
+                await shots(b, BASE, sys.argv[2]); print('screenshots in', sys.argv[2]); return 0
+            if mode == 'compare':
+                from PIL import Image, ImageChops
+                out = pathlib.Path(sys.argv[2]); await shots(b, BASE, out / 'new'); await shots(b, sys.argv[3], out / 'ref')
+                diffs = []
+                for f in sorted((out / 'ref').glob('*.png')):
+                    a, c = Image.open(f).convert('RGB'), Image.open(out / 'new' / f.name).convert('RGB')
+                    if a.size != c.size: diffs.append(f'{f.name}: size {a.size} vs {c.size}'); continue
+                    bbox = ImageChops.difference(a, c).getbbox()
+                    if bbox: diffs.append(f'{f.name}: differs in {bbox}')
+                print('\n'.join(diffs) or f'Pixel-identical: {len(list((out / "ref").glob("*.png")))} screenshots.')
+                return 1 if diffs else 0
+        finally:
+            await b.close()
+
+sys.exit(asyncio.run(main()))

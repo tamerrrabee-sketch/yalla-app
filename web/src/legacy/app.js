@@ -188,7 +188,7 @@ V.welcome=()=>`<main class="wel">${['pyramids','karnak','abusimbel','philae'].ma
  <div class="row between"><span></span><button class="lang glass" data-act="lang">${ic('globe','currentColor',16)} ${LSHORT[S.lang]||'EN'}</button></div>
  <div class="welc"><img src="${LOGO}" alt="Yalla logo" class="wlogo"><div class="hxk" style="letter-spacing:.22em">${t('appTag')}</div><h1 class="h-display">${t('heroT')}</h1></div>
  <div class="wcards">${[['shield','p1'],['tag','p2'],['chat','p3']].map(([i,k])=>`<div class="wcard">${ic(i,'#fff',22)}<div><div class="b">${t(k)}</div><div class="xs" style="opacity:.9;margin-top:2px;line-height:1.4">${t(k+'d')}</div></div></div>`).join('')}</div>
- <div class="stack"><button class="btn gold" data-act="go" data-v="ob1">${t('getStarted')} →</button><button class="btn ghost" data-act="skipOb">${t('skip')}</button></div></main>`;
+ <div class="stack"><button class="btn gold" data-act="go" data-v="ob1">${t('getStarted')} ${S.lang==='ar'?'←':'→'}</button><button class="btn ghost" data-act="skipOb">${t('skip')}</button></div></main>`;
 const prog=n=>`<div class="progress">${[1,2,3].map(i=>`<span class="${i<=n?'on':''}"></span>`).join('')}</div>`;
 V.ob1=()=>{const P=S.profile;return topbar(t('ob1'))+`<main class="stack">${prog(1)}
  <label class="f">${t('name')}<input id="f-name" value="${esc(P.name)}" autocomplete="given-name"></label>

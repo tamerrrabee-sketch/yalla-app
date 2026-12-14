@@ -648,7 +648,7 @@ body{font-size:var(--fs-body);line-height:1.5}
 /* blur only on the top bar, bottom bar and toasts */
 .hxchip,.glass,.btn.ghost,.wcard,.spi,.pcov{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .hxchip,.glass,.spi,.pcov{background:rgba(7,20,28,.55)!important}
-.wcard{background:#fff!important}
+.wcard{background:rgba(7,20,28,.58)!important;border:1px solid rgba(255,255,255,.18)!important}
 
 /* surfaces: flat brand colour instead of gradients; photos keep one readability scrim */
 .hxg,.sky-night .hxg,.sky-dusk .hxg,.sky-dawn .hxg,.wel .hxg,.trh .hxg{background:var(--scrim)!important}
@@ -692,6 +692,9 @@ body[data-view=confirmed] .bsteps{text-align:start}
 /* desktop: wider reading column, calmer spacing */
 @media(min-width:1024px){main.stack{gap:var(--sp5)}.h-display{font-size:var(--fs-display)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.wlogo,html.dark .wlogo{filter:none!important;width:200px;max-width:62%;background:#fff;padding:14px 20px 12px;border-radius:22px;box-shadow:0 10px 30px rgba(7,20,28,.28);box-sizing:border-box}
+.welc .hxk{margin-top:14px}
 
 /* ---------- iteration 27: language sheet ---------- */
 .sheet:has(.lgo){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sheet:has(.lgo)>.b{grid-column:1/-1}
