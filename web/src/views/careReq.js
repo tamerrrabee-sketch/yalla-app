@@ -1,4 +1,4 @@
-/* Screen "careReq": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "careReq": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { HOSP, L, V, esc, t, topbar, view } from '../legacy/app.js';
 export function install_careReq_1(){
 V.careReq=()=>{const h=HOSP[view.p.i]||{};return topbar(t('crT'))+`<main class="stack"><div class="card"><div class="b">${L(h)}</div><div class="xs muted">${L(h.area||{})} · ${h.acc?`${esc(h.acc)} · <a href="${h.src}" target="_blank" rel="noopener">${t('accSrc')}</a>`:t('hospVet')}</div></div>

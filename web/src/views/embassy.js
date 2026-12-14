@@ -1,4 +1,4 @@
-/* Screen "embassy": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "embassy": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { L, LIVE, NAT, S, V, embRow, esc, loadEmb, t, topbar } from '../legacy/app.js';
 export function install_embassy_1(){
 V.embassy=()=>{loadEmb();const E=LIVE.emb,nat=S.profile.nationality,cn=NAT[nat]?L(NAT[nat]):nat;let body;

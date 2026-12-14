@@ -1,4 +1,4 @@
-/* Screen "receipt": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "receipt": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { LOGO, S, V, egp, esc, fmtWhen, stLabel, t, topbar, view } from '../legacy/app.js';
 export function install_receipt_1(){
 V.receipt=()=>{const b=S.bookings.find(x=>x.id===view.p.id);if(!b)return topbar(t('rcT'))+`<main><div class="card empty">—</div></main>`;return topbar(t('rcT'))+`<main class="stack"><div class="card stack" style="gap:10px"><img src="${LOGO}" alt="Yalla" style="height:34px;width:auto;align-self:flex-start"><div class="b" style="font-size:18px">${esc(b.title)}</div><div class="small muted">${esc(b.sub||'')}</div><hr class="s">

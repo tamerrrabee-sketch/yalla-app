@@ -1,4 +1,4 @@
-/* Screen "checkout": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "checkout": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { S, V, conv, egp, esc, ic, minWhen, steps, t, topbar, view } from '../legacy/app.js';
 export function install_checkout_1(){
 V.checkout=()=>{const b=view.p;const lines=b.lines;const tot=lines.reduce((s,l)=>s+l[1],0);return topbar(t('checkoutT'))+`<main class="stack">${steps(1)}<div class="card row"><div class="avatar">${b.initial}</div><div><div class="b">${esc(b.title)}</div><div class="small muted">${esc(b.sub)}</div></div></div>

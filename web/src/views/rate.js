@@ -1,4 +1,4 @@
-/* Screen "rate": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "rate": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { S, V, esc, t, topbar, view } from '../legacy/app.js';
 export function install_rate_1(){
 V.rate=()=>{const b=S.bookings.find(x=>x.id===view.p.id)||{};const n=view.p.stars||0;return topbar(t('rateT'))+`<main class="stack"><div class="card"><div class="b">${esc(b.title||'')}</div><div class="xs muted">${esc(b.sub||'')}</div></div>

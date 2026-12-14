@@ -1,4 +1,4 @@
-/* Screen "rates": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "rates": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { LOCALE, RATES, S, SYM, V, t, topbar, view } from '../legacy/app.js';
 export function install_rates_1(){
 V.rates=()=>{let at=null;try{at=(JSON.parse(localStorage.getItem('yalla-rates')||'null')||{}).at}catch(_){}const amt=Math.max(0,+(view.p.amt||1000)),FL={USD:'🇺🇸',EUR:'🇪🇺',GBP:'🇬🇧',SAR:'🇸🇦',AED:'🇦🇪',KWD:'🇰🇼',CNY:'🇨🇳',JPY:'🇯🇵',INR:'🇮🇳',RUB:'🇷🇺',TRY:'🇹🇷',CHF:'🇨🇭',CAD:'🇨🇦',AUD:'🇦🇺'};

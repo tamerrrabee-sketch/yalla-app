@@ -50,4 +50,5 @@ async def main():
     print('\n'.join(problems) or 'All screens and flows OK in 6 languages.')
     sys.exit(1 if problems else 0)
 
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())

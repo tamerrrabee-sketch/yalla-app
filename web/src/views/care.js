@@ -1,4 +1,4 @@
-/* Screen "care": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "care": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { HOSP, L, S, V, esc, ic, t, topbar } from '../legacy/app.js';
 export function install_care_1(){
 V.care=()=>{const st=S.care.step;return topbar(t('careT'))+`<main class="stack"><div class="small muted" style="line-height:1.5">${t('careD')}</div><div class="sec-title" style="margin:4px 0 0">${t('compare')}</div>

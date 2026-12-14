@@ -1,4 +1,4 @@
-/* Screen "arrival": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "arrival": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { S, V, esc, t, topbar } from '../legacy/app.js';
 export function install_arrival_1(){
 V.arrival=()=>{const pk=S.bookings.find(b=>b.kind==='ride'&&b.ride==='airport');return topbar(t('arrivalT'))+`<main class="stack"><h2 class="h-display" style="margin:4px 0;font-size:26px">${t('arrivalHi')}</h2>

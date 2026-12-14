@@ -1,4 +1,4 @@
-/* Screen "eat": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "eat": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { FOOD, L, V, demoTag, ic, t, topbar, view } from '../legacy/app.js';
 export function install_eat_1(){
 V.eat=()=>{const f=view.p.f||'';const list=FOOD.filter(x=>!f||(f==='halal'&&x.halal)||(f==='veg'&&x.veg)||(f==='budget'&&x.price==='$'));return topbar(t('eatT'))+`<main class="stack"><div class="row wrap">${[['budget','filterBudget'],['halal','halal'],['veg','veg']].map(([k,l])=>`<button class="pill ${f===k?'on':''}" data-act="ef" data-v="${f===k?'':k}">${t(l)}</button>`).join('')}${demoTag()}</div>

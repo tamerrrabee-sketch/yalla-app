@@ -1,4 +1,4 @@
-/* Screen "join": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "join": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { V, t, topbar } from '../legacy/app.js';
 export function install_join_1(){
 V.join=()=>topbar(t('joinT'))+`<main class="stack"><div class="hero"><div class="xs b" style="letter-spacing:.06em;opacity:.85">${t('joinKick').toUpperCase()}</div><div class="h-display" style="font-size:22px;font-weight:700;margin-top:6px">${t('joinH')}</div><div class="small" style="margin-top:6px;opacity:.92">${t('joinD')}</div></div>

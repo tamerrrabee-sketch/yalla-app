@@ -1,4 +1,4 @@
-/* Screen "phrases": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "phrases": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { L, PHR, PHRASES, S, V, esc, ic, t, topbar, view } from '../legacy/app.js';
 export function install_phrases_1(){
 V.phrases=()=>{const q=(view.p.q||'').toLowerCase();const idx=PHRASES.map((p,i)=>i).sort((a,b)=>(S.phFav.includes(b)?1:0)-(S.phFav.includes(a)?1:0));const list=idx.filter(i=>!q||(PHRASES[i].join(' ')+' '+L({en:PHRASES[i][0]})).toLowerCase().includes(q)||String((PHR[S.lang]||[])[i]||'').toLowerCase().includes(q));

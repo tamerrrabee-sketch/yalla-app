@@ -1,4 +1,4 @@
-/* Screen "guides": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "guides": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { GUIDES, L, S, V, egp, ic, t, topbar, view } from '../legacy/app.js';
 export function install_guides_1(){
 V.guides=()=>{const fem=!!view.p.fem;const list=GUIDES.filter(g=>!fem||g.f);return topbar(t('guidesT'))+`<main class="stack"><div class="row wrap"><button class="pill ${fem?'on':''}" data-act="gf">${t('female')}</button><span class="tag demo">${t('sampleRating')}</span></div>

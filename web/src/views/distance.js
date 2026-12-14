@@ -1,4 +1,4 @@
-/* Screen "distance": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "distance": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { COORDS, L, PLACES, V, kmBetween, t, topbar, view } from '../legacy/app.js';
 export function install_distance_1(){
 V.distance=()=>{const ks=Object.keys(COORDS).filter(k=>PLACES[k]);const a=view.p.a||ks[0],b=view.p.b||ks[1];const km=kmBetween(a,b),road=km*1.35;const opt=(id,v)=>`<select id="${id}">${ks.map(k=>`<option value="${k}" ${k===v?'selected':''}>${L(PLACES[k])}</option>`).join('')}</select>`;

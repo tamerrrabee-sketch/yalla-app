@@ -20,85 +20,21 @@ import { install_ob1_1 } from '../views/ob1.js';
 import { install_ob2_1 } from '../views/ob2.js';
 import { install_ob3_1 } from '../views/ob3.js';
 import { install_home_1 } from '../views/home.js';
-import { install_visa_1 } from '../views/visa.js';
-import { install_arrival_1 } from '../views/arrival.js';
 import { install_trip_1 } from '../views/trip.js';
 import { install_explore_1 } from '../views/explore.js';
 import { install_place_1, install_place_2 } from '../views/place.js';
-import { install_guides_1 } from '../views/guides.js';
-import { install_guide_1 } from '../views/guide.js';
-import { install_move_1 } from '../views/move.js';
-import { install_checkout_1 } from '../views/checkout.js';
-import { install_confirmed_1 } from '../views/confirmed.js';
-import { install_ride_1 } from '../views/ride.js';
-import { install_bookings_1 } from '../views/bookings.js';
-import { install_report_1 } from '../views/report.js';
-import { install_price_1 } from '../views/price.js';
-import { install_eat_1 } from '../views/eat.js';
-import { install_stay_1 } from '../views/stay.js';
-import { install_care_1 } from '../views/care.js';
 import { install_help_1 } from '../views/help.js';
-import { install_join_1 } from '../views/join.js';
-import { install_rate_1 } from '../views/rate.js';
-import { install_privacy_1 } from '../views/privacy.js';
-import { install_careReq_1 } from '../views/careReq.js';
-import { install_settings_1 } from '../views/settings.js';
 import { install_tools_1 } from '../views/tools.js';
-import { install_saferide_1 } from '../views/saferide.js';
-import { install_fakecall_1 } from '../views/fakecall.js';
-import { install_embassy_1 } from '../views/embassy.js';
-import { install_plans_1 } from '../views/plans.js';
 import { install_before_1, install_before_2 } from '../views/before.js';
 import { install_packing_1, install_packing_2 } from '../views/packing.js';
 import { install_ramadan_1, install_ramadan_2 } from '../views/ramadan.js';
-import { install_metro_1 } from '../views/metro.js';
-import { install_transit_1 } from '../views/transit.js';
-import { install_shopping_1 } from '../views/shopping.js';
 import { install_passport_1, install_passport_2 } from '../views/passport.js';
-import { install_journal_1 } from '../views/journal.js';
-import { install_meds_1 } from '../views/meds.js';
-import { install_receipt_1 } from '../views/receipt.js';
 import { install_g_1, install_g_2 } from '../views/g.js';
-import { install_excards_1 } from '../views/excards.js';
-import { install_alarm_1 } from '../views/alarm.js';
-import { install_ecard_1 } from '../views/ecard.js';
-import { install_split_1 } from '../views/split.js';
 import { install_budget_1, install_budget_2 } from '../views/budget.js';
-import { install_bargain_1 } from '../views/bargain.js';
-import { install_tripprint_1 } from '../views/tripprint.js';
-import { install_favs_1 } from '../views/favs.js';
-import { install_distance_1 } from '../views/distance.js';
-import { install_hotelloc_1 } from '../views/hotelloc.js';
-import { install_nearby_1 } from '../views/nearby.js';
-import { install_units_1 } from '../views/units.js';
-import { install_numbers_1 } from '../views/numbers.js';
 import { install_bigtext_1, install_bigtext_2 } from '../views/bigtext.js';
-import { install_water_1 } from '../views/water.js';
-import { install_stats_1 } from '../views/stats.js';
 import { install_data_1, install_data_2 } from '../views/data.js';
 import { install_display_1, install_display_2 } from '../views/display.js';
-import { install_keys_1 } from '../views/keys.js';
-import { install_search_1 } from '../views/search.js';
-import { install_daymap_1 } from '../views/daymap.js';
-import { install_planqr_1 } from '../views/planqr.js';
-import { install_trips_1 } from '../views/trips.js';
-import { install_areas_1 } from '../views/areas.js';
-import { install_compare_1 } from '../views/compare.js';
-import { install_cash_1 } from '../views/cash.js';
-import { install_rates_1 } from '../views/rates.js';
-import { install_phrases_1 } from '../views/phrases.js';
-import { install_quiz_1 } from '../views/quiz.js';
-import { install_days_1 } from '../views/days.js';
-import { install_signs_1 } from '../views/signs.js';
-import { install_holidays_1 } from '../views/holidays.js';
-import { install_qibla_1 } from '../views/qibla.js';
-import { install_timer_1 } from '../views/timer.js';
-import { install_timeconv_1 } from '../views/timeconv.js';
-import { install_pins_1 } from '../views/pins.js';
-import { install_whatsnew_1 } from '../views/whatsnew.js';
-import { install_terms_1 } from '../views/terms.js';
-import { install_city_1 } from '../views/city.js';
-import { install_planner_1 } from '../views/planner.js';
+const __lazyAll=[];
 const ICON = "icons/mark.png";
 const LOGO = "icons/logo.webp";
 // ---------------- storage ----------------
@@ -189,30 +125,30 @@ install_ob1_1();
 install_ob2_1();
 install_ob3_1();
 install_home_1();
-install_visa_1();
-install_arrival_1();
+V.visa=__lazyView('visa',()=>import('../views/visa.js').then(m=>m.install_visa_1()));
+V.arrival=__lazyView('arrival',()=>import('../views/arrival.js').then(m=>m.install_arrival_1()));
 install_trip_1();
 install_explore_1();
 install_place_1();
-install_guides_1();
-install_guide_1();
-install_move_1();
-install_checkout_1();
-install_confirmed_1();
+V.guides=__lazyView('guides',()=>import('../views/guides.js').then(m=>m.install_guides_1()));
+V.guide=__lazyView('guide',()=>import('../views/guide.js').then(m=>m.install_guide_1()));
+V.move=__lazyView('move',()=>import('../views/move.js').then(m=>m.install_move_1()));
+V.checkout=__lazyView('checkout',()=>import('../views/checkout.js').then(m=>m.install_checkout_1()));
+V.confirmed=__lazyView('confirmed',()=>import('../views/confirmed.js').then(m=>m.install_confirmed_1()));
 let rideTimer=null;
-install_ride_1();
-install_bookings_1();
-install_report_1();
-install_price_1();
-install_eat_1();
-install_stay_1();
-install_care_1();
+V.ride=__lazyView('ride',()=>import('../views/ride.js').then(m=>m.install_ride_1()));
+V.bookings=__lazyView('bookings',()=>import('../views/bookings.js').then(m=>m.install_bookings_1()));
+V.report=__lazyView('report',()=>import('../views/report.js').then(m=>m.install_report_1()));
+V.price=__lazyView('price',()=>import('../views/price.js').then(m=>m.install_price_1()));
+V.eat=__lazyView('eat',()=>import('../views/eat.js').then(m=>m.install_eat_1()));
+V.stay=__lazyView('stay',()=>import('../views/stay.js').then(m=>m.install_stay_1()));
+V.care=__lazyView('care',()=>import('../views/care.js').then(m=>m.install_care_1()));
 install_help_1();
-install_join_1();
-install_rate_1();
-install_privacy_1();
-install_careReq_1();
-install_settings_1();
+V.join=__lazyView('join',()=>import('../views/join.js').then(m=>m.install_join_1()));
+V.rate=__lazyView('rate',()=>import('../views/rate.js').then(m=>m.install_rate_1()));
+V.privacy=__lazyView('privacy',()=>import('../views/privacy.js').then(m=>m.install_privacy_1()));
+V.careReq=__lazyView('careReq',()=>import('../views/careReq.js').then(m=>m.install_careReq_1()));
+V.settings=__lazyView('settings',()=>import('../views/settings.js').then(m=>m.install_settings_1()));
 // ---------------- render ----------------
 const app=document.getElementById('app');
 function render(){
@@ -369,7 +305,7 @@ function homeExtras(){loadHijri();let h='';const r=S.ride;
 install_tools_1();
 
 // safe ride check-in
-install_saferide_1();
+V.saferide=__lazyView('saferide',()=>import('../views/saferide.js').then(m=>m.install_saferide_1()));
 function sendLoc(msg){const p=emc();if(!p){toast(t('srNeedContact'));return}const w=window.open('','_blank');withPos(pos=>{const url='https://wa.me/'+p+'?text='+encodeURIComponent(msg+(pos?' https://maps.google.com/?q='+pos[0].toFixed(5)+','+pos[1].toFixed(5):''));if(w)w.location=url;else location.href=url})}
 function rideAsk(){if(document.getElementById('ride-ask'))return;try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}const o=document.createElement('div');o.className='overlay';o.id='ride-ask';o.innerHTML=`<div class="sheet stack" role="alertdialog" aria-label="${t('srAsk')}" style="text-align:center"><div class="b" style="font-size:20px">${t('srAsk')}</div><div class="small muted">${t('srAskD')}</div><button class="btn" data-act="xArrived">${t('srArrived')}</button><button class="btn sec" data-act="xExtend">${t('srExtend')}</button><button class="btn" style="background:var(--sos)" data-act="xRideHelp">${t('srHelp')}</button></div>`;document.body.appendChild(o)}
 function rideCheck(){const r=S.ride;if(!r)return;const now=Date.now();if(now>=r.until&&!r.asked){r.asked=now;save()}if(r.asked&&!r.sos){if(now-r.asked>10*60000){r.sos=1;save();const o=document.getElementById('ride-ask');if(o)o.remove();openSOS()}else rideAsk()}}
@@ -380,18 +316,18 @@ const FC={};
 function ringStart(){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=new A(),g=c.createGain();g.gain.value=0;g.connect(c.destination);[440,480].forEach(f=>{const o=c.createOscillator();o.frequency.value=f;o.connect(g);o.start()});FC.ctx=c;let on=false;const tick=()=>{on=!on;g.gain.setTargetAtTime(on?.18:0,c.currentTime,.02)};tick();FC.iv=setInterval(()=>{tick();setTimeout(tick,2000)},4000);setTimeout(tick,2000)}}catch(_){}try{FC.vb=setInterval(()=>navigator.vibrate&&navigator.vibrate([700,300,700]),2500);navigator.vibrate&&navigator.vibrate([700,300,700])}catch(_){}}
 function ringStop(){clearInterval(FC.iv);clearInterval(FC.vb);clearInterval(FC.tm);try{FC.ctx&&FC.ctx.close()}catch(_){}try{navigator.vibrate&&navigator.vibrate(0)}catch(_){}FC.ctx=null}
 function fakeCall(){const n=S.fcName||t('fcDefault');const o=document.createElement('div');o.className='fcall';o.id='fcall';o.setAttribute('role','dialog');o.innerHTML=`<div><div class="small" style="opacity:.75">${t('fcIncoming')}</div><div class="av">${esc(n[0]||'?')}</div><div style="font-size:30px;font-weight:600">${esc(n)}</div><div id="fc-tm" class="small" style="opacity:.75;margin-top:8px;min-height:18px"></div></div><div class="row" id="fc-btns" style="gap:70px;justify-content:center"><div><button class="cb" style="background:#E53935" data-act="xFcEnd" aria-label="${t('fcDecline')}">${ic('x','#fff',30)}</button><div class="xs" style="margin-top:8px">${t('fcDecline')}</div></div><div><button class="cb" style="background:#2E7D32" data-act="xFcAccept" aria-label="${t('fcAccept')}">${ic('phone','#fff',30)}</button><div class="xs" style="margin-top:8px">${t('fcAccept')}</div></div></div>`;document.body.appendChild(o);ringStart()}
-install_fakecall_1();
+V.fakecall=__lazyView('fakecall',()=>import('../views/fakecall.js').then(m=>m.install_fakecall_1()));
 
 // embassy finder (OpenStreetMap / Overpass, free)
 function loadEmb(force){if(LIVE.emb&&!force)return;const c=force?null:cacheGet('yalla-emb',7*86400000);if(c){LIVE.emb=c;return}LIVE.emb='loading';
  const q='[out:json][timeout:25];(nwr["diplomatic"="embassy"](29.85,31.0,30.25,31.6);nwr["amenity"="embassy"](29.85,31.0,30.25,31.6););out center tags;';
  fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.json()).then(j=>{const seen={};const v=(j.elements||[]).map(e=>{const g=e.tags||{};return {c:String(g.country||'').toUpperCase(),n:g.name||'',ne:g['name:en']||'',na:g['name:ar']||'',ph:g.phone||g['contact:phone']||'',w:g.website||g['contact:website']||'',lat:e.lat||(e.center&&e.center.lat),lon:e.lon||(e.center&&e.center.lon)}}).filter(x=>(x.n||x.ne)&&x.lat&&!seen[x.ne+x.n]&&(seen[x.ne+x.n]=1));v.sort((a,b)=>(a.ne||a.n).localeCompare(b.ne||b.n));LIVE.emb=v;cacheSet('yalla-emb',v);if(view.name==='embassy')render()}).catch(()=>{LIVE.emb='err';if(view.name==='embassy')render()})}
 const embRow=e=>`<div class="card"><div class="b small">${esc((S.lang==='ar'&&e.na)||e.ne||e.n)}</div><div class="row wrap" style="gap:8px;margin-top:8px">${e.ph?`<a class="tel ltr" href="tel:${esc(e.ph.split(/[;,]/)[0].replace(/[^\d+]/g,''))}">${ic('phone','#055C66',14)}${esc(e.ph.split(/[;,]/)[0])}</a>`:''}<a class="pill" href="https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lon}#map=17/${e.lat}/${e.lon}" target="_blank" rel="noopener">${t('ebMap')}</a>${/^https?:\/\//.test(e.w)?`<a class="pill" href="${esc(e.w)}" target="_blank" rel="noopener">${t('ebWeb')}</a>`:''}</div></div>`;
-install_embassy_1();
+V.embassy=__lazyView('embassy',()=>import('../views/embassy.js').then(m=>m.install_embassy_1()));
 
 // ready-made plans
 const PLANS={pl1:[[['pyramids','08:00'],['gem','12:30'],['felucca','17:30']]],pl2:[[['pyramids','08:00'],['gem','12:30'],['koshary','19:00']],[['citadel','09:00'],['azhar','11:30'],['khan','13:30'],['felucca','17:30']]],pl3:[[['pyramids','08:00'],['gem','12:30']],[['coptic','09:00'],['tahrir','12:00'],['felucca','17:30']],[['citadel','09:00'],['azhar','11:30'],['khan','13:30'],['koshary','19:00']]],pl4:[[['coptic','09:00'],['citadel','12:00'],['azhar','14:30'],['khan','16:30']]]};
-install_plans_1();
+V.plans=__lazyView('plans',()=>import('../views/plans.js').then(m=>m.install_plans_1()));
 
 // before you go
 install_before_1();
@@ -401,9 +337,9 @@ install_packing_1();
 
 // static guides
 install_ramadan_1();
-install_metro_1();
-install_transit_1();
-install_shopping_1();
+V.metro=__lazyView('metro',()=>import('../views/metro.js').then(m=>m.install_metro_1()));
+V.transit=__lazyView('transit',()=>import('../views/transit.js').then(m=>m.install_transit_1()));
+V.shopping=__lazyView('shopping',()=>import('../views/shopping.js').then(m=>m.install_shopping_1()));
 
 // my Egypt passport + share card
 function badges(n,m){return [[1,'bd1'],[3,'bd3'],[6,'bd6'],[m,'bdAll']].map(([x,k])=>`<span class="badge ${n>=x?'':'off'}">${n>=x?'★':'☆'} ${t(k)}</span>`).join('')}
@@ -417,15 +353,15 @@ function tripCard(){const W=1080,H=1350,c=document.createElement('canvas');c.wid
 function shareCard(){const c=tripCard();c.toBlob(b=>{if(!b)return;const f=new File([b],'yalla-trip.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Yalla',text:t('cardTitle')}).catch(()=>{});else{dlFile('yalla-trip.png','image/png',b);toast(t('cardSaved'))}},'image/png')}
 
 // travel journal
-install_journal_1();
+V.journal=__lazyView('journal',()=>import('../views/journal.js').then(m=>m.install_journal_1()));
 
 // medicine reminders (phone only)
-install_meds_1();
+V.meds=__lazyView('meds',()=>import('../views/meds.js').then(m=>m.install_meds_1()));
 function medIcs(){const now=new Date(),f=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),d0=now.toISOString().slice(0,10).replace(/-/g,'');const ev=S.meds.map((m,i)=>{const hhmm=m.t.replace(':','');return ['BEGIN:VEVENT','UID:med-'+i+'-'+d0+'@yalla','DTSTAMP:'+f(now),'DTSTART:'+d0+'T'+hhmm+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+t('mdTake',{n:m.n}).replace(/[,;\\]/g,' '),'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Yalla','END:VALARM','END:VEVENT'].join('\r\n')});
  dlFile('yalla-medicines.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Yalla//EN',...ev,'END:VCALENDAR'].join('\r\n'))}
 
 // receipt
-install_receipt_1();
+V.receipt=__lazyView('receipt',()=>import('../views/receipt.js').then(m=>m.install_receipt_1()));
 
 // actions for the v3 tools
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;if(a[0]!=='x')return;
@@ -500,56 +436,56 @@ install_g_1();
 
 // safety
 const ECAR=['محتاج دكتور','من فضلك اطلب الإسعاف','من فضلك اطلب الشرطة','أنا تايه. ممكن تساعدني؟','عندي حساسية من الأكل ده','من فضلك وصّلني لمستشفى'];
-install_excards_1();
-install_alarm_1();
-install_ecard_1();
+V.excards=__lazyView('excards',()=>import('../views/excards.js').then(m=>m.install_excards_1()));
+V.alarm=__lazyView('alarm',()=>import('../views/alarm.js').then(m=>m.install_alarm_1()));
+V.ecard=__lazyView('ecard',()=>import('../views/ecard.js').then(m=>m.install_ecard_1()));
 
 // money
-install_split_1();
+V.split=__lazyView('split',()=>import('../views/split.js').then(m=>m.install_split_1()));
 function splitCalc(){const T=+(document.getElementById('sp-total')||{}).value||0,n=Math.max(1,+(document.getElementById('sp-n')||{}).value||1),tp=+(document.getElementById('sp-tip')||{}).value||0;view.p.tot=T||'';view.p.n=n;view.p.tip=tp;const o=document.getElementById('sp-out');if(o)o.textContent=T?egp(Math.ceil(T*(1+tp/100)/n)):'—'}
 install_budget_1();
-install_bargain_1();
+V.bargain=__lazyView('bargain',()=>import('../views/bargain.js').then(m=>m.install_bargain_1()));
 function bargainCalc(){const a=+(document.getElementById('bg-ask')||{}).value||0;view.p.ask=a||'';const o=document.getElementById('bg-open'),f=document.getElementById('bg-fair');if(!o)return;o.textContent=a?egp(Math.round(a*.5/5)*5):'—';f.textContent=a?egp(Math.round(a*.6/5)*5)+' – '+egp(Math.round(a*.75/5)*5):'—'}
 
 // trip extras
-install_tripprint_1();
+V.tripprint=__lazyView('tripprint',()=>import('../views/tripprint.js').then(m=>m.install_tripprint_1()));
 function tripIcs(){const a=S.profile.arrive;if(!a){toast(t('bgNoDate'));go('ob1');return}const f=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const ev=[];S.itin.forEach((day,i)=>{const d=tripDate(i).replace(/-/g,'');day.forEach((x,j)=>{if(!PLACES[x.id])return;ev.push(['BEGIN:VEVENT','UID:trip-'+i+'-'+j+'-'+x.id+'@yalla','DTSTAMP:'+f(new Date()),'DTSTART;TZID=Africa/Cairo:'+d+'T'+x.time.replace(':','')+'00','DURATION:PT2H','SUMMARY:'+L(PLACES[x.id]).replace(/[,;\\]/g,' '),'LOCATION:'+(COORDS[x.id]?COORDS[x.id].join('\\,'):''),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Yalla','END:VALARM','END:VEVENT'].join('\r\n'))})});dlFile('yalla-trip.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Yalla//EN',...ev,'END:VCALENDAR'].join('\r\n'))}
 
 // places: saved, recent, distance, hotel, nearby
 const plRow=k=>`<button class="list-item" data-act="place" data-id="${k}"><div class="thumb" style="${thumbBg(k,PLACES[k].color,1)}"></div><div style="flex:1"><div class="b">${L(PLACES[k])}</div><div class="xs muted">${L(PLACES[k].area)}${openBadge(k)}</div></div></button>`;
-install_favs_1();
+V.favs=__lazyView('favs',()=>import('../views/favs.js').then(m=>m.install_favs_1()));
 const _vPlace=V.place;install_place_2();
-install_distance_1();
-install_hotelloc_1();
+V.distance=__lazyView('distance',()=>import('../views/distance.js').then(m=>m.install_distance_1()));
+V.hotelloc=__lazyView('hotelloc',()=>import('../views/hotelloc.js').then(m=>m.install_hotelloc_1()));
 function loadNearby(){LIVE.nb={st:'loading'};withPos(pos=>{if(!pos){LIVE.nb={st:'noloc'};if(view.name==='nearby')render();return}const ck='yalla-nb-'+pos[0].toFixed(2)+','+pos[1].toFixed(2),c=cacheGet(ck,1800000);if(c){LIVE.nb={st:'ok',v:c,pos};if(view.name==='nearby')render();return}
  const q=`[out:json][timeout:25];(nwr["amenity"~"^(pharmacy|atm|hospital|clinic)$"](around:2000,${pos[0]},${pos[1]}););out center tags;`;
  fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}}).then(r=>r.json()).then(j=>{const v=(j.elements||[]).map(e=>{const g=e.tags||{};return {a:g.amenity,n:(S.lang==='ar'&&g['name:ar'])||g['name:en']||g.name||'',lat:e.lat||(e.center&&e.center.lat),lon:e.lon||(e.center&&e.center.lon)}}).filter(x=>x.lat);cacheSet(ck,v);LIVE.nb={st:'ok',v,pos};if(view.name==='nearby')render()}).catch(()=>{LIVE.nb={st:'err'};if(view.name==='nearby')render()})})}
-install_nearby_1();
-install_units_1();
+V.nearby=__lazyView('nearby',()=>import('../views/nearby.js').then(m=>m.install_nearby_1()));
+V.units=__lazyView('units',()=>import('../views/units.js').then(m=>m.install_units_1()));
 const r2=x=>Math.round(x*100)/100;const UCONV={c:v=>r2(v*9/5+32),f:v=>r2((v-32)*5/9),km:v=>r2(v*.621371),mi:v=>r2(v/.621371),kg:v=>r2(v*2.20462),lb:v=>r2(v/2.20462),m:v=>r2(v*3.28084),ft:v=>r2(v/3.28084)};const UPAIR={c:'f',f:'c',km:'mi',mi:'km',kg:'lb',lb:'kg',m:'ft',ft:'m'};
 
 // language
 const NUMS=[[0,'صفر'],[1,'واحد'],[2,'اتنين'],[3,'تلاتة'],[4,'أربعة'],[5,'خمسة'],[6,'ستة'],[7,'سبعة'],[8,'تمانية'],[9,'تسعة'],[10,'عشرة'],[20,'عشرين'],[50,'خمسين'],[100,'مية'],[200,'ميتين'],[500,'خمسمية'],[1000,'ألف']];
-install_numbers_1();
+V.numbers=__lazyView('numbers',()=>import('../views/numbers.js').then(m=>m.install_numbers_1()));
 install_bigtext_1();
 
 // health / comfort
-install_water_1();
+V.water=__lazyView('water',()=>import('../views/water.js').then(m=>m.install_water_1()));
 LIVE.lastWater=Date.now();setInterval(()=>{if(S.water&&Date.now()-LIVE.lastWater>S.water*60000){LIVE.lastWater=Date.now();toast(t('waMsg'));try{navigator.vibrate&&navigator.vibrate(300)}catch(_){}}},30000);
 
 // me & data
-install_stats_1();
+V.stats=__lazyView('stats',()=>import('../views/stats.js').then(m=>m.install_stats_1()));
 install_data_1();
 function applyDisp(){const h=document.documentElement;h.classList.toggle('y-hc',!!S.hc);h.classList.toggle('y-rm',!!S.rm);h.classList.toggle('y-er',!!S.er)}applyDisp();
 install_display_1();
-install_keys_1();
+V.keys=__lazyView('keys',()=>import('../views/keys.js').then(m=>m.install_keys_1()));
 const SEARCH_TOOLS=[['saferide','srT'],['fakecall','fcT'],['embassy','ebT'],['plans','plT'],['before','bgT'],['packing','pkT'],['ramadan','rmT'],['metro','mtT'],['transit','gaT'],['shopping','shT'],['passport','ppT'],['journal','jnT'],['meds','mdT'],['excards','ecT'],['alarm','alT'],['ecard','ecardT'],['split','splitT'],['budget','bdT'],['bargain','bgnT'],['nearby','nbT'],['distance','dsT'],['hotelloc','hlocT'],['favs','favT'],['units','unT'],['numbers','numT'],['bigtext','bigT'],['water','waT'],['stats','stT'],['data','dataT'],['display','dispT'],['keys','kbT'],['guides','guidesT'],['visa','qa_visa'],['price','qa_price'],['care','qa_care'],['bookings','bookingsT'],['settings','settings']];
 function searchResults(q){q=(q||'').toLowerCase().trim();if(!q)return '';const hit=s=>String(s).toLowerCase().includes(q);
  const pl=Object.keys(PLACES).filter(k=>hit(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k])+' '+L(PLACES[k].area))).map(plRow);
  const tlz=SEARCH_TOOLS.filter(([v,k])=>hit(t(k))).map(([v,k])=>`<button class="list-item" data-act="go" data-v="${v}"><div style="flex:1" class="b">${t(k)}</div></button>`);
  const gd=Object.keys({sc:1,lp:1,hl:1,mn:1,cs:1,fd:1,wm:1,ag:1}).filter(id=>hit(t(gGuide(id))+' '+t(id+'L'))).map(id=>`<button class="list-item" data-act="go" data-v="g" data-id="${id}"><div style="flex:1" class="b">${t(gGuide(id))}</div></button>`);
  const all=[...pl,...tlz,...gd];return all.length?`<div class="stack">${all.join('')}</div>`:`<div class="card empty">${t('srchNone')}</div>`}
-install_search_1();
+V.search=__lazyView('search',()=>import('../views/search.js').then(m=>m.install_search_1()));
 
 // actions
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;if(a[0]!=='x')return;
@@ -624,39 +560,39 @@ function tripExtras(d){const items=S.itin[d]||[],fees=items.reduce((a,x)=>a+((PL
  <input id="day-name" data-d="${d}" maxlength="40" placeholder="${t('dayName')}" value="${esc(S.dayNames[d]||'')}" style="margin-top:10px;height:40px">
  <div class="row wrap small muted" style="gap:14px;margin-top:8px"><span>${t('tripStops',{n:items.length})}</span>${fees?`<span>${t('dayFees')}: <b class="ltr">${egp(fees)}</b></span>`:''}${km?`<span>${t('dayKm')}: <b class="ltr">${km.toFixed(1)} km</b></span>`:''}<span>${t('tripTotals')}: <b class="ltr">${egp(fullTripFees())}</b></span></div>
  ${f&&f[0]>=35?`<div class="warn" style="margin-top:8px">${t('hotDay')}</div>`:''}${freeGaps(items).map(g=>`<div class="info" style="margin-top:8px">${t('freeTime',{a:'<span class="ltr">'+g.a+'</span>',b:'<span class="ltr">'+g.b+'</span>'})}${g.near?` · <a href="#" data-act="place" data-id="${g.near}">${t('freeTry',{p:L(PLACES[g.near])})}</a>`:''}</div>`).join('')}`}
-install_daymap_1();
+V.daymap=__lazyView('daymap',()=>import('../views/daymap.js').then(m=>m.install_daymap_1()));
 function drawDayMap(){const el=document.getElementById('dmap'),LF=window.L;if(!el||!LF||el._done)return;el._done=1;const m=LF.map(el,{scrollWheelZoom:false}).setView([30.04,31.24],11);LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(m);
  const pts=(S.itin[view.p.day||0]||[]).filter(x=>COORDS[x.id]).map(x=>COORDS[x.id]);pts.forEach((p,i)=>LF.marker(p,{icon:LF.divIcon({className:'',html:`<div style="width:28px;height:28px;border-radius:14px;background:#055C66;color:#fff;display:grid;place-items:center;font-weight:800;border:2px solid #fff">${i+1}</div>`,iconSize:[28,28]})}).addTo(m));if(pts.length>1){LF.polyline(pts,{color:'#C98A2E',weight:4,dashArray:'6 8'}).addTo(m);m.fitBounds(pts,{padding:[30,30]})}else if(pts.length)m.setView(pts[0],14);setTimeout(()=>m.invalidateSize(),80)}
 const planCode=()=>S.itin.map(day=>day.filter(x=>PLACES[x.id]).map(x=>x.id+'@'+String(x.time||'').replace(':','')).join(',')).join(';');
 const planLink=()=>location.origin+location.pathname+'#plan='+encodeURIComponent(planCode());
 function parsePlan(c){try{const days=decodeURIComponent(c).split(';').slice(0,30).map(d=>d?d.split(',').map(x=>{const [id,tm]=x.split('@');return PLACES[id]&&/^\d{4}$/.test(tm)?{id,time:tm.slice(0,2)+':'+tm.slice(2)}:null}).filter(Boolean):[]);return days.some(d=>d.length)?days:null}catch(_){return null}}
 if(location.hash.startsWith('#plan=')){LIVE.shared=parsePlan(location.hash.slice(6));history.replaceState(null,'',location.pathname+location.search)}
-install_planqr_1();
-install_trips_1();
+V.planqr=__lazyView('planqr',()=>import('../views/planqr.js').then(m=>m.install_planqr_1()));
+V.trips=__lazyView('trips',()=>import('../views/trips.js').then(m=>m.install_trips_1()));
 
 // places
 function placeMore(k){const p=PLACES[k],c=COORDS[k],r=S.prate[k]||0;let h=`<div class="card stack" style="gap:8px"><div class="row between"><span class="b small">${t('myRating')}</span><span class="stars">${[1,2,3,4,5].map(n=>`<button class="${n<=r?'on':''}" data-act="xRate" data-id="${k}" data-n="${n}" aria-label="${n}">★</button>`).join('')}</span></div>${p.entry&&conv(p.entry)?`<div class="row between small"><span>${t('entry')}</span><b class="ltr">${conv(p.entry)}</b></div>`:''}${p.access?`<span class="tag">♿ ${t('sfBadge')}</span>`:''}</div>`;
  if(c)h+=`<div class="row wrap" style="gap:8px"><a class="pill" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${c[0]}&mlon=${c[1]}#map=17/${c[0]}/${c[1]}">OpenStreetMap</a><a class="pill" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=${c[0]},${c[1]}&q=${encodeURIComponent(p.en)}">Apple Maps</a><button class="pill" data-act="xCopyC" data-id="${k}">${t('copyCoords')}</button></div>`;
  const near=Object.keys(COORDS).filter(x=>x!==k&&PLACES[x]&&kmBetween(k,x)<=2).sort((a,b)=>kmBetween(k,a)-kmBetween(k,b)).slice(0,4),same=Object.keys(PLACES).filter(x=>x!==k&&PLACES[x].cat===p.cat&&!near.includes(x)).slice(0,4);
  if(near.length)h+=`<div class="sec-title">${t('nearHere')}</div><div class="stack">${near.map(plRow).join('')}</div>`;if(same.length)h+=`<div class="sec-title">${t('sameKind')}</div><div class="stack">${same.map(plRow).join('')}</div>`;return h}
-install_areas_1();
-install_compare_1();
+V.areas=__lazyView('areas',()=>import('../views/areas.js').then(m=>m.install_areas_1()));
+V.compare=__lazyView('compare',()=>import('../views/compare.js').then(m=>m.install_compare_1()));
 
 // money
 const _vBudget=V.budget;install_budget_2();
 const NOTES=[200,100,50,20,10,5,1];
-install_cash_1();
-install_rates_1();
+V.cash=__lazyView('cash',()=>import('../views/cash.js').then(m=>m.install_cash_1()));
+V.rates=__lazyView('rates',()=>import('../views/rates.js').then(m=>m.install_rates_1()));
 
 // language
-install_phrases_1();
-install_quiz_1();
-install_days_1();
-install_signs_1();
+V.phrases=__lazyView('phrases',()=>import('../views/phrases.js').then(m=>m.install_phrases_1()));
+V.quiz=__lazyView('quiz',()=>import('../views/quiz.js').then(m=>m.install_quiz_1()));
+V.days=__lazyView('days',()=>import('../views/days.js').then(m=>m.install_days_1()));
+V.signs=__lazyView('signs',()=>import('../views/signs.js').then(m=>m.install_signs_1()));
 const _vBig=V.bigtext;install_bigtext_2();
 
 // culture & calendar
-install_holidays_1();
+V.holidays=__lazyView('holidays',()=>import('../views/holidays.js').then(m=>m.install_holidays_1()));
 const calDate=cal=>{try{return new Intl.DateTimeFormat((LOCALE[S.lang]||'en-GB')+'-u-ca-'+cal,{day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(_){return ''}};
 const _tc2=todayCard2;todayCard2=function(){const h=_tc2();return h.replace(/<\/div>$/,`<div>📅 ${t('hijri')}: <b>${calDate('islamic-umalqura')}</b></div><div>✝️ ${t('copticD')}: <b>${calDate('coptic')}</b></div></div>`)};
 function daysToRamadan(){try{const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric'});for(let i=0;i<400;i++){const d=new Date(Date.now()+i*86400000),p=f.formatToParts(d);const m=+p.find(x=>x.type==='month').value,dd=+p.find(x=>x.type==='day').value;if(m===9)return i===0||dd===1?(dd===1?i:0):0}}catch(_){}return null}
@@ -665,23 +601,23 @@ function tipOfDay(){const all=[...tl('tipL'),...tl('csL'),...tl('mnL'),...tl('hl
 
 // handy tools
 function qiblaBearing(p){const r=x=>x*Math.PI/180,K=[21.4225,39.8262];const la=r(p[0]),lo=r(p[1]),kla=r(K[0]),klo=r(K[1]);const y=Math.sin(klo-lo),x=Math.cos(la)*Math.tan(kla)-Math.sin(la)*Math.cos(klo-lo);return (Math.atan2(y,x)*180/Math.PI+360)%360}
-install_qibla_1();
+V.qibla=__lazyView('qibla',()=>import('../views/qibla.js').then(m=>m.install_qibla_1()));
 function startCompass(){const b=qiblaBearing(LIVE.pos||[30.0444,31.2357]);const on=e=>{const h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?360-e.alpha:null);const el=document.getElementById('qb-ar');if(h==null||!el)return;el.style.transform=`rotate(${b-h-90}deg)`};
  const go2=()=>{window.addEventListener('deviceorientationabsolute',on);window.addEventListener('deviceorientation',on);setTimeout(()=>{const n=document.getElementById('qb-note');if(n&&!LIVE.qbSeen)n.textContent=t('qbNo')},3000)};
  window.addEventListener('deviceorientation',()=>LIVE.qbSeen=1,{once:true});withPos(()=>{});
  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().then(s=>s==='granted'?go2():toast(t('qbNo'))).catch(()=>toast(t('qbNo')));else go2()}
 const TM={};
-install_timer_1();
+V.timer=__lazyView('timer',()=>import('../views/timer.js').then(m=>m.install_timer_1()));
 function tmTick(){const el=document.getElementById('tm-show');if(!TM.end)return;const left=Math.max(0,TM.end-Date.now());if(el)el.textContent=String(Math.floor(left/60000)).padStart(2,'0')+':'+String(Math.floor(left/1000)%60).padStart(2,'0');if(!left){TM.end=0;clearInterval(TM.iv);toast(t('tmDone'));try{navigator.vibrate&&navigator.vibrate([500,200,500,200,500])}catch(_){}try{const A=window.AudioContext||window.webkitAudioContext,c=new A(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},900)}catch(_){}}}
 const _vPack=V.packing;install_packing_2();
 const _vBefore=V.before;install_before_2();
 const TZS=['Europe/London','Europe/Berlin','Europe/Paris','Europe/Moscow','Asia/Riyadh','Asia/Dubai','Asia/Shanghai','Asia/Tokyo','Asia/Kolkata','America/New_York','America/Los_Angeles','Australia/Sydney'];
-install_timeconv_1();
+V.timeconv=__lazyView('timeconv',()=>import('../views/timeconv.js').then(m=>m.install_timeconv_1()));
 if(navigator.getBattery)navigator.getBattery().then(b=>{const chk=()=>{if(b.level<.2&&!b.charging&&!LIVE.batWarned){LIVE.batWarned=1;toast(t('batLow'))}};chk();b.addEventListener('levelchange',chk)}).catch(()=>{});
 
 // personal
-install_pins_1();
-install_whatsnew_1();
+V.pins=__lazyView('pins',()=>import('../views/pins.js').then(m=>m.install_pins_1()));
+V.whatsnew=__lazyView('whatsnew',()=>import('../views/whatsnew.js').then(m=>m.install_whatsnew_1()));
 function homeExtras3(){let h='';if(LIVE.shared)h+=`<div class="card stack" style="gap:8px;border-color:var(--gold);margin-bottom:14px"><div class="b">${t('sharedPlan')}</div><div class="xs muted">${LIVE.shared.map((d,i)=>t('day',{n:i+1})+': '+d.map(x=>L(PLACES[x.id])).join(', ')).join(' · ')}</div><div class="row" style="gap:8px"><button class="btn sm" data-act="xUseShared">${t('usePlan')}</button><button class="btn sm sec" data-act="xDropShared">${t('notNow')}</button></div></div>`;
  if(!S.tipsSeen)h+=`<div class="card stack" style="gap:6px;margin-bottom:14px;border-color:var(--teal)"><div class="b">💡 ${t('wnT')}</div>${bullets(tl('tipL'))}<div class="row" style="gap:8px"><button class="btn sm" data-act="xTipsSeen">${t('gotIt')}</button><button class="btn sm sec" data-act="go" data-v="whatsnew">${t('wnT')}</button></div></div>`;
  const pins=S.pins.map(v=>SEARCH_TOOLS.find(x=>x[0]===v)).filter(Boolean);if(pins.length)h+=`<div class="sec-title" style="margin-top:0">${t('pinned')}</div><div class="tgrid" style="margin-bottom:14px">${pins.map(([v,k])=>`<button class="qa" data-act="go" data-v="${v}">${ic('bulb','#0E6E6B')}${t(k)}</button>`).join('')}</div>`;
@@ -767,7 +703,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 
 // ---------------- v7: real provider bookings ----------------
 function stLabel(b){const st=b.status==='confirmed'&&b.pid?'waiting':b.status;return t('status_'+st)+(b.pnote?` · <span class="xs">${esc(b.pnote)}</span>`:'')}
-install_terms_1();
+V.terms=__lazyView('terms',()=>import('../views/terms.js').then(m=>m.install_terms_1()));
 SEARCH_TOOLS.push(['terms','termsT']);
 // status changes from the provider arrive through the cloud layer
 window.addEventListener('yalla-booking-status',e=>{const {b,prev}=e.detail||{};if(!b||b.status===prev)return;const m={accepted:'bkAccepted',declined:'bkDeclined',started:'bkStarted',completed:'bkDone'}[b.status];if(m){toast(t(m));try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(_){}try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Yalla',{body:t(m),icon:'icons/icon-192.png'})}catch(_){}}if(['bookings','confirmed','home'].includes(view.name))render()});
@@ -815,7 +751,7 @@ function homeV9(){const cnt=c=>Object.keys(PLACES).filter(k=>cityOf(k)===c).leng
  return h+'<div style="height:6px"></div>'}
 function plansV9(){return topbar(t('plT'))+`<main class="stack"><div class="small muted" style="line-height:1.5">${t('plD')}</div><div class="plgrid">${Object.keys(PLANS).map(k=>{const D=PLANS[k],ids=[...new Set(D.flat().map(x=>x[0]))].filter(i=>PLACES[i]),ph=ids.filter(i=>PHOTOS[i]).slice(0,3),c=ids.length?cityOf(ids[0]):'cairo',n=D.flat().length;
  return `<div class="plc"><div class="plimg n${ph.length}">${ph.map(i=>`<img src="photos/${i}.webp" loading="lazy" alt="">`).join('')}<span class="pgrad"></span><div class="pover"><span class="hxchip sm">${t('city_'+c)}</span><div class="pn">${t(k)}</div><div class="pa">${t('nStops',{n})}</div></div></div><div class="plbody">${D.map((d,i)=>`<div class="pld"><div class="xs b up">${t('day',{n:i+1})}</div><ol class="tl">${d.map(([id,tm])=>`<li><span class="ltr tm">${tm}</span><span>${esc(L(PLACES[id]))}</span></li>`).join('')}</ol></div>`).join('')}<button class="btn sm ${view.p.sure===k?'':'sec'}" data-act="xPlan" data-k="${k}">${view.p.sure===k?t('plSure'):t('plLoad')}</button></div></div>`}).join('')}</div></main>`}
-install_city_1();
+V.city=__lazyView('city',()=>import('../views/city.js').then(m=>m.install_city_1()));
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;
  if(a==='xCity')go('city',{id:d.id});else if(a==='xCityExp')go('explore',{city:d.id});else if(a==='xCityMap')go('explore',{city:d.id,mode:'map'})});
 document.addEventListener('submit',e=>{if(e.target.matches&&e.target.matches('form[data-hq]')){e.preventDefault();const q=((document.getElementById('hq')||{}).value||'').trim().slice(0,60);go('explore',q?{q}:{})}});
@@ -872,7 +808,7 @@ function planBuild(days,cities,pace){const per={relax:2,bal:3,full:4}[pace]||3,s
  for(let left=days-al.length;left>0;left--)al.slice().sort((x,y)=>y.n/y.d-x.n/x.d)[0].d++;
  const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');const out=[];
  al.forEach(a=>{const rest=nnOrder(pool(a.c),a.c),extra=Object.keys(PLACES).filter(k=>cityOf(k)===a.c&&PLACES[k].cat!=='sight');for(let i=0;i<a.d;i++){let take=rest.splice(0,per);if(!take.length)take=extra.splice(0,1);out.push(take.map((id,j)=>({id,time:hm(start+j*step)})))}});return out}
-install_planner_1();
+V.planner=__lazyView('planner',()=>import('../views/planner.js').then(m=>m.install_planner_1()));
 function spCta(){return `<button class="spcta" data-act="go" data-v="planner"><span class="spi sm">${ic('spark','#fff',22)}</span><span style="flex:1;min-width:0"><span class="b" style="display:block;font-size:16px">${t('spT')}</span><span class="xs" style="opacity:.85">${t('spCardD')}</span></span><span class="fxa">→</span></button>`}
 // --- stamp book ---
 install_passport_2();
@@ -1005,3 +941,7 @@ document.addEventListener('change',e=>{if(e.target&&/^md-/.test(e.target.id)){S.
 loadTripData();
 window.dispatchEvent(new Event('yalla-app-ready'));
 export { CITY_IMG, CITY_KEYS, COORDS, ECAR, FAIR, FOOD, GAR, GG, GUIDES, HOSP, L, LANGS, LIVE, LOCALE, LOGO, LSHORT, NAT, NOTES, NUMS, PHOTOS, PHR, PHRASES, PLACES, PLANS, RATES, RIDES, S, SEARCH_TOOLS, SIGHTS, SIGNS, STAYS, SYM, T3, TM, TZS, UCONV, V, _vBefore, _vBig, _vBudget, _vData, _vDisp, _vPack, _vPlace, _vRam, acctCard, appendMain, badges, bullets, canCancel, cityOf, cityWx, codeOf, conv, daysToRamadan, demoTag, distKm, dshort, eaDigits, egp, embRow, emc, esc, fileSize, fmtWhen, gGuide, goldCard, heroV9, hm, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, isOpen, kmBetween, legChip, loadEmb, loadHijri, loadNearby, loadSun, minWhen, nearRail, nowCard, openBadge, pCard, plRow, placeChips, placeMore, planLink, plansV9, prBar, profHero, prog, qiblaBearing, recentToolsRow, render, save, searchResults, seasonCard, spCta, stLabel, steps, storiesV10, sugRail, sunCard, t, thumbBg, tickerV12, tl, todayCard2, toolsMore, toolsV6, topbar, tripClosed, tripDate, tripExtras, tripHeroV10, tripHijri, trustV9, view, wxIcon };
+// Lazy screens (Phase 3 step 6, generated by tools/split_web_views.mjs). __lazyAll is declared before the first stub.
+function __lazyView(name,load){let p=null;const start=()=>p||(p=load().then(()=>{if(view.name===name&&V[name]!==stub)render()},e=>{p=null;throw e}));
+ const stub=()=>{start().catch(()=>{});return topbar(t('loading'))+'<main class="stack" aria-busy="true"></main>'};__lazyAll.push(start);return stub}
+{let on=false;const all=()=>{if(on)return;on=true;(window.requestIdleCallback||setTimeout)(()=>__lazyAll.forEach(f=>f().catch(()=>{})))};['pointerdown','keydown'].forEach(e=>addEventListener(e,all,{once:true,passive:true,capture:true}))}

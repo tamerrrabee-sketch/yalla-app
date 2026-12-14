@@ -1,4 +1,4 @@
-/* Screen "city": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "city": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { CITY_IMG, CITY_KEYS, LSHORT, PHOTOS, PLACES, PLANS, S, V, cityOf, cityWx, goldCard, ic, pCard, seasonCard, t, thumbBg, view } from '../legacy/app.js';
 export function install_city_1(){
 V.city=()=>{const c=CITY_KEYS.includes(view.p.id)?view.p.id:'cairo',ks=Object.keys(PLACES).filter(k=>cityOf(k)===c).sort((a,b)=>(PHOTOS[b]?1:0)-(PHOTOS[a]?1:0)),w=cityWx(c),pl=Object.keys(PLANS).filter(k=>{const f=PLANS[k][0]&&PLANS[k][0][0];return f&&PLACES[f[0]]&&cityOf(f[0])===c});

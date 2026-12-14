@@ -1,4 +1,4 @@
-/* Screen "nearby": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "nearby": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { LIVE, V, esc, loadNearby, t, topbar } from '../legacy/app.js';
 export function install_nearby_1(){
 V.nearby=()=>{if(!LIVE.nb)loadNearby();const N=LIVE.nb;let body;if(N.st==='loading')body=`<div class="card empty">${t('nbLoading')}</div>`;else if(N.st==='noloc')body=`<div class="warn">${t('nbNeedLoc')}</div><button class="btn sec" data-act="xNbRetry">${t('xRetry')}</button>`;else if(N.st==='err')body=`<div class="warn">${t('ebErr')}</div><button class="btn sec" data-act="xNbRetry">${t('xRetry')}</button>`;

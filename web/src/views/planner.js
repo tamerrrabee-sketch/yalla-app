@@ -1,4 +1,4 @@
-/* Screen "planner": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "planner": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { CITY_IMG, CITY_KEYS, L, PHOTOS, PLACES, S, V, cityOf, esc, ic, t, topbar, view } from '../legacy/app.js';
 export function install_planner_1(){
 V.planner=()=>{const p=view.p;if(!p.days)p.days=Math.min(10,Math.max(1,+S.profile.days||4));if(!p.cities)p.cities=['cairo','luxor','aswan'];if(!p.pace)p.pace='bal';

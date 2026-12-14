@@ -2,7 +2,7 @@
 // Static files the app loads at run time by fixed URL (service worker, config, cloud sync, language packs,
 // icons, photos, provider/admin pages) are copied unchanged from the repository root.
 import { defineConfig, type Plugin } from 'vite';
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,18 +12,25 @@ const ROOT = resolve(HERE, '..');
 export const STATIC = ['config.js', 'sw.js', 'manifest.webmanifest', 'provider.html', 'admin.html', 'js', 'lang', 'icons', 'photos'];
 
 function copyStatic(): Plugin {
+  let emitted: string[] = [];
   return {
     name: 'yalla-copy-static',
     apply: 'build',
+    writeBundle(_opts, bundle) {
+      // Every JS/CSS file of this build: the entry bundle and (step 6) one chunk per lazily loaded screen.
+      emitted = Object.keys(bundle).filter(n => /^[\w-]+\.(js|css)$/.test(n)).sort();
+    },
     closeBundle() {
       for (const f of STATIC) {
         const src = resolve(ROOT, f);
         if (existsSync(src)) cpSync(src, resolve(HERE, 'dist', f), { recursive: true });
       }
       // Offline: the old page had its script and styles inline, so caching index.html was enough. The bundle is now
-      // in separate files that the page loads before the service worker is installed, so precache them too.
-      const bundle = readdirSync(resolve(HERE, 'dist')).filter(n => /^index-[\w-]+\.(js|css)$/.test(n));
-      if (bundle.length < 2) throw new Error('bundle files not found in dist/');
+      // in separate files that the page loads before the service worker is installed, so precache them too
+      // (including the lazily loaded screen chunks, so every screen still opens offline after the first visit).
+      const bundle = emitted;
+      if (!bundle.some(n => /^index-[\w-]+\.js$/.test(n)) || !bundle.some(n => n.endsWith('.css'))) throw new Error('bundle files not found');
+      for (const n of bundle) if (!existsSync(resolve(HERE, 'dist', n))) throw new Error('missing ' + n);
       const sw = resolve(HERE, 'dist', 'sw.js');
       const code = readFileSync(sw, 'utf8');
       const marker = "const SHELL = ['./', 'index.html', ";

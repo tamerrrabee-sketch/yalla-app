@@ -1,4 +1,4 @@
-/* Screen "saferide": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "saferide": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { S, V, emc, esc, hm, t, topbar, view } from '../legacy/app.js';
 export function install_saferide_1(){
 V.saferide=()=>{const r=S.ride;if(r)return topbar(t('srT'))+`<main class="stack"><div class="card" style="border-color:var(--teal)"><div class="b">${t('srOn',{t:hm(new Date(r.until))})}</div>${r.note?`<div class="small muted" style="margin-top:4px">${esc(r.note)}</div>`:''}</div><button class="btn" data-act="xArrived">${t('srArrived')}</button><button class="btn sec" data-act="xShareLoc">${t('srShareAgain')}</button><button class="btn sec" data-act="xExtend">${t('srExtend')}</button><button class="btn" style="background:var(--sos)" data-act="xRideHelp">${t('srHelp')}</button></main>`;

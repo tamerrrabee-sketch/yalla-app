@@ -45,9 +45,10 @@ jobs:
         run: npm run build
       - name: Install browser
         run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: Smoke test and golden render on the Vite build
+      - name: Smoke test, golden render and lazy screens on the Vite build
         run: |
           (cd web/dist && python -m http.server 8765 &)
           sleep 1
           python tests/smoke.py
           python tests/golden/snapshot.py check
+          python tests/lazy_check.py

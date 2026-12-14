@@ -1,4 +1,4 @@
-/* Screen "price": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "price": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { FAIR, L, RATES, S, V, conv, egp, esc, prBar, t, topbar, view } from '../legacy/app.js';
 export function install_price_1(){
 V.price=()=>{const q=(view.p.q||'').toLowerCase();const items=FAIR.filter(f=>!q||f.en.toLowerCase().includes(q)||f.ar.includes(q));const bill=view.p.bill||300,pct=view.p.pct||10;

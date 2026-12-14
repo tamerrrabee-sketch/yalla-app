@@ -1,4 +1,4 @@
-/* Screen "holidays": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+/* Screen "holidays": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
 import { LIVE, LOCALE, S, V, esc, render, t, topbar, view } from '../legacy/app.js';
 export function install_holidays_1(){
 V.holidays=()=>{const y=new Date().getFullYear(),hk='yalla-hol-'+y;let h=null;try{h=JSON.parse(localStorage.getItem(hk)||'null')}catch(_){}if(!h&&!LIVE.holLoading){LIVE.holLoading=1;fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/EG').then(r=>r.json()).then(l=>{try{localStorage.setItem(hk,JSON.stringify(l))}catch(_){}if(view.name==='holidays')render()}).catch(()=>{LIVE.holErr=1;if(view.name==='holidays')render()})}
