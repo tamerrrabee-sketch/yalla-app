@@ -3,7 +3,7 @@ name: Test app
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'phase-*']
   workflow_dispatch:
 
 jobs:
@@ -21,3 +21,5 @@ jobs:
           python -m http.server 8765 &
           sleep 1
           python tests/smoke.py
+      - name: Golden render snapshot (Phase 3 refactor must not change output)
+        run: python tests/golden/snapshot.py check
