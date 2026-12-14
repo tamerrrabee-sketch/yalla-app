@@ -40,3 +40,24 @@ grant usage, select on sequence net.calls_id_seq to anon, authenticated;
 do $$ begin
   if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then create publication supabase_realtime; end if;
 end $$;
+
+-- Supabase Storage stand-in (Phase 4 step 3): the tables and helper the storage policies use.
+-- On a real project these exist already and the storage server writes storage.objects as the signed-in user
+-- (RLS applies), filling owner_id from the token and metadata (size, mimetype) from the upload.
+create schema if not exists storage;
+create table if not exists storage.buckets (
+  id text primary key, name text not null, owner uuid, owner_id text, public boolean default false,
+  file_size_limit bigint, allowed_mime_types text[], created_at timestamptz default now(), updated_at timestamptz default now()
+);
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text,
+  owner uuid, owner_id text default (auth.uid())::text, metadata jsonb, created_at timestamptz default now(),
+  updated_at timestamptz default now(), unique (bucket_id, name)
+);
+create or replace function storage.foldername(name text) returns text[] language sql immutable as $$
+  select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+alter table storage.objects enable row level security;
+alter table storage.buckets enable row level security;
+grant usage on schema storage to anon, authenticated, service_role;
+grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
+grant execute on function storage.foldername(text) to anon, authenticated;
