@@ -1,5 +1,8 @@
 # Changelog
 
+## 14 Dec 2026 — Phase 2 premium design, calm layer (production, sw `yalla-v49`)
+Design tokens; gradients only as photo shades; no looping decoration except SOS/loading; blur only on bars and toasts; one button/card/chip style; booking step indicator; checkout fields labelled. Evidence in `docs/PHASE2_REPORT.md`.
+
 ## 14 Dec 2026 — Phase 1 security & integrity (production)
 Database (migrations `20261214_01`, `_02`, `_03`, all with rollbacks; applied to staging, tested, then production after an in-database snapshot):
 - Bookings only through `create_booking()`: server price + price snapshot, idempotent `client_ref`, 10/hour limit, example providers refused.
