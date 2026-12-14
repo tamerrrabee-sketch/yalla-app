@@ -36,6 +36,16 @@ def extract():
                           '<script type="module" src="js/cloud.js" vite-ignore></script>', 1)
     assert '<script src="config.js"></script>' in shell
     shell = shell.replace('<script src="config.js"></script>', '<script src="config.js" vite-ignore></script>', 1)
+    # Step 10 (C16): no inline script in the Vite page, so the CSP drops script-src 'unsafe-inline'. The only inline
+    # script left in the shell was the async web-font switch (onload="this.media='all'"); src/fonts.ts does it now.
+    font_onload = ' media="print" onload="this.media=\'all\'">'
+    assert shell.count(font_onload) == 1, 'expected one async font link'
+    shell = shell.replace(font_onload, ' media="print" data-async-font>', 1)
+    csp_script = "script-src 'self' 'unsafe-inline' "
+    assert shell.count(csp_script) == 1, 'expected script-src with unsafe-inline in the CSP'
+    shell = shell.replace(csp_script, "script-src 'self' ", 1)
+    assert 'onload=' not in shell and 'onerror=' not in shell and 'onclick=' not in shell
+    assert len(re.findall(r'<script(?![^>]*\bsrc=)[^>]*>', shell)) == 0, 'inline <script> left in the Vite page'
     header = ('/* Extracted from index.html by tools/extract_web.py (Phase 3, D-001). '
               'Legacy app code, unchanged except: data literals in src/data/, screens in src/views/. */\n')
     out = subprocess.run(['node', str(ROOT / 'tools' / 'split_web_data.mjs')], input=header + js,

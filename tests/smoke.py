@@ -16,6 +16,8 @@ async def main():
         b = await p.chromium.launch(**({"executable_path": "/usr/bin/google-chrome", "args": ["--no-sandbox"]} if __import__("os").path.exists("/usr/bin/google-chrome") and not __import__("os").environ.get("CI") else {}))
         for lang in ['en', 'ar', 'fr', 'de', 'ru', 'zh']:
             ctx = await b.new_context(viewport={'width': 360, 'height': 780}, geolocation={'latitude': 29.98, 'longitude': 31.13}, permissions=['geolocation'])
+            # CSP (C16): every refused script/style/connection is recorded and fails the test.
+            await ctx.add_init_script("window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.effectiveDirective+' '+(e.blockedURI||'inline')+' @'+(e.sourceFile||'')+':'+e.lineNumber))")
             pg = await ctx.new_page()
             pg.on('pageerror', lambda e, l=lang: problems.append(f'[{l}] page error: {e}'))
             await pg.route('**/config.js', lambda r: r.fulfill(body='window.YALLA_CONFIG={}', content_type='application/javascript'))
@@ -45,6 +47,10 @@ async def main():
             await pg.wait_for_timeout(300)
             # without the cloud, SOS must not claim it was sent
             if await pg.evaluate("document.querySelector('#sos-h').textContent===YallaApp.t('sosSent')"): problems.append(f'[{lang}] SOS claims sent while offline from Yalla')
+            for v in await pg.evaluate('window.__csp||[]'): problems.append(f'[{lang}] CSP refused: {v}')
+            # the async web-font stylesheet (src/fonts.ts, no inline onload) is switched on once it has loaded
+            if await pg.evaluate("(l=>!!(l&&l.sheet&&l.media!=='all'))(document.querySelector('link[data-async-font]'))"):
+                problems.append(f'[{lang}] web fonts loaded but not applied')
             await ctx.close()
         await b.close()
     print('\n'.join(problems) or 'All screens and flows OK in 6 languages.')

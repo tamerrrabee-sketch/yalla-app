@@ -53,7 +53,7 @@ async def main():
         await pg.evaluate("YallaApp.go('bargain')"); await pg.wait_for_timeout(300)
         html = await pg.inner_html('#app')
         if 'aria-busy="true"' not in html or await pg.evaluate("YallaApp.t('loading')") not in html: problems.append('no Loading shell while chunk is slow')
-        await pg.add_script_tag(content=AXE)
+        await pg.evaluate(AXE)  # (an injected inline <script> would be refused by the CSP)
         res = await pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice']}).then(r=>r.violations.map(v=>v.id))")
         if res: problems.append(f'axe on Loading shell: {res}')
         gate.set(); await pg.wait_for_timeout(500)
