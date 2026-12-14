@@ -32,10 +32,17 @@ jobs:
       - name: Install Capacitor
         run: npm install
 
+      - name: Build the web app with Vite (same output as the website)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
       - name: Copy the web app into the Android project
         run: |
           mkdir -p www
-          cp -r index.html config.js manifest.webmanifest sw.js js icons photos lang www/
+          cp -r web/dist/. www/
+          rm -f www/admin.html www/provider.html
           npx cap add android
           npx @capacitor/assets generate --android --iconBackgroundColor '#FFFFFF' --splashBackgroundColor '#F7F1E6' || echo "Icon generation skipped"
           npx cap sync android

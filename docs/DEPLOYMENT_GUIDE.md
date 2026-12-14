@@ -3,8 +3,8 @@
 ## Current deployments
 | What | Where | How it deploys |
 |---|---|---|
-| Visitor app, provider app, team dashboard | https://tamerrrabee-sketch.github.io/yalla-app/ (`index.html`, `provider.html`, `admin.html`) | `.github/workflows/pages.yml` on every push to `main` → `gh-pages` branch |
-| Android APK (debug) | GitHub Releases → "Latest Android build" (`android-latest`) | `.github/workflows/android.yml` on every push to `main` |
+| Visitor app, provider app, team dashboard | https://tamerrrabee-sketch.github.io/yalla-app/ (`index.html`, `provider.html`, `admin.html`) | `.github/workflows/pages.yml` on every push to `main`: `npm ci` → extract check → `npm test` → `npm run build` in `web/` → publishes `web/dist` to the `gh-pages` branch (Vite build since Phase 3 step 9) |
+| Android APK (debug) | GitHub Releases → "Latest Android build" (`android-latest`) | `.github/workflows/android.yml` on every push to `main` (wraps the same `web/dist` build, without provider/admin pages) |
 | Database | Supabase project `mvpwzobxuijvntcgvdru` (Free plan) | Manual: SQL Editor, files in `supabase/` (schema.sql, then v7_providers.sql — both applied) |
 | Uptime check | GitHub Actions daily 05:17 UTC | `uptime.yml` |
 
@@ -12,10 +12,14 @@ Config: `config.js` holds the Supabase URL, publishable anon key and Turnstile s
 
 ## Build locally
 ```
-python3 tools/build_index.py          # builds index.html (enhance_v19.py must stay last)
-python3 -m http.server 8765 &         # serve
+python3 tools/build_index.py          # builds index.html (enhance_v19.py must stay last) — still the source until Phase 3 ends
+python3 tools/extract_web.py          # refreshes web/ from index.html (CI fails if web/ is stale: --check)
+(cd web && npm ci && npm test && npm run build)   # unit tests, type-check, Vite build → web/dist (what Pages serves)
+(cd web/dist && python3 -m http.server 8765 &)    # serve the deployable build
 python3 tests/smoke.py                # all screens × 6 languages
+python3 tests/golden/snapshot.py check && python3 tests/lazy_check.py && python3 tests/ui_check.py axe
 ```
+Bump `VERSION` in the root `sw.js` on each deploy; the build adds the bundle files to its precache list.
 Android: `npm install && npm run android` (needs Android SDK) or use the CI artifact.
 
 ## Branches (from 14 Dec 2026)

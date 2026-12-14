@@ -19,10 +19,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Collect the web app
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Phase 3 (D-001): the site is the Vite + TypeScript build (web/dist). It must be extracted from the
+      # current index.html, pass the unit tests and type-check before anything is published.
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: web/ is extracted from the current index.html
+        run: python tools/extract_web.py --check
+
+      - name: Unit tests (vitest)
+        working-directory: web
+        run: npm test
+
+      - name: Type-check and build with Vite
+        working-directory: web
+        run: npm run build
+
+      - name: Check the build output and collect the site
         run: |
+          for f in index.html admin.html provider.html config.js manifest.webmanifest sw.js js/cloud.js lang icons photos; do
+            test -e "web/dist/$f" || { echo "missing in build: $f"; exit 1; }
+          done
+          grep -q "const VERSION = 'yalla-v" web/dist/sw.js
+          grep -Eq "'index-[A-Za-z0-9_-]+\.js'" web/dist/sw.js || { echo "bundle not precached in sw.js"; exit 1; }
           mkdir -p site
-          cp -r index.html admin.html provider.html config.js manifest.webmanifest sw.js js icons photos lang site/
+          cp -r web/dist/. site/
           touch site/.nojekyll
 
       - name: Publish to the gh-pages branch
