@@ -16,6 +16,7 @@ drop function if exists public.providers_verified_guard();
 drop function if exists public.provider_user_id(text);
 drop function if exists public.missing_documents(uuid, text, text);
 drop function if exists public.required_document_kinds(text);
+drop function if exists public.application_provider_kind(text);  -- added by 09, left by its rollback
 alter table public.provider_applications drop constraint if exists provider_applications_decision_note;
 alter table public.provider_applications drop column if exists reviewed_at;
 alter table public.provider_applications drop column if exists reviewed_by;

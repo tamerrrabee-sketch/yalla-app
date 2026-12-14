@@ -70,8 +70,8 @@ function rpc(name, a) {
   }
   if (name === 'my_provider_application') {
     const a = db.applications[db.applications.length - 1]; if (!a) return ok(null);
-    const kind = ['driver', 'camel', 'felucca'].includes(a.kind) ? a.kind : 'guide';
-    const required = ['identity', ...(kind === 'guide' ? ['guide_licence'] : kind === 'driver' ? ['driving_licence'] : [])];
+    const kind = ['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other'].includes(String(a.kind || '').trim().toLowerCase()) ? String(a.kind).trim().toLowerCase() : 'guide';
+    const required = ['identity', ...(kind === 'guide' ? ['guide_licence'] : kind === 'driver' ? ['driving_licence'] : kind === 'clinic' ? ['medical_licence'] : [])];
     const acc = db.documents.filter(d => d.status === 'accepted').map(d => d.kind);
     const missing = required.filter(k => k === 'identity' ? !acc.some(x => x === 'national_id' || x === 'passport') : !acc.includes(k));
     return ok({ id: a.id, status: a.status, kind, created_at: a.created_at, reason: a.status === 'rejected' ? a.reason || null : null, required, missing,

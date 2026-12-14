@@ -9,12 +9,20 @@ const doc = (kind: string, status = 'accepted') => ({ kind, status });
 describe('documents needed (same as required_document_kinds / missing_documents)', () => {
   test('kind mapping like the database', () => {
     expect(['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other', '', null].map(A.serverKind))
-      .toEqual(['guide', 'driver', 'camel', 'felucca', 'guide', 'guide', 'guide', 'guide', 'guide']);
+      .toEqual(['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other', 'guide', 'guide']);
+    expect([' Clinic ', 'tour leader'].map(A.serverKind)).toEqual(['clinic', 'guide']);
+  });
+  test('hotel, clinic and other cannot be listed in the app yet (kind_not_listable)', () => {
+    expect(['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other'].map(A.listable))
+      .toEqual([true, true, true, true, false, false, false]);
+    expect(A.codeText('error:kind_not_listable')).toMatch(/cannot be listed/);
   });
   test('required per kind', () => {
     expect(A.requiredDocs('guide')).toEqual(['identity', 'guide_licence']);
     expect(A.requiredDocs('driver')).toEqual(['identity', 'driving_licence']);
     expect(A.requiredDocs('camel')).toEqual(['identity']);
+    expect(A.requiredDocs('clinic')).toEqual(['identity', 'medical_licence']);
+    expect(A.requiredDocs('hotel')).toEqual(['identity']);
   });
   test('only ACCEPTED documents count; passport or national ID is identity', () => {
     expect(A.missingDocs([], 'guide')).toEqual(['identity', 'guide_licence']);

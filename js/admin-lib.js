@@ -1,11 +1,16 @@
 // Pure helpers for the team dashboard (js/admin-app.js). They mirror the database rules for display only;
-// the database functions (supabase/migrations/20261214_06..08) decide.
+// the database functions (supabase/migrations/20261214_06..09) decide.
 
-// Same mapping as approve_provider_application() / my_provider_application().
-export const serverKind = k => ({ driver: 'driver', camel: 'camel', felucca: 'felucca' }[String(k || '').toLowerCase()] || 'guide');
+// Same mapping as application_provider_kind() (migration 09): known kinds kept, anything else = guide.
+const KINDS = ['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other'];
+export const serverKind = k => { const v = String(k || '').trim().toLowerCase(); return KINDS.includes(v) ? v : 'guide'; };
+
+// Kinds the visitor app cannot list yet (it shows every listed provider as a bookable guide); the database refuses
+// listing them with kind_not_listable (migration 09, D-017).
+export const listable = k => !['hotel', 'clinic', 'other'].includes(String(k || '').trim().toLowerCase());
 
 // Same as required_document_kinds() plus 'identity' (national ID or passport) for everyone (D-014).
-export const requiredDocs = k => ['identity', ...({ guide: ['guide_licence'], driver: ['driving_licence'] }[serverKind(k)] || [])];
+export const requiredDocs = k => ['identity', ...({ guide: ['guide_licence'], driver: ['driving_licence'], clinic: ['medical_licence'] }[serverKind(k)] || [])];
 
 // Required kinds not yet ACCEPTED among a person's documents (same as missing_documents()).
 export function missingDocs(docs, kind) {
@@ -45,7 +50,7 @@ export function checkPct(raw) {
   return null;
 }
 
-const DOC_NAMES = { identity: 'ID or passport', guide_licence: 'guide licence', driving_licence: 'driving licence' };
+const DOC_NAMES = { identity: 'ID or passport', guide_licence: 'guide licence', driving_licence: 'driving licence', medical_licence: 'medical licence' };
 const CODES = {
   not_team: 'Your account is not on the team list.', not_found: 'Not found — it may have been changed. Refresh.', closed: 'This application is already decided.',
   no_account: 'The applicant has no sign-in account. Ask them to apply from provider.html.', account_unconfirmed: 'The applicant has not confirmed their email yet.',
@@ -55,6 +60,7 @@ const CODES = {
   not_pending: 'This document was already reviewed or withdrawn. Refresh.', bad_decision: 'Unknown decision.', demo_provider: 'Sample providers cannot be verified or given a commission.',
   bad_pct: 'Commission: 0 to 50, at most 2 decimals. Empty = no rate.', application_closed: 'This application is already decided.',
   use_approval_flow: 'Use Approve… or Not approve… for this.', use_verification_flow: 'Use the Verified tick (it checks the documents).',
+  kind_not_listable: 'Hotels, clinics and other kinds cannot be listed in the app yet: the app shows listed providers as bookable guides.',
 };
 export function codeText(code) {
   const c = String(code || '');

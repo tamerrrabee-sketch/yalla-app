@@ -32,10 +32,10 @@ function query(table) {
   return q;
 }
 
-const KIND = k => ({ driver: 'driver', camel: 'camel', felucca: 'felucca' }[k] || 'guide');
+const KIND = k => { const v = String(k || '').trim().toLowerCase(); return ['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other'].includes(v) ? v : 'guide'; };
 function missing(docs, kind) {
   const acc = docs.filter(d => d.status === 'accepted').map(d => d.kind);
-  const req = ['identity', ...(kind === 'guide' ? ['guide_licence'] : kind === 'driver' ? ['driving_licence'] : [])];
+  const req = ['identity', ...(kind === 'guide' ? ['guide_licence'] : kind === 'driver' ? ['driving_licence'] : kind === 'clinic' ? ['medical_licence'] : [])];
   return req.filter(k => k === 'identity' ? !acc.some(x => x === 'national_id' || x === 'passport') : !acc.includes(k));
 }
 

@@ -24,7 +24,8 @@ SEED = {
     'providers': [
         {'id': 'p-sample', 'name': 'Sample Guide', 'kind': 'guide', 'languages': ['EN'], 'price_egp': 900, 'verified': False, 'active': True, 'is_demo': True, 'rating': 0, 'reviews_count': 0},
         {'id': 'mona-guide', 'name': 'Mona Guide', 'kind': 'guide', 'languages': ['EN', 'AR'], 'price_egp': 1200, 'verified': False, 'active': False, 'is_demo': False, 'rating': 0, 'reviews_count': 0},
-        {'id': 'omar-driver', 'name': 'Omar Driver', 'kind': 'driver', 'languages': ['AR'], 'price_egp': 600, 'verified': True, 'active': True, 'is_demo': False, 'rating': 0, 'reviews_count': 0}],
+        {'id': 'omar-driver', 'name': 'Omar Driver', 'kind': 'driver', 'languages': ['AR'], 'price_egp': 600, 'verified': True, 'active': True, 'is_demo': False, 'rating': 0, 'reviews_count': 0},
+        {'id': 'nile-clinic', 'name': 'Nile Clinic', 'kind': 'clinic', 'languages': ['EN'], 'price_egp': 800, 'verified': True, 'active': False, 'is_demo': False, 'rating': 0, 'reviews_count': 0}],
     'provider_private': [{'provider_id': 'omar-driver', 'login_email': 'omar@example.com', 'commission_pct': 10}],
     'provider_applications': [
         {'id': 'a1aa0000', 'name': 'Sara Hassan', 'phone': '+20 100 111 2222', 'kind': 'guide', 'city': 'Luxor', 'languages': 'English, French', 'licence_no': 'G-123', 'status': 'vetting', 'user_id': 'u-sara', 'created_at': T0 + '1T08:00:00Z'},
@@ -146,7 +147,8 @@ async def main():
         check('✓ ID or passport' in sara and '✓ Guide licence' in sara, f'Sara: documents complete after accept: {sara!r}')
         hany = await pg.inner_text('tr:has([data-approve=a3cc0000])')
         check('✓ ID or passport' in hany and '✗ Driving licence' in hany and 'Documents still needed' in hany, 'Hany: driving licence missing')
-        check('listed as guide' in await pg.inner_text('tr:has([data-approve=a5ee0000])'), 'hotel application shows the kind it would be listed as')
+        laila = await pg.inner_text('tr:has([data-approve=a5ee0000])')
+        check('hotel' in laila and 'treated as' not in laila and 'can’t be listed in the app yet' in laila and '✗ Guide licence' not in laila, f'hotel application kept as hotel, identity only, not listable: {laila!r}')
         check('No sign-in account' in await pg.inner_text('tr:has([data-approve=a2bb0000])'), 'application without account flagged')
         await pg.click('[data-approve=a1aa0000]'); await pg.wait_for_timeout(100)
         check(await pg.input_value('#ap-id') == 'sara-hassan-a1aa', 'suggested provider id')
@@ -185,6 +187,8 @@ async def main():
         await tabto(pg, 'providers')
         check(await pg.locator('[data-verify=p-sample]').is_disabled() and await pg.locator('[data-comm=p-sample]').count() == 0, 'sample: no verify, no commission')
         check(await pg.locator('[data-verify=sara-luxor]').is_checked(), 'approved provider verified')
+        check(await pg.locator('[data-prov=nile-clinic][data-f=active]').is_disabled() and 'not yet for clinic' in await pg.inner_text('tr:has([data-verify=nile-clinic])'), 'clinic provider cannot be listed in the app')
+        check(not await pg.locator('[data-prov=omar-driver][data-f=active]').is_disabled(), 'driver listing still editable')
         await pg.check('[data-verify=mona-guide]'); await pg.wait_for_timeout(250)
         check((await rpcs(pg, 'admin_set_provider_verified'))[-1] == {'p_provider': 'mona-guide', 'p_verified': True, 'p_note': None}, 'verify args')
         check(await pg.locator('[data-verify=mona-guide]').is_checked(), 'verified ticked')
