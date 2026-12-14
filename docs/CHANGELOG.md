@@ -1,5 +1,8 @@
 # Changelog
 
+## 14 Dec 2026 — Visual sweep fixes (sw `yalla-v52`)
+Welcome cards and logo, photo banners, Help SOS card, bookings ticket, tools header, before-you-go card, dark-mode Flashing light button and emergency-card text; terms and FAQ no longer promise refunds or mention 4-digit codes.
+
 ## 14 Dec 2026 — Phase 2 premium design, calm layer (production, sw `yalla-v49`)
 Design tokens; gradients only as photo shades; no looping decoration except SOS/loading; blur only on bars and toasts; one button/card/chip style; booking step indicator; checkout fields labelled. Evidence in `docs/PHASE2_REPORT.md`.
 
