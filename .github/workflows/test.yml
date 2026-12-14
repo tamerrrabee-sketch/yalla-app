@@ -35,11 +35,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: web/ is extracted from the current index.html
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: web/ is extracted from the current index.html (data modules included)
         run: python tools/extract_web.py --check
       - name: Type-check and build with Vite
         working-directory: web
-        run: npm ci && npm run build
+        run: npm run build
       - name: Install browser
         run: pip install playwright && python -m playwright install --with-deps chromium
       - name: Smoke test and golden render on the Vite build

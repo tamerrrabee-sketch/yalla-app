@@ -6,10 +6,12 @@ build tools/build_index.py + enhance_v*.py) into the Vite + TypeScript source tr
 
 The extraction is mechanical: the inline <style> becomes app.css (imported by src/main.ts), the inline app
 <script> becomes src/legacy/app.js (imported by src/main.ts), and the page shell keeps every other tag
-unchanged. Later Phase 3 steps split app.js into typed modules; once web/ is the source of truth this
-script and the legacy build are retired.
+unchanged. Step 4 then moves the large pure data literals (translation tables, places, photo credits, ...)
+out of app.js into JSON modules in web/src/data/ with tools/split_web_data.mjs (needs `npm ci` in web/ for
+acorn). Later Phase 3 steps split app.js further; once web/ is the source of truth this script and the legacy
+build are retired.
 """
-import pathlib, re, sys
+import json, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / 'web'
@@ -32,19 +34,32 @@ def extract():
     shell = shell.replace('<script src="config.js"></script>', '<script src="config.js" vite-ignore></script>', 1)
     header = ('/* Extracted from index.html by tools/extract_web.py (Phase 3, D-001). '
               'Legacy app code, unchanged; split into modules in later steps. */\n')
-    return {
+    out = subprocess.run(['node', str(ROOT / 'tools' / 'split_web_data.mjs')], input=header + js,
+                         capture_output=True, text=True, encoding='utf-8', check=True)
+    split = json.loads(out.stdout)
+    files = {
         WEB / 'index.html': shell,
         WEB / 'src' / 'styles' / 'app.css': css,
-        WEB / 'src' / 'legacy' / 'app.js': header + js,
+        WEB / 'src' / 'legacy' / 'app.js': split['js'],
     }
+    for name, text in split['files'].items():
+        files[WEB / 'src' / 'data' / (name + '.json')] = text + '\n'
+    return files
 
 def main():
     files = extract()
     if '--check' in sys.argv:
         bad = [str(p.relative_to(ROOT)) for p, c in files.items() if not p.exists() or p.read_text(encoding='utf-8') != c]
+        data = WEB / 'src' / 'data'
+        stale = [str(p.relative_to(ROOT)) for p in data.glob('*.json') if p not in files] if data.exists() else []
+        bad += stale
         if bad:
             print('web/ is out of date with index.html:', ', '.join(bad)); return 1
         print('web/ matches index.html'); return 0
+    data = WEB / 'src' / 'data'
+    if data.exists():
+        for p in data.glob('*.json'):
+            if p not in files: p.unlink()
     for p, c in files.items():
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(c, encoding='utf-8')
