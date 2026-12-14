@@ -1,0 +1,5 @@
+/* Screen "cash": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+import { NOTES, S, V, conv, egp, t, topbar } from '../legacy/app.js';
+export function install_cash_1(){
+V.cash=()=>{const c=S.cashCount||{};const tot=NOTES.reduce((a,n)=>a+n*(+c[n]||0),0);return topbar(t('cntT'))+`<main class="stack"><div class="small muted">${t('cntD')}</div><div class="card stack" style="gap:8px">${NOTES.map(n=>`<div class="row between"><b class="ltr">EGP ${n}</b><div class="row" style="gap:6px"><button class="iconbtn" data-act="xCash" data-n="${n}" data-d="-1" aria-label="−">−</button><b class="ltr" style="min-width:30px;text-align:center">${+c[n]||0}</b><button class="iconbtn" data-act="xCash" data-n="${n}" data-d="1" aria-label="+">+</button></div></div>`).join('')}</div><div class="card row between"><b>${t('cashTotal')}</b><span style="text-align:end"><b class="ltr">${egp(tot)}</b>${conv(tot)?`<br><span class="xs muted ltr">${conv(tot)}</span>`:''}</span></div></main>`};
+}

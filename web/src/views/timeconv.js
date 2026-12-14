@@ -1,0 +1,5 @@
+/* Screen "timeconv": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+import { S, TZS, V, esc, t, topbar } from '../legacy/app.js';
+export function install_timeconv_1(){
+V.timeconv=()=>{const tz=S.tcZone||Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/London';const f=z=>new Date().toLocaleTimeString('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit',weekday:'short'});return topbar(t('tcT'))+`<main class="stack"><div class="small muted">${t('tcD')}</div><select id="tc-zone">${[...new Set([tz,...TZS])].map(z=>`<option value="${z}" ${z===tz?'selected':''}>${z.split('/').pop().replace(/_/g,' ')}</option>`).join('')}</select><div class="grid2"><div class="card" style="text-align:center"><div class="xs muted">${t('clockCairo')}</div><div class="h-display b ltr" style="font-size:28px">${f('Africa/Cairo')}</div></div><div class="card" style="text-align:center"><div class="xs muted">${esc(tz.split('/').pop().replace(/_/g,' '))}</div><div class="h-display b ltr" style="font-size:28px">${f(tz)}</div></div></div></main>`};
+}

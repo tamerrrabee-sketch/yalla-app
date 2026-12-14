@@ -1,0 +1,7 @@
+/* Screen "saferide": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+import { S, V, emc, esc, hm, t, topbar, view } from '../legacy/app.js';
+export function install_saferide_1(){
+V.saferide=()=>{const r=S.ride;if(r)return topbar(t('srT'))+`<main class="stack"><div class="card" style="border-color:var(--teal)"><div class="b">${t('srOn',{t:hm(new Date(r.until))})}</div>${r.note?`<div class="small muted" style="margin-top:4px">${esc(r.note)}</div>`:''}</div><button class="btn" data-act="xArrived">${t('srArrived')}</button><button class="btn sec" data-act="xShareLoc">${t('srShareAgain')}</button><button class="btn sec" data-act="xExtend">${t('srExtend')}</button><button class="btn" style="background:var(--sos)" data-act="xRideHelp">${t('srHelp')}</button></main>`;
+ const m=view.p.m||30;return topbar(t('srT'))+`<main class="stack"><div class="small muted" style="line-height:1.5">${t('srD')}</div><div class="b small">${t('srHow')}</div><div class="row wrap" style="gap:8px">${[15,30,45,60,90].map(x=>`<button class="pill ${m===x?'on':''}" data-act="xRideMin" data-m="${x}">${t('srMin',{m:x})}</button>`).join('')}</div>
+ <input id="sr-note" maxlength="80" placeholder="${t('srNote')}" value="${esc(view.p.note||'')}" autocomplete="off">${emc()?'':`<div class="warn">${t('srNeedContact')} <a href="#" data-act="go" data-v="settings">${t('settings')}</a></div>`}<button class="btn" data-act="xRideStart">${t('srStart')}</button></main>`};
+}

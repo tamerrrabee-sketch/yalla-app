@@ -1,0 +1,5 @@
+/* Screen "quiz": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+import { PHR, PHRASES, S, V, esc, ic, t, topbar, view } from '../legacy/app.js';
+export function install_quiz_1(){
+V.quiz=()=>{const i=view.p.i??Math.floor(Math.random()*PHRASES.length),p=PHRASES[i];view.p.i=i;const own=(PHR[S.lang]&&PHR[S.lang][i])||p[0];return topbar(t('quizT'))+`<main class="stack" style="text-align:center"><div class="small muted">${t('quizQ')}</div><div class="card"><div class="h-display b" style="font-size:28px">${esc(S.lang==='ar'?p[0]:own)}</div>${view.p.show?`<div class="b" lang="ar" dir="rtl" style="font-size:30px;margin-top:14px">${p[1]}</div><div class="muted">${p[2]}</div><button class="btn sm sec" style="margin-top:10px" data-act="say" data-txt="${p[1]}">${ic('sound','currentColor',16)}</button>`:''}</div>${view.p.show?`<button class="btn" data-act="xQuizNext">${t('quizNext')}</button>`:`<button class="btn" data-act="xQuizShow">${t('quizShow')}</button>`}</main>`};
+}

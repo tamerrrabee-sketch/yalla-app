@@ -1,0 +1,7 @@
+/* Screen "rates": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+import { LOCALE, RATES, S, SYM, V, t, topbar, view } from '../legacy/app.js';
+export function install_rates_1(){
+V.rates=()=>{let at=null;try{at=(JSON.parse(localStorage.getItem('yalla-rates')||'null')||{}).at}catch(_){}const amt=Math.max(0,+(view.p.amt||1000)),FL={USD:'🇺🇸',EUR:'🇪🇺',GBP:'🇬🇧',SAR:'🇸🇦',AED:'🇦🇪',KWD:'🇰🇼',CNY:'🇨🇳',JPY:'🇯🇵',INR:'🇮🇳',RUB:'🇷🇺',TRY:'🇹🇷',CHF:'🇨🇭',CAD:'🇨🇦',AUD:'🇦🇺'};
+ return topbar(t('ratesT'))+`<main class="stack"><div class="cvh"><label class="xs up" for="cv-amt">${t('cvAmt')}</label><div class="cvin"><span>EGP</span><input id="cv-amt" type="number" inputmode="decimal" min="0" value="${amt}"></div><div class="xs" style="opacity:.85">${at?t('ratesUpd',{t:new Date(at).toLocaleString(LOCALE[S.lang]||'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}):''}</div></div>
+ <div class="cvgrid">${Object.keys(RATES).filter(k=>k!=='EGP').sort((a,b)=>(b===S.currency)-(a===S.currency)).map(k=>`<div class="cvc${k===S.currency?' on':''}"><span class="cvf">${FL[k]||'💱'}</span><span class="xs b">${k}</span><b class="ltr" data-cv="${k}">${SYM[k]||''}${(amt*RATES[k]).toLocaleString('en-US',{maximumFractionDigits:amt*RATES[k]<100?2:0})}</b></div>`).join('')}</div></main>`};
+}

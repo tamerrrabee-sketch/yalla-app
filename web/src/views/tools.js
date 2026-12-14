@@ -1,0 +1,6 @@
+/* Screen "tools": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
+import { V, ic, loadSun, recentToolsRow, sunCard, t, todayCard2, toolsMore, toolsV6, topbar } from '../legacy/app.js';
+export function install_tools_1(){
+V.tools=()=>{loadSun();const g=(title,items)=>`<div class="sec-title" style="margin:8px 0 0">${title}</div><div class="tgrid">${items.map(([v,i,k])=>`<button class="qa" data-act="go" data-v="${v}">${ic(i,'#0E6E6B')}${t(k)}</button>`).join('')}</div>`;
+ return topbar(t('toolsT'))+`<main class="stack"><button class="tsearch" data-act="go" data-v="search"><span class="spglow"></span><span class="tsk">${t('toolsT')}</span><span class="tsbox">${ic('search','#5A6670',20)}<span>${t('srchPh')}</span></span></button>${todayCard2()}${recentToolsRow()}${sunCard()}${g(t('grpSafe'),[['saferide','shield','srT'],['fakecall','phone','fcT'],['embassy','flag','ebT']])}${g(t('grpPlan'),[['plans','list','plT'],['before','cal','bgT'],['packing','doc','pkT'],['ramadan','moon','rmT']])}${g(t('grpGo'),[['metro','map','mtT'],['transit','plane','gaT'],['shopping','tag','shT']])}${g(t('grpMine'),[['passport','flag','ppT'],['journal','chat','jnT'],['meds','heart','mdT']])}${toolsMore()}${toolsV6()}</main>`};
+}
