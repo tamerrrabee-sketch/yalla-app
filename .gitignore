@@ -4,3 +4,4 @@ android/
 ios/
 *.apk
 .DS_Store
+web/dist/
