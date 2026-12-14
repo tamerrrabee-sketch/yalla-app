@@ -1,6 +1,7 @@
-// Provider app (provider.html): requests, services & prices, free times. 6 languages.
+// Provider app (provider.html): requests, services & prices, free times, documents; applying as a new provider. 6 languages.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { LANGS, LANG_NAMES, LOCALES, TZ, makeT, cairoParts, addDays, slotRange, takenBySlot, errKey } from './provider-lib.js';
+import { LANGS, LANG_NAMES, LOCALES, TZ, makeT, cairoParts, addDays, slotRange, takenBySlot, errKey,
+  APP_KINDS, DOC_KINDS, checkDoc, docPath, checkApplication, docErrKey } from './provider-lib.js';
 
 const cfg = window.YALLA_CONFIG || {};
 const sb = cfg.supabaseUrl ? createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, storageKey: 'yalla-provider-auth' } }) : null;
@@ -15,7 +16,7 @@ const dayName = iso => new Date(iso).toLocaleDateString(LOCALES[L], { timeZone: 
 const hm = iso => new Date(iso).toLocaleTimeString(LOCALES[L], { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const egp = n => (L === 'ar' ? 'ج.م ' : 'EGP ') + num(n);
 const toast = m => { const x = document.createElement('div'); x.className = 'toast'; x.setAttribute('role', 'status'); x.textContent = m; document.body.appendChild(x); setTimeout(() => x.remove(), 3200); };
-let ME = null, BK = [], SV = [], SL = [], sect = 'req', tab = 'new', ch = null, editSvc = null, editSlot = null;
+let ME = null, UID = null, APP = null, DOCS = [], BK = [], SV = [], SL = [], sect = 'req', tab = 'new', ch = null, editSvc = null, editSlot = null;
 
 const langSel = document.getElementById('lang');
 langSel.innerHTML = LANGS.map(k => `<option value="${k}" lang="${k}">${LANG_NAMES[k]}</option>`).join('');
@@ -25,7 +26,7 @@ function setLang() {
   langSel.value = L; langSel.setAttribute('aria-label', t('langL'));
   document.getElementById('ttl').textContent = t('ttl'); document.getElementById('out').textContent = t('out');
 }
-langSel.onchange = () => { L = langSel.value; store.set('yalla-prov-lang', L); setLang(); ME ? render() : login(); };
+langSel.onchange = () => { L = langSel.value; store.set('yalla-prov-lang', L); setLang(); ME ? render() : UID ? renderApplicant() : login(); };
 
 function captcha() {
   if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
@@ -37,7 +38,7 @@ function captcha() {
 }
 
 function login(msg = '') {
-  ME = null; document.getElementById('out').hidden = true;
+  ME = null; UID = null; APP = null; DOCS = []; document.getElementById('out').hidden = true;
   root.innerHTML = `<div class="card" style="margin-top:30px"><h2 style="margin:0 0 6px">${t('signIn')}</h2><div class="muted small">${t('signD')}</div>
   <label>${t('email')}<input id="em" type="email" dir="ltr" autocomplete="username"></label><label>${t('pw')}<input id="pw" type="password" dir="ltr" autocomplete="current-password"></label>
   <div id="cf" style="margin-top:12px"></div><button class="btn" id="go" style="width:100%;margin-top:14px">${t('signIn')}</button>
@@ -69,7 +70,12 @@ async function loadSlots() {
   const { data } = await sb.from('availability_slots').select('id,starts_at,ends_at,capacity,open').eq('provider_id', ME.id).gte('ends_at', new Date().toISOString()).order('starts_at').limit(500);
   SL = data || [];
 }
-const load = () => Promise.all([loadBookings(), loadServices(), loadSlots()]);
+async function loadDocs() {
+  const [{ data: a }, { data: d }] = await Promise.all([sb.rpc('my_provider_application'),
+    sb.from('provider_documents').select('id,kind,status,review_note,file_name,created_at').order('created_at', { ascending: false }).limit(100)]);
+  APP = a || null; DOCS = d || [];
+}
+const load = () => Promise.all([loadBookings(), loadServices(), loadSlots(), loadDocs()]);
 
 async function start() {
   const { data } = await sb.auth.getSession();
@@ -78,7 +84,8 @@ async function start() {
   const { data: rows } = await sb.rpc('my_provider');
   ME = rows && rows[0];
   const out = document.getElementById('out'); out.hidden = false; out.onclick = async () => { await sb.auth.signOut(); if (ch) sb.removeChannel(ch); ch = null; login(); };
-  if (!ME) { root.innerHTML = `<div class="card" style="margin-top:30px"><div class="b">${esc(u.email)}</div><p class="muted">${t('notLinked')}</p></div>`; return; }
+  UID = u.id;
+  if (!ME) { await loadDocs(); renderApplicant(); return; }
   await load(); render();
   ch = sb.channel('prov-' + ME.id).on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: 'provider_id=eq.' + ME.id }, async p => {
     if (p.eventType === 'INSERT') { toast(t('st_confirmed')); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} }
@@ -87,7 +94,7 @@ async function start() {
   setInterval(async () => { if (!document.hidden && !busy()) { await load(); render(); } }, 60000);
 }
 // Do not redraw while the provider is typing in a form.
-const busy = () => !!(editSvc || editSlot) && root.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+const busy = () => root.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && (!!(editSvc || editSlot) || sect === 'docs');
 
 const groups = { new: b => b.status === 'confirmed', up: b => b.status === 'accepted', now: b => b.status === 'started', done: b => ['completed', 'declined', 'cancelled', 'reported'].includes(b.status) };
 function card(b) {
@@ -154,11 +161,79 @@ function slotsView() {
     <div class="row" style="margin-top:12px"><button class="btn" type="submit" style="flex:1">${t('save')}</button>${f.id ? `<button class="btn sec" type="button" id="sl-x">${t('cancel')}</button>` : ''}</div></form>`;
 }
 
+// ---------- documents and the application ----------
+const day = d => d ? new Date(d).toLocaleDateString(LOCALES[L], { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const dsTag = { pending: 'started', accepted: 'completed', rejected: 'confirmed', withdrawn: 'cancelled' };
+function docsView() {
+  const closed = !ME && APP && ['approved', 'rejected'].includes(APP.status);
+  const app = APP ? `<section class="card" aria-labelledby="app-h"><div class="row between wrap"><h2 class="b" id="app-h" style="font-size:16px;margin:0">${t('appStatusT')}</h2>
+    <span class="tag ${APP.status === 'approved' ? 'completed' : APP.status === 'rejected' ? 'cancelled' : 'started'}">${t('ast_' + (['new', 'called', 'vetting', 'approved', 'rejected'].includes(APP.status) ? APP.status : 'new'))}</span></div>
+    <div class="xs muted" style="margin-top:4px">${t('sentOn')}: ${esc(day(APP.created_at))}</div>
+    ${APP.reason ? `<p class="small" style="margin:10px 0 0"><b>${t('reasonL')}:</b> <bdi>${esc(APP.reason)}</bdi></p>` : ''}${closed ? `<p class="xs muted" style="margin:8px 0 0">${t('appClosedD')}</p>` : ''}
+    ${(APP.required || []).length && !closed ? `<h3 class="b" style="font-size:14px;margin:14px 0 2px">${t('reqT')}</h3><p class="xs muted" style="margin:0 0 4px">${t('reqD')}</p>
+      ${(APP.required || []).map(k => { const miss = (APP.missing || []).includes(k); return `<div class="item"><div class="small">${t(k === 'identity' ? 'rq_identity' : 'dk_' + k)}</div><span class="tag ${miss ? 'started' : 'completed'}">${miss ? t('rqMissing') : t('rqDone')}</span></div>`; }).join('')}` : ''}</section>` : '';
+  const list = DOCS.map(d => `<div class="item"><div style="min-width:0"><div class="b small">${t('dk_' + (DOC_KINDS.includes(d.kind) ? d.kind : 'other'))}</div><div class="xs muted" style="overflow-wrap:anywhere">${d.file_name ? `<bdi>${esc(d.file_name)}</bdi> — ` : ''}${esc(day(d.created_at))}</div>
+    ${d.review_note ? `<div class="xs" dir="auto" style="margin-top:2px">“${esc(d.review_note)}”</div>` : ''}</div>
+    <div class="row wrap" style="justify-content:flex-end"><span class="tag ${dsTag[d.status] || ''}">${t('ds_' + (dsTag[d.status] ? d.status : 'pending'))}</span>${d.status === 'pending' ? `<button class="btn sec sm" data-wdoc="${esc(d.id)}">${t('withdraw')}</button>` : ''}</div></div>`).join('');
+  const form = closed ? '' : `<form class="card" id="docf" novalidate><h2 class="b" style="font-size:16px;margin:0">${t('docAdd')}</h2>
+    <label>${t('docKind')}<select id="dc-k" class="langsel" style="width:100%;height:44px;margin-top:4px">${DOC_KINDS.map(k => `<option value="${k}">${t('dk_' + k)}</option>`).join('')}</select></label>
+    <label>${t('docFile')}<input id="dc-f" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" style="height:auto;padding:10px 12px"></label>
+    <div class="msg" id="dc-msg" role="alert"></div>
+    <button class="btn" type="submit" style="width:100%;margin-top:12px">${t('docUpload')}</button></form>`;
+  return `${app}<section class="card" aria-labelledby="docs-h"><h2 class="b" id="docs-h" style="font-size:16px;margin:0">${t('docsT')}</h2><p class="xs muted" style="margin:4px 0 8px">${t('docsPrivate')}</p>
+    ${DOCS.length ? list : `<div class="empty">${t('docsNone')}</div>`}</section>${form}`;
+}
+
+function applyView() {
+  return `<form class="card" id="appf" novalidate style="margin-top:16px"><h2 style="margin:0 0 6px;font-size:20px">${t('appT')}</h2><p class="small muted" style="margin:0">${t('appIntro')}</p>
+    <label>${t('fName')}<input id="ap-n" maxlength="120" autocomplete="name" required></label>
+    <label>${t('fPhone')}<input id="ap-p" type="tel" dir="ltr" maxlength="30" autocomplete="tel" required></label>
+    <label>${t('fKind')}<select id="ap-k" class="langsel" style="width:100%;height:44px;margin-top:4px">${APP_KINDS.map(k => `<option value="${k}">${t('k_' + k)}</option>`).join('')}</select></label>
+    <div class="grid2"><label>${t('fCity')}<input id="ap-c" maxlength="80" autocomplete="address-level2"></label><label>${t('fLangs')}<input id="ap-l" maxlength="120"></label></div>
+    <label>${t('fLic')}<input id="ap-x" dir="ltr" maxlength="60" autocomplete="off"></label>
+    <div class="msg" id="ap-msg" role="alert"></div>
+    <button class="btn" type="submit" style="width:100%;margin-top:14px">${t('appSend')}</button></form>`;
+}
+
+function renderApplicant() {
+  root.innerHTML = APP ? `<div style="margin-top:16px">${docsView()}</div>` : applyView();
+}
+
+async function sendApplication(e) {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim(), msg = document.getElementById('ap-msg');
+  const a = { name: v('ap-n'), phone: v('ap-p'), kind: v('ap-k'), city: v('ap-c') || null, languages: v('ap-l') || null, licence_no: v('ap-x') || null, language: L, user_id: UID };
+  const bad = checkApplication(a); if (bad) { msg.textContent = t(bad); return; }
+  const btn = e.submitter || document.querySelector('#appf [type=submit]'); btn.disabled = true;
+  const { error } = await sb.from('provider_applications').insert(a);
+  btn.disabled = false;
+  if (error) { msg.textContent = t('e_app_generic'); return; }
+  toast(t('appSent')); await loadDocs(); renderApplicant();
+}
+
+async function uploadDoc(e) {
+  e.preventDefault();
+  const msg = document.getElementById('dc-msg'), file = (document.getElementById('dc-f').files || [])[0], kind = document.getElementById('dc-k').value;
+  const bad = checkDoc(file); if (bad) { msg.textContent = t(bad); return; }
+  const btn = e.submitter || document.querySelector('#docf [type=submit]'); btn.disabled = true; btn.textContent = t('uploading');
+  const rand = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const path = docPath(UID, kind, file.type, rand);
+  const up = await sb.storage.from('provider-docs').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '0' });
+  let code = up.error ? 'upload_failed' : null;
+  if (!code) {
+    const { data, error } = await sb.rpc('register_provider_document', { p_kind: kind, p_path: path, p_file_name: file.name.slice(0, 200) });
+    if (error || !String(data || '').startsWith('ok')) code = error ? 'error' : data;
+  }
+  btn.disabled = false; btn.textContent = t('docUpload');
+  if (code) { msg.textContent = t(docErrKey(code)); return; }
+  toast(t('uploaded')); await loadDocs(); ME ? render() : renderApplicant();
+}
+
 function render() {
   if (!ME) return;
   const head = `<div class="card"><div class="row between"><div><div class="b" style="font-size:18px">${esc(L === 'ar' ? (ME.name_ar || ME.name) : ME.name)}</div><div class="xs muted">${esc(L === 'ar' ? (ME.service_ar || ME.service_en) : ME.service_en)}</div></div><div style="text-align:end"><div class="b"><span aria-hidden="true">★ </span>${ME.rating ?? '—'} <span class="xs muted">(${num(ME.reviews_count || 0)})</span></div><div class="xs ${ME.active ? '' : 'muted'}">${ME.active ? t('listed') : t('hidden')}${ME.verified ? ' · ' + t('verified') : ''}</div></div></div></div>
-  <nav class="sect" aria-label="${esc(t('ttl'))}">${[['req', 's_req'], ['svc', 's_svc'], ['slot', 's_slot']].map(([k, l]) => `<button type="button" data-sect="${k}" aria-pressed="${sect === k}">${t(l)}</button>`).join('')}</nav>`;
-  root.innerHTML = head + (sect === 'svc' ? servicesView() : sect === 'slot' ? slotsView() : requestsView());
+  <nav class="sect" aria-label="${esc(t('ttl'))}">${[['req', 's_req'], ['svc', 's_svc'], ['slot', 's_slot'], ['docs', 's_docs']].map(([k, l]) => `<button type="button" data-sect="${k}" aria-pressed="${sect === k}">${t(l)}</button>`).join('')}</nav>`;
+  root.innerHTML = head + (sect === 'svc' ? servicesView() : sect === 'slot' ? slotsView() : sect === 'docs' ? docsView() : requestsView());
 }
 
 async function saveService(e) {
@@ -204,7 +279,7 @@ async function saveSlot(e) {
   await loadSlots(); render();
 }
 
-root.addEventListener('submit', e => { if (e.target.id === 'svcf') saveService(e); else if (e.target.id === 'slotf') saveSlot(e); });
+root.addEventListener('submit', e => { const f = { svcf: saveService, slotf: saveSlot, docf: uploadDoc, appf: sendApplication }[e.target.id]; if (f) f(e); });
 root.addEventListener('click', async e => {
   const sc = e.target.closest('[data-sect]'); if (sc) { sect = sc.dataset.sect; editSvc = editSlot = null; render(); return; }
   const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); return; }
@@ -218,6 +293,13 @@ root.addEventListener('click', async e => {
     const { data, error } = await sb.rpc('provider_save_slot', { p_id: s.id, p_starts_at: s.starts_at, p_ends_at: s.ends_at, p_capacity: s.capacity, p_open: !s.open });
     toast(!error && String(data || '').startsWith('ok') ? t('done') : t(errKey(error ? '' : data, 'slot')));
     await loadSlots(); render(); return;
+  }
+  const wd = e.target.closest('[data-wdoc]');
+  if (wd) {
+    wd.disabled = true;
+    const { data, error } = await sb.rpc('withdraw_provider_document', { p_id: wd.dataset.wdoc });
+    toast(!error && data === 'ok' ? t('done') : t('e_doc_generic'));
+    await loadDocs(); ME ? render() : renderApplicant(); return;
   }
   const ds = e.target.closest('[data-dslot]');
   if (ds) {

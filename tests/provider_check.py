@@ -2,14 +2,16 @@
 
   python3 tests/provider_check.py [SHOTS_DIR]     # BASE defaults to http://localhost:8765/
 
-Checks, in all 6 languages: sign-in screen, requests / services & prices / free times views render translated texts with the
-right direction, axe-core (WCAG 2.1 A/AA) 0 violations on each view (and on the forms with an error showing); flows: add and
+Checks, in all 6 languages: sign-in screen, requests / services & prices / free times / documents views render translated texts
+with the right direction; a signed-in account without a provider sees the application form, and with an application its status,
+the documents still needed and the upload form; axe-core (WCAG 2.1 A/AA) 0 violations on each view (and on the forms with an error showing); flows: add and
 edit a service (right RPC arguments, client-side validation stops a bad price), add free times for 3 days in Egypt time while
 the browser is in another time zone, overlap error shown, a booked time shows its places and cannot be deleted, close and
-delete a free time. Fails if any request leaves for a real server. Screenshots at 390 and 1280 px when SHOTS_DIR is given.
+delete a free time; send an application (form checked first), upload a document to the private bucket in the caller's own
+folder (type/size/no-file checked before any upload), withdraw it; a rejected application shows the reason and no upload. Fails if any request leaves for a real server. Screenshots at 390 and 1280 px when SHOTS_DIR is given.
 Needs: (cd web && npm ci) for axe-core, Playwright with Chromium.
 """
-import asyncio, json, os, pathlib, sys
+import asyncio, json, os, pathlib, re, sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -25,7 +27,12 @@ SEED = {'signedIn': True, 'provider': PROVIDER,
         'services': [{'id': 'sv1', 'title_en': 'Pyramids half day', 'title_ar': 'نص يوم الأهرامات', 'duration_min': 240, 'price_egp': 1500, 'active': True, 'sort': 0, 'created_at': '2026-12-01T00:00:00Z'}],
         'slots': [{'id': 'sl1', 'starts_at': '2026-12-16T07:00:00.000Z', 'ends_at': '2026-12-16T11:00:00.000Z', 'capacity': 2, 'open': True}],
         'bookings': [{'id': 'b1', 'title': 'Pyramids half day', 'subtitle': 'Test Guide', 'scheduled_for': '2026-12-16T07:00:00Z', 'total_egp': 1500,
-                      'status': 'confirmed', 'visitor_name': 'Ana', 'meeting_point': 'Gate', 'provider_note': None, 'created_at': '2026-12-14T07:00:00Z', 'slot_id': 'sl1'}]}
+                      'status': 'confirmed', 'visitor_name': 'Ana', 'meeting_point': 'Gate', 'provider_note': None, 'created_at': '2026-12-14T07:00:00Z', 'slot_id': 'sl1'}],
+        'documents': [{'id': 'd1', 'kind': 'passport', 'status': 'accepted', 'review_note': None, 'file_name': 'passport.pdf', 'storage_path': 'u1/passport-a.pdf', 'created_at': '2026-12-02T08:00:00Z'},
+                      {'id': 'd2', 'kind': 'guide_licence', 'status': 'rejected', 'review_note': 'Photo is blurred, please upload a clearer scan.', 'file_name': 'licence.jpg', 'storage_path': 'u1/guide_licence-b.jpg', 'created_at': '2026-12-03T08:00:00Z'},
+                      {'id': 'd3', 'kind': 'insurance', 'status': 'pending', 'review_note': None, 'file_name': 'a-very-long-insurance-certificate-file-name-2026.pdf', 'storage_path': 'u1/insurance-c.pdf', 'created_at': '2026-12-04T08:00:00Z'}]}
+APPLICANT = {**SEED, 'provider': None, 'documents': [SEED['documents'][0], SEED['documents'][1]],
+             'applications': [{'id': 'a1', 'name': 'Test Guide', 'phone': '+20 100 000 0000', 'kind': 'guide', 'status': 'vetting', 'created_at': '2026-12-01T08:00:00Z'}]}
 TX = None
 fails, leaks = [], []
 
@@ -95,6 +102,39 @@ async def main():
                 if SHOTS: await pg.screenshot(path=str(SHOTS / f'prov-{lang}-slot-{width}.png'), full_page=True)
                 await ctx.close()
 
+            # documents section of a provider
+            ctx, pg = await open_page(b, lang)
+            await pg.click('[data-sect=docs]')
+            txt = await pg.inner_text('#root')
+            check(T('docsT') in txt and T('docsPrivate') in txt, f'{lang}: documents section')
+            check(T('ds_accepted') in txt and T('ds_rejected') in txt and T('ds_pending') in txt, f'{lang}: document states')
+            check('Photo is blurred' in txt, f'{lang}: rejection note shown')
+            check(await pg.locator('[data-wdoc]').count() == 1, f'{lang}: only the pending document can be withdrawn')
+            check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{lang}: no horizontal scroll on documents')
+            n_axe += await axe(pg, f'{lang} documents')
+            if SHOTS: await pg.screenshot(path=str(SHOTS / f'prov-{lang}-docs-390.png'), full_page=True)
+            await ctx.close()
+            # signed in, no provider, no application -> application form
+            ctx, pg = await open_page(b, lang, seed={**SEED, 'provider': None, 'documents': []})
+            check(await pg.locator('#appf').count() == 1 and T('appT') in await pg.inner_text('#root'), f'{lang}: application form')
+            check(await pg.locator('#ap-k option').count() == 7, f'{lang}: 7 kinds')
+            check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{lang}: no horizontal scroll on application form')
+            n_axe += await axe(pg, f'{lang} application form')
+            if SHOTS: await pg.screenshot(path=str(SHOTS / f'prov-{lang}-apply-390.png'), full_page=True)
+            await ctx.close()
+            # applicant with an open application
+            ctx, pg = await open_page(b, lang, seed=APPLICANT)
+            txt = await pg.inner_text('#root')
+            check(T('appStatusT') in txt and T('ast_vetting') in txt, f'{lang}: application status')
+            check(T('rq_identity') in txt and T('dk_guide_licence') in txt and T('rqMissing') in txt and T('rqDone') in txt, f'{lang}: required documents with state')
+            check(await pg.locator('#docf').count() == 1, f'{lang}: applicant can upload')
+            check(await pg.locator('nav.sect').count() == 0, f'{lang}: applicant has no provider sections')
+            n_axe += await axe(pg, f'{lang} application status')
+            if SHOTS:
+                for w in (390, 1280):
+                    await pg.set_viewport_size({'width': w, 'height': 900}); await pg.screenshot(path=str(SHOTS / f'prov-{lang}-applicant-{w}.png'), full_page=True)
+            await ctx.close()
+
         # Flows (English labels; Arabic once for the error path)
         ctx, pg = await open_page(b, 'en')
         T = lambda k: TX[k][0]
@@ -142,6 +182,61 @@ async def main():
         check(await pg.evaluate(f"!__fakeDb.slots.some(s=>s.id==={json.dumps(first)})"), 'delete an empty free time')
         await ctx.close()
 
+        # Application + documents flow (English)
+        ctx, pg = await open_page(b, 'en', seed={**SEED, 'provider': None, 'documents': []})
+        await pg.fill('#ap-n', 'Mona Driver'); await pg.fill('#ap-p', '12-34')
+        await pg.click('#appf [type=submit]'); await pg.wait_for_timeout(150)
+        check(await pg.inner_text('#ap-msg') == T('e_app_missing'), 'application: short phone refused')
+        check(not [c for c in await pg.evaluate('__calls') if c[0] == 'insert'], 'application: nothing sent when invalid')
+        n_axe += await axe(pg, 'en application form with error')
+        await pg.fill('#ap-p', '+20 100 123 4567'); await pg.select_option('#ap-k', 'driver'); await pg.fill('#ap-c', 'Luxor'); await pg.fill('#ap-l', 'Arabic, English')
+        await pg.click('#appf [type=submit]'); await pg.wait_for_timeout(300)
+        c = [x for x in await pg.evaluate('__calls') if x[0] == 'insert']
+        check(c and c[-1][1] == 'provider_applications' and c[-1][2] == {'name': 'Mona Driver', 'phone': '+20 100 123 4567', 'kind': 'driver', 'city': 'Luxor', 'languages': 'Arabic, English', 'licence_no': None, 'language': 'en', 'user_id': 'u1'}, f'application insert {c[-1:]}')
+        txt = await pg.inner_text('#root')
+        check(T('ast_new') in txt and T('dk_driving_licence') in txt and T('docsNone') in txt, 'after sending: status new, driving licence needed, no documents')
+        # upload: no file, wrong type, too big -> refused before any upload
+        await pg.click('#docf [type=submit]'); await pg.wait_for_timeout(100)
+        check(await pg.inner_text('#dc-msg') == T('e_doc_none'), 'upload: no file')
+        await pg.set_input_files('#dc-f', files=[{'name': 'notes.txt', 'mimeType': 'text/plain', 'buffer': b'hello'}])
+        await pg.click('#docf [type=submit]'); await pg.wait_for_timeout(100)
+        check(await pg.inner_text('#dc-msg') == T('e_doc_type'), 'upload: wrong type')
+        await pg.set_input_files('#dc-f', files=[{'name': 'big.pdf', 'mimeType': 'application/pdf', 'buffer': b'0' * (10485760 + 1)}])
+        await pg.click('#docf [type=submit]'); await pg.wait_for_timeout(100)
+        check(await pg.inner_text('#dc-msg') == T('e_doc_big'), 'upload: too big')
+        check(not [x for x in await pg.evaluate('__calls') if x[0] == 'upload'], 'upload: nothing sent for refused files')
+        n_axe += await axe(pg, 'en upload form with error')
+        await pg.select_option('#dc-k', 'national_id')
+        await pg.set_input_files('#dc-f', files=[{'name': 'my id card.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'}])
+        await pg.click('#docf [type=submit]'); await pg.wait_for_timeout(400)
+        calls = await pg.evaluate('__calls')
+        up = [x for x in calls if x[0] == 'upload']
+        check(len(up) == 1 and up[0][1] == 'provider-docs' and re.fullmatch(r'u1/national_id-[0-9a-f]{24}[.]pdf', up[0][2] or '') and up[0][4].get('upsert') is False and up[0][4].get('contentType') == 'application/pdf', f'upload call {up}')
+        reg = [x[2] for x in calls if x[0] == 'rpc' and x[1] == 'register_provider_document']
+        check(reg and up and reg[-1] == {'p_kind': 'national_id', 'p_path': up[0][2], 'p_file_name': 'my id card.pdf'}, f'register call {reg}')
+        txt = await pg.inner_text('#root')
+        check(T('dk_national_id') in txt and T('ds_pending') in txt and 'my id card.pdf' in txt, 'uploaded document listed as waiting')
+        await pg.click('[data-wdoc]'); await pg.wait_for_timeout(300)
+        check(await pg.evaluate("__fakeDb.documents[0].status") == 'withdrawn' and T('ds_withdrawn') in await pg.inner_text('#root'), 'withdraw a waiting document')
+        check(await pg.locator('[data-wdoc]').count() == 0, 'withdrawn document has no withdraw button')
+        await ctx.close()
+        # rejected application: reason shown, no upload form, no required list
+        rej = {**APPLICANT, 'applications': [{**APPLICANT['applications'][0], 'status': 'rejected', 'reason': 'Licence number could not be confirmed.'}]}
+        ctx, pg = await open_page(b, 'en', seed=rej)
+        txt = await pg.inner_text('#root')
+        check(T('ast_rejected') in txt and 'Licence number could not be confirmed.' in txt and T('appClosedD') in txt, 'rejected: reason and closed text')
+        check(await pg.locator('#docf').count() == 0 and T('reqT') not in txt, 'rejected: no upload, no required list')
+        n_axe += await axe(pg, 'en rejected application')
+        await ctx.close()
+        # provider uploads from the documents section; a server refusal is shown as text in the page language
+        ctx, pg = await open_page(b, 'fr')
+        await pg.click('[data-sect=docs]')
+        await pg.set_input_files('#dc-f', files=[{'name': 'permis.png', 'mimeType': 'image/png', 'buffer': b'PNG test'}])
+        await pg.evaluate("window.__fakeDb.provider = null")  # registration now refused: neither provider nor applicant
+        await pg.click('#docf [type=submit]'); await pg.wait_for_timeout(300)
+        check(await pg.inner_text('#dc-msg') == TX['e_doc_closed'][2], 'fr: server refusal shown in French')
+        await ctx.close()
+
         # Arabic: services list shows the Arabic name, error in Arabic
         ctx, pg = await open_page(b, 'ar')
         await pg.click('[data-sect=svc]')
@@ -154,6 +249,6 @@ async def main():
     check(not leaks, f'requests left for real servers: {leaks[:5]}')
     if fails:
         print('\n'.join('FAIL ' + f for f in fails)); sys.exit(1)
-    print(f'Provider page OK in 6 languages: sign-in, requests, services & prices, free times; flows OK; axe-core 0 violations on {n_axe} checks; no network.')
+    print(f'Provider page OK in 6 languages: sign-in, requests, services & prices, free times, documents, application; flows OK; axe-core 0 violations on {n_axe} checks; no network.')
 
 asyncio.run(main())

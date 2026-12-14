@@ -16,14 +16,14 @@ describe('provider texts', () => {
     expect(bad).toEqual([]);
   });
   test('non-English texts are translated (not copied from English), except short shared words', () => {
-    const same = ['email', 'min', 'priceEgp', 'date', 'open', 'svcAdd'];
+    const same = ['email', 'min', 'priceEgp', 'date', 'open', 'svcAdd', 's_docs'];
     for (let i = 1; i < 6; i++) {
       const copied = keys.filter(k => P.TX[k][i] === P.TX[k][0] && !same.includes(k) && P.TX[k][0].length > 8);
       expect(copied, P.LANGS[i]).toEqual([]);
     }
   });
   test('Arabic and Chinese texts use their own scripts', () => {
-    for (const k of ['ttl', 's_svc', 's_slot', 'slotNone']) {
+    for (const k of ['ttl', 's_svc', 's_slot', 'slotNone', 's_docs', 'appT', 'docsPrivate', 'rq_identity']) {
       expect(P.TX[k][1]).toMatch(/[؀-ۿ]/);
       expect(P.TX[k][5]).toMatch(/[一-鿿]/);
     }
@@ -79,5 +79,52 @@ describe('slot places and server codes', () => {
     for (const area of ['svc', 'slot']) for (const c of codes) expect(P.TX[P.errKey(c, area)], c).toBeTruthy();
     expect(P.errKey('too_many', 'svc')).toBe('e_too_many_svc');
     expect(P.errKey('too_many', 'slot')).toBe('e_too_many_slot');
+  });
+});
+
+describe('documents and applications', () => {
+  test('every document kind and application kind has a text; kinds match the database lists', () => {
+    expect(P.DOC_KINDS).toEqual(['national_id', 'passport', 'guide_licence', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other']);
+    expect(P.APP_KINDS).toEqual(['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other']);
+    for (const k of P.DOC_KINDS) expect(P.TX['dk_' + k], k).toBeTruthy();
+    for (const k of P.APP_KINDS) expect(P.TX['k_' + k], k).toBeTruthy();
+    for (const s of ['new', 'called', 'vetting', 'approved', 'rejected']) expect(P.TX['ast_' + s], s).toBeTruthy();
+    for (const s of ['pending', 'accepted', 'rejected', 'withdrawn']) expect(P.TX['ds_' + s], s).toBeTruthy();
+  });
+  test('checkDoc: same types and 10 MB limit as the private bucket', () => {
+    expect(P.checkDoc(null)).toBe('e_doc_none');
+    expect(P.checkDoc({ type: 'application/pdf', size: 1000 })).toBeNull();
+    for (const type of ['image/jpeg', 'image/png', 'image/webp']) expect(P.checkDoc({ type, size: 10485760 })).toBeNull();
+    expect(P.checkDoc({ type: 'image/gif', size: 1000 })).toBe('e_doc_type');
+    expect(P.checkDoc({ type: 'image/svg+xml', size: 1000 })).toBe('e_doc_type');
+    expect(P.checkDoc({ type: 'application/pdf', size: 10485761 })).toBe('e_doc_big');
+    expect(P.checkDoc({ type: 'application/pdf', size: 0 })).toBe('e_doc_type');
+  });
+  test('docPath: one folder level named after the user, only characters the server accepts', () => {
+    const uid = '8b0c5a1e-1111-4222-8333-944445555666';
+    const p = P.docPath(uid, 'national_id', 'application/pdf', 'ab12cd');
+    expect(p).toBe(uid + '/national_id-ab12cd.pdf');
+    expect(p).toMatch(new RegExp('^' + uid + '/[A-Za-z0-9._-]{1,120}$'));
+    expect(P.docPath(uid, '../x', 'image/png', '../../evil')).toBe(uid + '/x-evil.png');
+    expect(P.docPath(uid, 'passport', 'image/webp', '')).toBe(uid + '/passport-x.webp');
+  });
+  test('checkApplication matches the table limits', () => {
+    expect(P.checkApplication({ name: 'Mona', phone: '+20 100 123 4567' })).toBeNull();
+    expect(P.checkApplication({ name: 'M', phone: '+20 100 123 4567' })).toBe('e_app_missing');
+    expect(P.checkApplication({ name: 'Mona', phone: '12-34' })).toBe('e_app_missing');
+    expect(P.checkApplication({ name: 'Mona', phone: '1'.repeat(31) })).toBe('e_app_missing');
+    expect(P.checkApplication({ name: 'x'.repeat(121), phone: '+20 100 123 4567' })).toBe('e_app_missing');
+  });
+  test('register_provider_document result codes have texts', () => {
+    for (const c of ['bad_type', 'too_big', 'duplicate', 'too_many', 'not_applicant', 'sign_in_required', 'bad_path', 'no_file', 'bad_kind', 'upload_failed', '']) {
+      expect(P.TX[P.docErrKey(c)], c).toBeTruthy();
+    }
+    expect(P.docErrKey('not_applicant')).toBe('e_doc_closed');
+    expect(P.docErrKey('duplicate')).toBe('e_doc_dup');
+  });
+  test('honest: document texts say files are private and never promise approval', () => {
+    expect(P.TX.docsPrivate[0]).toMatch(/private/);
+    const all = Object.keys(P.TX).filter(k => /^(app|doc|rq|req|ast_|ds_)/.test(k)).map(k => P.TX[k][0]).join(' ');
+    expect(all).not.toMatch(/guarantee|within \d+ (hours|days)|24\/7/i);
   });
 });

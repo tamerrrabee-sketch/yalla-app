@@ -162,7 +162,120 @@ export const TX = {
   e_too_many_slot: ['You can have up to 500 future times.', 'تقدر يكون عندك لحد ٥٠٠ ميعاد جاي.', 'Vous pouvez avoir jusqu’à 500 créneaux à venir.', 'Sie können bis zu 500 künftige Zeiten haben.', 'Можно иметь не более 500 будущих периодов.', '未来时段最多 500 个。'],
   addedN: ['Added: {n}', 'اتضاف: {n}', 'Ajoutés : {n}', 'Hinzugefügt: {n}', 'Добавлено: {n}', '已添加：{n}'],
   skippedN: ['Not added: {n}', 'متضافش: {n}', 'Non ajoutés : {n}', 'Nicht hinzugefügt: {n}', 'Не добавлено: {n}', '未添加：{n}'],
+  // application (joining as a provider)
+  s_docs: ['Documents', 'المستندات', 'Documents', 'Dokumente', 'Документы', '证件'],
+  appT: ['Join Yalla as a provider', 'انضم ليلا كمقدّم خدمة', 'Rejoindre Yalla comme prestataire', 'Als Anbieter bei Yalla mitmachen', 'Стать партнёром Yalla', '成为 Yalla 服务商'],
+  appIntro: ['This account is not linked to a provider yet. Tell us about you: the Yalla team reviews every application and contacts you. After sending it you can upload your documents here.',
+    'الحساب ده لسه مش مربوط بمقدّم خدمة. عرّفنا بنفسك: فريق يلا بيراجع كل طلب وبيتواصل معاك. بعد ما تبعت الطلب تقدر ترفع مستنداتك هنا.',
+    'Ce compte n’est pas encore lié à un prestataire. Présentez-vous : l’équipe Yalla examine chaque candidature et vous contacte. Après l’envoi, vous pourrez déposer vos documents ici.',
+    'Dieses Konto ist noch keinem Anbieter zugeordnet. Erzählen Sie uns von sich: Das Yalla-Team prüft jede Bewerbung und meldet sich bei Ihnen. Danach können Sie hier Ihre Dokumente hochladen.',
+    'Этот аккаунт ещё не привязан к партнёру. Расскажите о себе: команда Yalla рассматривает каждую заявку и связывается с вами. После отправки вы сможете загрузить здесь документы.',
+    '该账户尚未关联服务商。请介绍一下您自己：Yalla 团队会审核每份申请并与您联系。提交后，您可以在这里上传证件。'],
+  fName: ['Full name', 'الاسم بالكامل', 'Nom complet', 'Vollständiger Name', 'Полное имя', '姓名'],
+  fPhone: ['Phone (with country code)', 'رقم التليفون (بكود الدولة)', 'Téléphone (avec l’indicatif du pays)', 'Telefon (mit Ländervorwahl)', 'Телефон (с кодом страны)', '电话（含国家区号）'],
+  fKind: ['What do you offer?', 'بتقدّم إيه؟', 'Que proposez-vous ?', 'Was bieten Sie an?', 'Что вы предлагаете?', '您提供什么服务？'],
+  fCity: ['City', 'المدينة', 'Ville', 'Stadt', 'Город', '城市'],
+  fLangs: ['Languages you speak', 'اللغات اللي بتتكلمها', 'Langues parlées', 'Sprachen, die Sie sprechen', 'Языки, на которых вы говорите', '您会说的语言'],
+  fLic: ['Licence number (if any)', 'رقم الرخصة (لو فيه)', 'Numéro de licence (le cas échéant)', 'Lizenznummer (falls vorhanden)', 'Номер лицензии (если есть)', '执照编号（如有）'],
+  k_guide: ['Tour guide', 'مرشد سياحي', 'Guide touristique', 'Reiseleiter', 'Гид', '导游'],
+  k_driver: ['Driver', 'سواق', 'Chauffeur', 'Fahrer', 'Водитель', '司机'],
+  k_camel: ['Camel or horse rides', 'ركوب جمال أو خيل', 'Balades à dos de chameau ou de cheval', 'Kamel- oder Pferderitte', 'Прогулки на верблюдах или лошадях', '骑骆驼或骑马'],
+  k_felucca: ['Felucca or boat', 'فلوكة أو مركب', 'Felouque ou bateau', 'Feluke oder Boot', 'Фелука или лодка', '三桅帆船或游船'],
+  k_hotel: ['Hotel or stay', 'فندق أو إقامة', 'Hôtel ou hébergement', 'Hotel oder Unterkunft', 'Отель или жильё', '酒店或住宿'],
+  k_clinic: ['Clinic or medical service', 'عيادة أو خدمة طبية', 'Clinique ou service médical', 'Klinik oder medizinischer Dienst', 'Клиника или медицинская услуга', '诊所或医疗服务'],
+  k_other: ['Something else', 'حاجة تانية', 'Autre chose', 'Etwas anderes', 'Другое', '其他'],
+  appSend: ['Send application', 'ابعت الطلب', 'Envoyer la candidature', 'Bewerbung senden', 'Отправить заявку', '提交申请'],
+  appSent: ['Application sent.', 'الطلب اتبعت.', 'Candidature envoyée.', 'Bewerbung gesendet.', 'Заявка отправлена.', '申请已提交。'],
+  e_app_missing: ['Enter your full name (2 to 120 characters) and a phone number with at least 8 digits.', 'اكتب اسمك بالكامل (من ٢ لـ ١٢٠ حرف) ورقم تليفون فيه ٨ أرقام على الأقل.',
+    'Saisissez votre nom complet (2 à 120 caractères) et un numéro de téléphone d’au moins 8 chiffres.', 'Geben Sie Ihren vollständigen Namen (2 bis 120 Zeichen) und eine Telefonnummer mit mindestens 8 Ziffern ein.',
+    'Введите полное имя (от 2 до 120 символов) и номер телефона не короче 8 цифр.', '请输入姓名（2 到 120 个字符）和至少 8 位数字的电话号码。'],
+  e_app_generic: ['Could not send. Check your connection and try again.', 'الطلب متبعتش. اتأكد من النت وجرب تاني.', 'Envoi impossible. Vérifiez votre connexion et réessayez.', 'Senden nicht möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.', 'Не удалось отправить. Проверьте подключение и попробуйте снова.', '无法提交。请检查网络后重试。'],
+  appStatusT: ['Your application', 'طلبك', 'Votre candidature', 'Ihre Bewerbung', 'Ваша заявка', '您的申请'],
+  ast_new: ['Received, waiting for review', 'وصل، مستني المراجعة', 'Reçue, en attente d’examen', 'Eingegangen, wartet auf Prüfung', 'Получена, ждёт проверки', '已收到，等待审核'],
+  ast_called: ['The team has contacted you', 'الفريق اتواصل معاك', 'L’équipe vous a contacté', 'Das Team hat Sie kontaktiert', 'Команда связалась с вами', '团队已与您联系'],
+  ast_vetting: ['Being checked', 'بيتراجع', 'En cours de vérification', 'Wird geprüft', 'На проверке', '审核中'],
+  ast_approved: ['Approved', 'اتقبل', 'Approuvée', 'Angenommen', 'Одобрена', '已通过'],
+  ast_rejected: ['Not approved', 'متقبلش', 'Non retenue', 'Nicht angenommen', 'Не одобрена', '未通过'],
+  sentOn: ['Sent', 'اتبعت', 'Envoyée le', 'Gesendet', 'Отправлена', '提交时间'],
+  reasonL: ['Reason from the Yalla team', 'السبب من فريق يلا', 'Motif de l’équipe Yalla', 'Begründung des Yalla-Teams', 'Причина от команды Yalla', 'Yalla 团队给出的原因'],
+  appClosedD: ['This application is closed, so no more documents can be uploaded for it.', 'الطلب ده اتقفل، فمينفعش ترفع مستندات تانية عليه.',
+    'Cette candidature est close : vous ne pouvez plus y joindre de documents.', 'Diese Bewerbung ist abgeschlossen; es können keine weiteren Dokumente hochgeladen werden.',
+    'Эта заявка закрыта, загрузить к ней документы больше нельзя.', '该申请已关闭，无法再上传证件。'],
+  reqT: ['Documents the team needs', 'المستندات اللي الفريق محتاجها', 'Documents demandés par l’équipe', 'Vom Team benötigte Dokumente', 'Документы, нужные команде', '团队需要的证件'],
+  reqD: ['The team checks each document. You are verified only after these are accepted.', 'الفريق بيراجع كل مستند. مش هتبقى متراجع غير لما دول يتقبلوا.',
+    'L’équipe vérifie chaque document. Vous n’êtes vérifié qu’après leur acceptation.', 'Das Team prüft jedes Dokument. Verifiziert sind Sie erst, wenn diese angenommen sind.',
+    'Команда проверяет каждый документ. Вы получите отметку о проверке только после их принятия.', '团队会逐一审核证件。只有这些证件被接受后，您才会获得认证。'],
+  rq_identity: ['National ID or passport', 'بطاقة رقم قومي أو باسبور', 'Carte d’identité nationale ou passeport', 'Personalausweis oder Reisepass', 'Национальное удостоверение личности или паспорт', '身份证或护照'],
+  rqDone: ['Accepted', 'اتقبل', 'Accepté', 'Angenommen', 'Принят', '已接受'],
+  rqMissing: ['Still needed', 'لسه مطلوب', 'Encore requis', 'Noch benötigt', 'Ещё нужен', '仍需提供'],
+  docsT: ['Your documents', 'مستنداتك', 'Vos documents', 'Ihre Dokumente', 'Ваши документы', '您的证件'],
+  docsNone: ['No documents uploaded yet.', 'مفيش مستندات مرفوعة لسه.', 'Aucun document déposé pour l’instant.', 'Noch keine Dokumente hochgeladen.', 'Документы ещё не загружены.', '尚未上传证件。'],
+  docsPrivate: ['Files are private: only you and the Yalla team can open them. PDF, JPEG, PNG or WebP, up to 10 MB each. An uploaded file cannot be replaced: withdraw it while it waits for review, then upload a new one.',
+    'الملفات خاصة: محدش يقدر يفتحها غيرك وغير فريق يلا. PDF أو JPEG أو PNG أو WebP، لحد ١٠ ميجا للملف. الملف المرفوع مينفعش يتبدّل: اسحبه وهو مستني المراجعة وارفع واحد جديد.',
+    'Les fichiers sont privés : seuls vous et l’équipe Yalla pouvez les ouvrir. PDF, JPEG, PNG ou WebP, 10 Mo maximum chacun. Un fichier déposé ne peut pas être remplacé : retirez-le tant qu’il attend l’examen, puis déposez-en un nouveau.',
+    'Dateien sind privat: Nur Sie und das Yalla-Team können sie öffnen. PDF, JPEG, PNG oder WebP, je bis 10 MB. Eine hochgeladene Datei kann nicht ersetzt werden: Ziehen Sie sie zurück, solange sie auf Prüfung wartet, und laden Sie eine neue hoch.',
+    'Файлы закрыты: открыть их можете только вы и команда Yalla. PDF, JPEG, PNG или WebP, до 10 МБ каждый. Загруженный файл нельзя заменить: отзовите его, пока он ждёт проверки, и загрузите новый.',
+    '文件为私密：只有您和 Yalla 团队可以打开。支持 PDF、JPEG、PNG 或 WebP，每个不超过 10 MB。已上传的文件无法替换：在等待审核期间可撤回，然后上传新文件。'],
+  docAdd: ['Upload a document', 'ارفع مستند', 'Déposer un document', 'Dokument hochladen', 'Загрузить документ', '上传证件'],
+  docKind: ['Document type', 'نوع المستند', 'Type de document', 'Dokumentart', 'Тип документа', '证件类型'],
+  docFile: ['File', 'الملف', 'Fichier', 'Datei', 'Файл', '文件'],
+  docUpload: ['Upload', 'ارفع', 'Déposer', 'Hochladen', 'Загрузить', '上传'],
+  uploading: ['Uploading…', 'بيترفع…', 'Envoi…', 'Wird hochgeladen…', 'Загрузка…', '正在上传…'],
+  uploaded: ['Uploaded. The team will review it.', 'اترفع. الفريق هيراجعه.', 'Déposé. L’équipe va l’examiner.', 'Hochgeladen. Das Team prüft es.', 'Загружено. Команда его проверит.', '已上传，团队将进行审核。'],
+  withdraw: ['Withdraw', 'اسحب', 'Retirer', 'Zurückziehen', 'Отозвать', '撤回'],
+  dk_national_id: ['National ID', 'بطاقة الرقم القومي', 'Carte d’identité nationale', 'Personalausweis', 'Национальное удостоверение личности', '身份证'],
+  dk_passport: ['Passport', 'باسبور', 'Passeport', 'Reisepass', 'Паспорт', '护照'],
+  dk_guide_licence: ['Tour guide licence', 'رخصة مرشد سياحي', 'Carte de guide touristique', 'Reiseleiterlizenz', 'Лицензия гида', '导游证'],
+  dk_tourism_permit: ['Tourism permit', 'تصريح سياحة', 'Autorisation touristique', 'Tourismusgenehmigung', 'Туристическое разрешение', '旅游经营许可'],
+  dk_driving_licence: ['Driving licence', 'رخصة قيادة', 'Permis de conduire', 'Führerschein', 'Водительское удостоверение', '驾驶证'],
+  dk_vehicle_licence: ['Vehicle licence', 'رخصة العربية', 'Carte grise', 'Fahrzeugschein', 'Свидетельство о регистрации ТС', '车辆行驶证'],
+  dk_medical_licence: ['Medical licence', 'ترخيص طبي', 'Autorisation d’exercice médical', 'Ärztliche Zulassung', 'Медицинская лицензия', '医疗执业许可'],
+  dk_insurance: ['Insurance', 'تأمين', 'Assurance', 'Versicherung', 'Страховка', '保险'],
+  dk_other: ['Other document', 'مستند تاني', 'Autre document', 'Anderes Dokument', 'Другой документ', '其他证件'],
+  ds_pending: ['Waiting for review', 'مستني المراجعة', 'En attente d’examen', 'Wartet auf Prüfung', 'Ждёт проверки', '等待审核'],
+  ds_accepted: ['Accepted', 'اتقبل', 'Accepté', 'Angenommen', 'Принят', '已接受'],
+  ds_rejected: ['Not accepted', 'متقبلش', 'Refusé', 'Nicht angenommen', 'Не принят', '未接受'],
+  ds_withdrawn: ['Withdrawn', 'اتسحب', 'Retiré', 'Zurückgezogen', 'Отозван', '已撤回'],
+  e_doc_none: ['Choose a file first.', 'اختار ملف الأول.', 'Choisissez d’abord un fichier.', 'Wählen Sie zuerst eine Datei.', 'Сначала выберите файл.', '请先选择文件。'],
+  e_doc_type: ['Choose a PDF, JPEG, PNG or WebP file.', 'اختار ملف PDF أو JPEG أو PNG أو WebP.', 'Choisissez un fichier PDF, JPEG, PNG ou WebP.', 'Wählen Sie eine PDF-, JPEG-, PNG- oder WebP-Datei.', 'Выберите файл PDF, JPEG, PNG или WebP.', '请选择 PDF、JPEG、PNG 或 WebP 文件。'],
+  e_doc_big: ['The file is larger than 10 MB.', 'الملف أكبر من ١٠ ميجا.', 'Le fichier dépasse 10 Mo.', 'Die Datei ist größer als 10 MB.', 'Файл больше 10 МБ.', '文件超过 10 MB。'],
+  e_doc_dup: ['This file was already uploaded.', 'الملف ده اترفع قبل كده.', 'Ce fichier a déjà été déposé.', 'Diese Datei wurde bereits hochgeladen.', 'Этот файл уже загружен.', '该文件已上传过。'],
+  e_doc_many: ['You can have up to 20 documents waiting or accepted.', 'تقدر يكون عندك لحد ٢٠ مستند مستني أو مقبول.', 'Vous pouvez avoir jusqu’à 20 documents en attente ou acceptés.', 'Sie können bis zu 20 wartende oder angenommene Dokumente haben.', 'Можно иметь не более 20 документов на проверке или принятых.', '待审核或已接受的证件最多 20 份。'],
+  e_doc_closed: ['Uploading is not open for this account.', 'الرفع مش متاح للحساب ده.', 'Le dépôt n’est pas ouvert pour ce compte.', 'Hochladen ist für dieses Konto nicht möglich.', 'Загрузка для этого аккаунта недоступна.', '此账户无法上传。'],
+  e_doc_generic: ['Could not upload. Check your connection and try again.', 'الرفع محصلش. اتأكد من النت وجرب تاني.', 'Dépôt impossible. Vérifiez votre connexion et réessayez.', 'Hochladen nicht möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.', 'Не удалось загрузить. Проверьте подключение и попробуйте снова.', '无法上传。请检查网络后重试。'],
 };
+
+export const APP_KINDS = ['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other'];
+export const DOC_KINDS = ['national_id', 'passport', 'guide_licence', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other'];
+export const DOC_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+export const DOC_MAX = 10485760;
+
+// Same checks as the bucket and register_provider_document(); returns a text key or null.
+export function checkDoc(file) {
+  if (!file) return 'e_doc_none';
+  if (!DOC_TYPES[file.type]) return 'e_doc_type';
+  if (!(file.size >= 1) || file.size > DOC_MAX) return file.size > DOC_MAX ? 'e_doc_big' : 'e_doc_type';
+  return null;
+}
+
+// Storage path inside the private bucket: '<user id>/<kind>-<random>.<ext>' (one level, only [A-Za-z0-9._-], as the server requires).
+export function docPath(userId, kind, mime, rand) {
+  const r = String(rand || '').replace(/[^a-z0-9]/gi, '').slice(0, 32) || 'x';
+  return `${userId}/${String(kind).replace(/[^a-z_]/g, '')}-${r}.${DOC_TYPES[mime] || 'bin'}`;
+}
+
+// The application form, checked like the table constraints (name 2-120, phone 8-30 characters with at least 8 digits).
+export function checkApplication(a) {
+  const name = String(a.name || '').trim(), phone = String(a.phone || '').trim();
+  if (name.length < 2 || name.length > 120 || phone.length > 30 || phone.replace(/\D/g, '').length < 8) return 'e_app_missing';
+  return null;
+}
+
+// register/withdraw result codes -> text keys.
+export function docErrKey(code) {
+  const c = String(code || '').split(':')[0];
+  return { bad_type: 'e_doc_type', too_big: 'e_doc_big', duplicate: 'e_doc_dup', too_many: 'e_doc_many', not_applicant: 'e_doc_closed', sign_in_required: 'e_doc_closed' }[c] || 'e_doc_generic';
+}
 
 export function makeT(lang) {
   const i = Math.max(0, LANGS.indexOf(lang));

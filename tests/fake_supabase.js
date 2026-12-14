@@ -3,18 +3,27 @@
 // provider page; the real rules are proven by the SQL tests in supabase/tests/.
 const W = window;
 const db = W.__fakeDb || (W.__fakeDb = { signedIn: true, provider: null, services: [], slots: [], bookings: [] });
+for (const k of ['services', 'slots', 'bookings', 'documents', 'applications', 'objects']) db[k] = db[k] || [];
+const UID = 'u1';
 const calls = W.__calls || (W.__calls = []);
 const uid = () => 'id-' + Math.random().toString(16).slice(2, 10);
 const ok = data => Promise.resolve({ data, error: null });
 
 function query(table) {
-  let rows = (table === 'bookings' ? db.bookings : table === 'provider_services' ? db.services : table === 'availability_slots' ? db.slots : []).slice();
+  let rows = ({ bookings: db.bookings, provider_services: db.services, availability_slots: db.slots, provider_documents: db.documents }[table] || []).slice();
   const q = {
     select() { return q; },
     eq(c, v) { rows = rows.filter(r => r[c] === v || (c === 'provider_id' && r[c] === undefined)); return q; },
     gte(c, v) { rows = rows.filter(r => String(r[c]) >= String(v)); return q; },
     order(c, o) { const asc = !(o && o.ascending === false); rows.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1)); return q; },
     limit(n) { rows = rows.slice(0, n); return q; },
+    insert(row) {
+      calls.push(['insert', table, row]);
+      if (table !== 'provider_applications') return Promise.resolve({ data: null, error: { message: 'insert not allowed on ' + table } });
+      if (db.failInsert) return Promise.resolve({ data: null, error: { message: 'network' } });
+      db.applications.push({ id: uid(), ...row, status: 'new', created_at: new Date().toISOString() });
+      return Promise.resolve({ data: null, error: null });
+    },
     then(res, rej) { calls.push(['from', table]); return Promise.resolve({ data: JSON.parse(JSON.stringify(rows)), error: null }).then(res, rej); },
   };
   return q;
@@ -59,12 +68,36 @@ function rpc(name, a) {
     if (db.bookings.some(b => b.slot_id === a.p_id && !['cancelled', 'declined'].includes(b.status))) return ok('has_bookings');
     db.slots.splice(i, 1); return ok('ok');
   }
+  if (name === 'my_provider_application') {
+    const a = db.applications[db.applications.length - 1]; if (!a) return ok(null);
+    const kind = ['driver', 'camel', 'felucca'].includes(a.kind) ? a.kind : 'guide';
+    const required = ['identity', ...(kind === 'guide' ? ['guide_licence'] : kind === 'driver' ? ['driving_licence'] : [])];
+    const acc = db.documents.filter(d => d.status === 'accepted').map(d => d.kind);
+    const missing = required.filter(k => k === 'identity' ? !acc.some(x => x === 'national_id' || x === 'passport') : !acc.includes(k));
+    return ok({ id: a.id, status: a.status, kind, created_at: a.created_at, reason: a.status === 'rejected' ? a.reason || null : null, required, missing,
+      documents: db.documents.map(d => ({ id: d.id, kind: d.kind, status: d.status, note: d.review_note, file_name: d.file_name, created_at: d.created_at })) });
+  }
+  if (name === 'register_provider_document') {
+    const open = db.provider || db.applications.some(x => x.status !== 'rejected');
+    if (!open) return ok('not_applicant');
+    if (!new RegExp('^' + UID + '/[A-Za-z0-9._-]{1,120}$').test(a.p_path || '')) return ok('bad_path');
+    const o = db.objects.find(x => x.name === a.p_path); if (!o) return ok('no_file');
+    if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(o.type)) return ok('bad_type');
+    if (db.documents.some(d => d.storage_path === a.p_path)) return ok('duplicate');
+    const d = { id: uid(), kind: a.p_kind, status: 'pending', review_note: null, file_name: a.p_file_name, storage_path: a.p_path, created_at: new Date().toISOString() };
+    db.documents.unshift(d); return ok('ok:' + d.id);
+  }
+  if (name === 'withdraw_provider_document') {
+    const d = db.documents.find(x => x.id === a.p_id); if (!d) return ok('not_found');
+    if (d.status !== 'pending') return ok('not_pending');
+    d.status = 'withdrawn'; return ok('ok');
+  }
   if (name === 'provider_set_topic' || name === 'provider_set_status') return ok('ok');
   return Promise.resolve({ data: null, error: { message: 'unknown rpc ' + name } });
 }
 
 export function createClient() {
-  const user = { id: 'u1', email: 'guide@example.com', is_anonymous: false };
+  const user = { id: UID, email: 'guide@example.com', is_anonymous: false };
   return {
     auth: {
       getSession: () => ok({ session: db.signedIn ? { user } : null }),
@@ -73,6 +106,11 @@ export function createClient() {
       resetPasswordForEmail: () => Promise.resolve({ error: null }),
     },
     from: query,
+    storage: { from(bucket) { return { upload(path, file, opts) {
+      calls.push(['upload', bucket, path, { type: file.type, size: file.size, name: file.name }, opts]);
+      if (bucket !== 'provider-docs' || db.objects.some(o => o.name === path) || !path.startsWith(UID + '/')) return Promise.resolve({ data: null, error: { message: 'refused' } });
+      db.objects.push({ name: path, type: file.type, size: file.size }); return Promise.resolve({ data: { path }, error: null });
+    } }; } },
     rpc,
     channel() { const c = { on: () => c, subscribe: () => c }; return c; },
     removeChannel() {},
