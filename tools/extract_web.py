@@ -10,7 +10,9 @@ unchanged. Step 4 then moves the large pure data literals (translation tables, p
 out of app.js into JSON modules in web/src/data/ with tools/split_web_data.mjs (needs `npm ci` in web/ for
 acorn). Step 5 removes the IIFE wrapper and moves each screen (`V.<name> = ...` statement) into its own ES
 module in web/src/views/ with tools/split_web_views.mjs (eslint-scope finds the bindings each screen reads; they
-are exported from app.js). Later Phase 3 steps split app.js further; once web/ is the source of truth this script and the legacy
+are exported from app.js). Step 7 splits the inline <style> into web/src/styles/tokens.css (every custom property,
+hoisted in order) and ordered layers base/iterations/calm/lang-sheet.css with tools/split_web_css.mjs (postcss).
+Later Phase 3 steps split app.js further; once web/ is the source of truth this script and the legacy
 build are retired.
 """
 import json, pathlib, re, subprocess, sys
@@ -44,18 +46,25 @@ def extract():
                          capture_output=True, text=True, encoding='utf-8', check=True)
     vsplit = json.loads(out.stdout)
     split['js'] = vsplit['js']
+    # Step 7: design tokens + ordered CSS layers in web/src/styles/ (imported in this order by src/main.ts).
+    out = subprocess.run(['node', str(ROOT / 'tools' / 'split_web_css.mjs')], input=css,
+                         capture_output=True, text=True, encoding='utf-8', check=True)
+    csplit = json.loads(out.stdout)
+    assert csplit['order'] == CSS_ORDER, csplit['order']
     files = {
         WEB / 'index.html': shell,
-        WEB / 'src' / 'styles' / 'app.css': css,
         WEB / 'src' / 'legacy' / 'app.js': split['js'],
     }
+    for name, text in csplit['files'].items():
+        files[WEB / 'src' / 'styles' / name] = text
     for name, text in split['files'].items():
         files[WEB / 'src' / 'data' / (name + '.json')] = text + '\n'
     for name, text in vsplit['views'].items():
         files[WEB / 'src' / 'views' / (name + '.js')] = text
     return files
 
-GENERATED = [('data', '*.json'), ('views', '*.js')]
+GENERATED = [('data', '*.json'), ('views', '*.js'), ('styles', '*.css')]
+CSS_ORDER = ['tokens.css', 'base.css', 'iterations.css', 'calm.css', 'lang-sheet.css']
 
 def main():
     files = extract()

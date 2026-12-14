@@ -3,6 +3,8 @@
   python3 tests/ui_check.py axe                 # 0 violations required; BASE defaults to http://localhost:8765/
   python3 tests/ui_check.py shots OUTDIR        # 390 and 1280 px screenshots (look at them)
   python3 tests/ui_check.py compare OUTDIR REF_BASE   # pixel comparison of BASE against REF_BASE (old build)
+  python3 tests/ui_check.py styles REF_BASE     # computed style of every element (and every custom property on <html>)
+                                                # identical to REF_BASE: 17 screens x light/dark/Arabic/high contrast x 390/1280
 Needs: (cd web && npm ci) for axe-core, Playwright with Chromium.
 """
 import asyncio, json, os, pathlib, sys
@@ -79,6 +81,42 @@ async def shots(b, base, out):
                 await pg.screenshot(path=str(out / f'{mode}-{w}-{name}.png'))
             await ctx.close()
 
+STYLE_JS = r"""(()=>{const out=[];const props=(cs)=>{const o=[];for(let i=0;i<cs.length;i++){const k=cs[i];o.push(k+':'+cs.getPropertyValue(k))}return o.sort().join(';')};
+const h=document.documentElement;const hcs=getComputedStyle(h);const vars=[];for(const sh of document.styleSheets){let rules;try{rules=sh.cssRules}catch(e){continue}
+for(const r of rules){if(r.style)for(let i=0;i<r.style.length;i++){const k=r.style[i];if(k.startsWith('--'))vars.push(k)}}}
+out.push('html-vars '+[...new Set(vars)].sort().map(k=>k+'='+hcs.getPropertyValue(k)).join(';'));
+document.querySelectorAll('#app *, body > *').forEach((e,i)=>{for(const pe of ['', '::before','::after']){const cs=getComputedStyle(e,pe||null);
+out.push(i+pe+' '+e.tagName+' '+props(cs).replace(/url\("?[^)"]*\/([^/)"]+)"?\)/g,'url($1)'))}});return out})()"""
+
+async def styles(b, ref):
+    modes = MODES + [('hc', 'en', 'light')]
+    diffs, n = [], 0
+    for mode, lang, theme in modes:
+        for w in (390, 1280):
+            got = {}
+            for base in (BASE, ref):
+                ctx, pg = await open_app(b, base, lang, theme, w)
+                if mode == 'hc':
+                    await pg.evaluate("(()=>{const S=YallaApp.state();S.hc=true;YallaApp.save();})()"); await pg.reload(wait_until='load'); await pg.wait_for_timeout(700)
+                await pg.add_style_tag(content='*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}')
+                res = []
+                for name, arg in screens():
+                    await show(pg, name, arg)
+                    res.append((name, await pg.evaluate(STYLE_JS)))
+                got[base] = res; await ctx.close()
+            for (name, a), (_, c) in zip(got[BASE], got[ref]):
+                n += 1
+                if a != c:
+                    d = []
+                    for x, y in zip(a, c):
+                        if x != y:
+                            px, py = x.split(';'), y.split(';')
+                            d.append(x.split(' ', 2)[0] + ' ' + ', '.join(f'{u} <> {v}' for u, v in zip(px, py) if u != v)[:300])
+                    d = d[:3] or [f'{len(a)} vs {len(c)} elements']
+                    diffs.append(f'{mode}-{w}-{name}: ' + ' | '.join(d))
+    print('\n'.join(diffs) or f'Computed styles identical: {n} screen checks (17 screens x light/dark/Arabic/high contrast x 390/1280).')
+    return 1 if diffs else 0
+
 async def main():
     mode = sys.argv[1]
     async with async_playwright() as p:
@@ -89,6 +127,8 @@ async def main():
                 return await run_axe(b)
             if mode == 'shots':
                 await shots(b, BASE, sys.argv[2]); print('screenshots in', sys.argv[2]); return 0
+            if mode == 'styles':
+                return await styles(b, sys.argv[2])
             if mode == 'compare':
                 from PIL import Image, ImageChops
                 out = pathlib.Path(sys.argv[2]); await shots(b, BASE, out / 'new'); await shots(b, sys.argv[3], out / 'ref')

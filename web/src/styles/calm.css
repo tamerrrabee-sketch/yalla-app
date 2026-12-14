@@ -1,0 +1,67 @@
+/* Phase 2 calm design layer: type scale, flat surfaces, one-time motion, unified components, booking steps. */
+/* ================= Phase 2 · iteration 40 · calm design layer ================= */
+body{font-size:var(--fs-body);line-height:1.5}
+.small{font-size:var(--fs-small)!important}
+.xs{font-size:var(--fs-cap)!important}
+.h-display{font-size:var(--fs-h1);letter-spacing:-.01em;line-height:1.2}
+.sec-title{font-size:var(--fs-h2)!important;letter-spacing:0}
+/* motion: entrance animations play once; nothing loops except SOS, spinners and loading shimmer */
+*,*::before,*::after{animation-iteration-count:1!important}
+.spinner,.skel,.sosi span,#sos::before,#sos::after,.hxmic.on{animation-iteration-count:infinite!important}
+.hx .stars,.hx .dust,.orbit,.spglow,.splash::before{display:none!important}
+.confetti,.cfx{display:none!important}
+/* blur only on the top bar, bottom bar and toasts */
+.hxchip,.glass,.btn.ghost,.wcard,.spi,.pcov{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.hxchip,.glass,.spi,.pcov{background:rgba(7,20,28,.55)!important}
+.wcard{background:rgba(7,20,28,.58)!important;border:1px solid rgba(255,255,255,.18)!important}
+/* surfaces: flat brand colour instead of gradients; photos keep one readability scrim */
+.hxg,.sky-night .hxg,.sky-dusk .hxg,.sky-dawn .hxg,.wel .hxg,.trh .hxg{background:var(--scrim)!important}
+.sunc,.wk,.fx,.nowc,.profh,.spcta,.sphero,.sphero.done,.pphero,.ghero,.cvh,.tsearch,.info,.sosc,.emap,.prb,.bgprog,
+body[data-view=quiz] main>.card,body[data-view=bookings] main>.card,.bkempty .tkt{background-image:none!important}
+.sunc,.wk,.fx,.spcta,.sphero,.pphero,.ghero,.profh,.cvh,body[data-view=quiz] main>.card{background-color:var(--surf)!important}
+.nowc,.info,.prb,.emap{background-color:#fff!important}
+.tsearch,.bgprog{background-color:var(--surf)!important}
+.bkempty .tkt{background-color:var(--gold)!important}
+.sosc{background-color:var(--sos)!important;box-shadow:var(--sh2)!important}
+.sunc::after,.emap::before,.pgrad{background:none!important}
+/* (photo banners on setup and tool screens are kept: they are photos, not decoration) */
+html.dark .nowc,html.dark .info,html.dark .prb,html.dark .emap{background-color:#16242D!important}
+/* quick actions: one calm style instead of a different gradient per icon */
+body[data-view=home] .grid3 .qa svg,.tgrid .qa svg,body[data-view=guides] .list-item .avatar{background:var(--teal-l)!important;color:var(--teal)!important}
+body[data-view=guides] .list-item .avatar{color:var(--teal-d)!important}
+html.dark body[data-view=home] .grid3 .qa svg,html.dark .tgrid .qa svg,html.dark body[data-view=guides] .list-item .avatar{background:#1E3A3A!important;color:#CDEBE5!important}
+/* components */
+.card,.list-item,.pcard,.dcard{border-radius:var(--rad-m)!important;box-shadow:var(--sh1)!important;border:1px solid var(--line)}
+.card:hover,.list-item:hover,.pcard:hover,.dcard:hover{box-shadow:var(--sh2)!important}
+.btn{border-radius:14px!important;box-shadow:none!important;font-weight:650;letter-spacing:0}
+.btn:not(.sec):not(.ghost):not(.bad):not(.gold):not(.dark){background:var(--surf)!important;color:#fff!important}
+.btn.gold,.gbook,.pcbtn{color:#fff!important}
+.btn.gold,.gbook{background:var(--gold)!important;color:#fff!important}
+.btn.sec{background:#fff!important;color:var(--teal)!important;border:1.5px solid var(--teal)!important}
+html.dark .btn.sec{background:transparent!important;color:#CDEBE5!important;border-color:#5FA79E!important}
+.pill{border-radius:999px!important}
+.btn.dark{background:#0E1A2B!important;color:#fff!important}
+html.dark body[data-view=ecard] .row.between b{color:#FF8A5B!important}
+html.dark .btn.dark{background:#03080C!important;color:#fff!important;border:1px solid #2A3B45!important}
+input,select,textarea{border-radius:var(--rad-s)!important}
+.overlay .sheet{border-radius:var(--rad-l) var(--rad-l) 0 0!important}
+.tag{border-radius:999px}
+/* booking steps */
+.bsteps{list-style:none;margin:0 0 var(--sp1);padding:0;display:flex;gap:var(--sp2);justify-content:space-between;counter-reset:none}
+.bsteps li{flex:1;display:flex;align-items:center;gap:var(--sp2);font-size:var(--fs-cap);font-weight:600;color:var(--muted);padding-top:var(--sp2);border-top:3px solid var(--line)}
+.bsteps li span{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--line);color:var(--ink)}
+.bsteps li.done{border-top-color:var(--teal);color:var(--teal)}
+.bsteps li.done span{background:var(--teal);color:#fff}
+.bsteps li.now{border-top-color:var(--gold);color:var(--ink)}
+.bsteps li.now span{background:var(--gold);color:#fff}
+html.dark .bsteps li{color:#AFC0C8;border-top-color:#2A3B45}
+html.dark .bsteps li span{background:#2A3B45;color:#E6EEF1}
+html.dark .bsteps li.done{color:#9FD8CE;border-top-color:#5FA79E}
+html.dark .bsteps li.now{color:#fff}
+body[data-view=confirmed] .bsteps{text-align:start}
+/* desktop: wider reading column, calmer spacing */
+@media(min-width:1024px){main.stack{gap:var(--sp5)}.h-display{font-size:var(--fs-display)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wlogo,html.dark .wlogo{filter:none!important;width:200px;max-width:62%;background:#fff;padding:14px 20px 12px;border-radius:22px;box-shadow:0 10px 30px rgba(7,20,28,.28);box-sizing:border-box}
+.welc .hxk{margin-top:14px}
+.sos-fab .ring{width:auto;height:auto;border-radius:inherit;pointer-events:none}

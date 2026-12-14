@@ -1,0 +1,7 @@
+/* Design tokens: colour, type, spacing, radius, elevation. Light (:root), dark (html.dark), high contrast (html.y-hc). Later blocks override earlier ones (v9 and the Phase 2 calm layer retuned the palette). */
+:root{--teal:#055C66;--teal-d:#04464E;--teal-l:#E3EFEE;--ink:#13202B;--muted:#5A6670;--sand:#F7F3EC;--line:#E6DFD2;--gold:#C98A2E;--gold-l:#FBF1DC;--sos:#C2410C;--sos-l:#FFF1EA;--white:#fff;--r:16px}
+html.dark{--sand:#0F1A21;--ink:#E7EDEF;--muted:#9AA8B0;--line:#24343E;--teal:#1E8C8A;--teal-l:#123A3D;--teal-d:#9FDAD4;--gold-l:#3A2D14;--sos-l:#3B1B11}
+html.y-hc{--muted:#2B3640;--line:#7A8590}
+:root{--r:18px;--sh1:0 1px 2px rgba(19,32,43,.05),0 8px 24px rgba(19,32,43,.06);--sh2:0 2px 4px rgba(19,32,43,.06),0 18px 40px rgba(19,32,43,.14);--grad:linear-gradient(135deg,#0A7F8A 0%,#055C66 55%,#043E46 100%);--gold-g:linear-gradient(135deg,#E9B65C,#C98A2E)}
+:root{--teal:#0B4F4A;--teal-d:#073833;--teal-l:#E4EFEC;--ink:#0E1A2B;--muted:#55606B;--sand:#F6F1E8;--line:#E4DCCD;--gold:#86660F;--gold-l:#F7EED7;--fs-display:clamp(28px,6vw,40px);--fs-h1:clamp(22px,4.6vw,30px);--fs-h2:19px;--fs-body:16px;--fs-small:14px;--fs-cap:12px;--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;--sp7:48px;--rad-s:10px;--rad-m:16px;--rad-l:22px;--r:16px;--sh1:0 1px 2px rgba(14,26,43,.06);--sh2:0 4px 16px rgba(14,26,43,.08);--sh3:0 12px 32px rgba(14,26,43,.14);--grad:var(--teal);--gold-g:var(--gold);--surf:#0B4F4A;--scrim:linear-gradient(180deg,rgba(7,20,28,0) 35%,rgba(7,20,28,.72) 100%)}
+html.dark{--surf:#0F5A53}
