@@ -58,3 +58,13 @@ Later (Edge Functions): `POST /payments/checkout`, `POST /payments/webhook` (sig
 | direct table writes | team | | error `use_approval_flow` / `application_closed` / `use_verification_flow` / `kind_not_listable` (hotel/clinic/other provider set `active`, migration 09) | the dashboard can still set `new`/`called`/`vetting` and `active`; `approved`/`rejected`, decision fields and `verified = true` only through the functions above; a direct insert with `verified = true` is stored as `false` |
 | `admin_set_commission(p_provider, p_pct)` | team | 0–50 %, ≤2 decimals; `null` clears | `ok` / `not_team` / `not_found` / `demo_provider` / `bad_pct` | rate stored in `provider_private` (team-read only; not in `my_provider()`); audit-logged (`provider.commission`, old → new) |
 | `booking_commissions` (select) | team | | `booking_id`, `provider_id`, `commission_pct`, `base_egp`, `commission_egp`, `charged` (always false), `created_at` | written by a trigger on each new booking whose provider has a rate (rate × server price, rounded); no row when no rate; old rows keep their rate; visitors, providers and anon cannot read it; **nothing is charged** |
+
+## Phase 6 (ecosystem, no paid membership) — as built
+
+| RPC | Who | Returns |
+|---|---|---|
+| `my_loyalty()` | signed-in visitor | one row: `balance`, `earned` (from completed bookings), `rows_count` — own rows only |
+| `admin_adjust_loyalty(p_user uuid, p_points int, p_note text)` | team (`is_admin()`) | `ok` · `not_team` · `not_found` · `bad_points` (0 or \|n\| > 100000) · `note_required` (< 3 chars) · `below_zero` |
+
+Ledger rows are read with `select` on `loyalty_ledger` (RLS: own rows; team all). Points are never written by the client.
+
