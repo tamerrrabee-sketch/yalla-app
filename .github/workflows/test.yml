@@ -40,6 +40,9 @@ jobs:
         run: npm ci
       - name: web/ is extracted from the current index.html (data modules included)
         run: python tools/extract_web.py --check
+      - name: Unit tests (vitest, jsdom)
+        working-directory: web
+        run: npm test
       - name: Type-check and build with Vite
         working-directory: web
         run: npm run build
