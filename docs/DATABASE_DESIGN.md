@@ -51,3 +51,6 @@ Rules: foreign keys with explicit `on delete`; `timestamptz` for all times; mone
 
 ## 4. Retention (proposal)
 SOS locations 12 months then anonymise; client_errors 90 days; anonymous guest accounts with no bookings deleted after 90 days inactive; audit_log 5 years.
+
+## 5. Phase 4 additions (as built)
+- `20261214_04_provider_services`: table `provider_services` (provider_id → providers on delete cascade, title_en/title_ar, duration_min 15–1440, price_egp 1–1,000,000, active, sort; RLS read-only for API roles, writes via `provider_save_service`), column `bookings.service_id` (on delete set null). `create_booking` gained `p_service_id`; the five-argument version is dropped (one entry point). Rollback restores the Phase 1 function and drops the table/column; bookings keep their price snapshot.

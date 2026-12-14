@@ -34,3 +34,10 @@ The app talks to Supabase through the auto-generated REST API (PostgREST), RPC (
 Error format: text status codes from functions (as today) → move to `{ok:boolean, code:string}` JSON in Phase 3.
 
 Later (Edge Functions): `POST /payments/checkout`, `POST /payments/webhook` (signature verified, idempotent), `POST /ai/chat` (rate/budget limited), `POST /notify`.
+
+## Phase 4 (marketplace, no payments) — as built
+| RPC / table | Caller | Input | Output | Rules |
+|---|---|---|---|---|
+| `provider_services` (select) | anyone | | rows | anon/visitors see only `active` services of active, non-sample providers; a provider sees all own rows; team sees all. No direct insert/update/delete for any API role. |
+| `provider_save_service(p_id, p_title_en, p_title_ar, p_duration_min, p_price_egp, p_active, p_sort)` | provider | `p_id` null = new | `ok:<id>` / `not_provider` / `not_found` / `bad_title` / `bad_duration` / `bad_price` / `too_many` | own rows only; 15–1440 min; 1–1,000,000 EGP; ≤20 services; every create/edit audit-logged with old→new price |
+| `create_booking(p_client_ref, p_provider_id, p_scheduled_for, p_visitor_name, p_meeting_point, p_service_id)` | visitor | `p_service_id` optional | as Phase 1 | Phase 1 rules kept; if the provider lists active services, a service is required (`service_required`), it must be the provider's and active (`service_unavailable`); price and snapshot (title, duration, price) come from that row; later price edits never change existing bookings |
