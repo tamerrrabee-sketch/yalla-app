@@ -1,0 +1,29 @@
+# Launch checklist (Phase 7)
+
+Tick only with evidence (link to a test run, report or screenshot).
+
+## Product truthfulness
+- [x] No fake ratings, reviews, availability or prices (Phase 1)
+- [x] No 24/7 or refund promises (Phase 1)
+- [ ] At least 5 real, vetted providers live (licence + ID checked, `provider_vetting` filled)
+- [ ] Privacy policy and terms match what the app collects (location for SOS, account email, bookings, error logs; medical ID stays on the phone)
+
+## Security & data
+- [x] Phase 1 security tests green (local, staging, CI)
+- [ ] `main` protected (owner)
+- [ ] Weekly encrypted backup running + one restore tested from a real dump (owner secrets)
+- [ ] Supabase Pro for daily backups before real customers ($25/month, owner)
+- [ ] Strict CSP without unsafe-inline (Phase 3)
+
+## Operations
+- [ ] Named people on an SOS rota with hours written down (owner) — only then mention support hours in the app
+- [ ] Team members installed ntfy and acknowledged a test SOS within 3 minutes
+- [ ] Error monitoring summary reviewed weekly
+- [ ] Load test on staging (50 concurrent visitors) passed
+
+## Stores
+- [ ] Google Play developer account ($25 one-off, owner) → signed release, store listing, data-safety form
+- [ ] Apple developer account ($99/year, owner) → iOS build via Capacitor, App Store listing, privacy labels
+
+## Money (when Phase 4 payments start)
+- [ ] Paymob merchant account, test mode verified on staging, webhook HMAC tests passed
