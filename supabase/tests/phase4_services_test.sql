@@ -30,6 +30,30 @@ grant select on t4_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$
   select set_config('request.jwt.claims', (select claims from t4_claims where uid = p_uid), false) $$;
 
+-- Bookings need a free slot once Phase 4 step 2 (20261214_05) is applied. This helper books through the same
+-- create_booking() either way: with a free slot of the provider when slots exist, without one before that.
+do $$ begin
+  if to_regclass('public.availability_slots') is not null then
+    execute $q$insert into public.availability_slots (provider_id, starts_at, ends_at, capacity)
+      select p, date_trunc('hour', now()) + interval '3 days', date_trunc('hour', now()) + interval '3 days 4 hours', 50
+      from unnest(array['t_svc1','t_svc2']) p on conflict (provider_id, starts_at) do update set open = true, capacity = 50$q$;
+  end if;
+end $$;
+create or replace function pg_temp.book(p_ref text, p_pid text, p_sched text default null, p_name text default null,
+  p_meet text default null, p_svc uuid default null)
+returns table (booking_id uuid, start_code text, total_egp int, status text, created boolean) language plpgsql as $$
+declare fn text[] := (select proargnames from pg_proc where proname = 'create_booking' and pronamespace = 'public'::regnamespace limit 1);
+begin
+  if 'p_slot_id' = any(fn) then
+    return query execute 'select * from public.create_booking($1, $2, $3, $4, $5, p_service_id => $6,
+      p_slot_id => (select f.slot_id from public.list_free_slots($2) f order by f.starts_at limit 1))' using p_ref, p_pid, p_sched, p_name, p_meet, p_svc;
+  elsif 'p_service_id' = any(fn) then
+    return query execute 'select * from public.create_booking($1, $2, $3, $4, $5, p_service_id => $6)' using p_ref, p_pid, p_sched, p_name, p_meet, p_svc;
+  else
+    return query execute 'select * from public.create_booking($1, $2, $3, $4, $5)' using p_ref, p_pid, p_sched, p_name, p_meet;
+  end if;
+end $$;
+
 -- ===== S1 provider manages own services =====
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000412');
@@ -86,20 +110,20 @@ reset role;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000411');
 do $$ declare r record; begin
-  begin perform public.create_booking('svc-ref-0001', 't_svc1'); assert false, 'S3a booked without choosing a service';
+  begin perform pg_temp.book('svc-ref-0001', 't_svc1'); assert false, 'S3a booked without choosing a service';
     exception when others then assert sqlerrm = 'service_required', 'S3a wrong error ' || sqlerrm; end;
-  begin perform public.create_booking('svc-ref-0002', 't_svc1', p_service_id => (select v from t4 where k = 'svc_b')::uuid);
+  begin perform pg_temp.book('svc-ref-0002', 't_svc1', p_svc => (select v from t4 where k = 'svc_b')::uuid);
     assert false, 'S3b booked another provider''s service'; exception when others then assert sqlerrm = 'service_unavailable', 'S3b ' || sqlerrm; end;
-  begin perform public.create_booking('svc-ref-0003', 't_svc1', p_service_id => (select v from t4 where k = 'svc_off')::uuid);
+  begin perform pg_temp.book('svc-ref-0003', 't_svc1', p_svc => (select v from t4 where k = 'svc_off')::uuid);
     assert false, 'S3c booked an inactive service'; exception when others then assert sqlerrm = 'service_unavailable', 'S3c ' || sqlerrm; end;
-  select * into r from public.create_booking('svc-ref-0004', 't_svc1', 'Sat 10:00', 'Ana', 'Hotel', (select v from t4 where k = 'svc_a')::uuid);
+  select * into r from pg_temp.book('svc-ref-0004', 't_svc1', 'Sat 10:00', 'Ana', 'Hotel', (select v from t4 where k = 'svc_a')::uuid);
   assert r.created and r.total_egp = 850 and r.start_code ~ '^[0-9]{6}$', 'S3d booking not priced from the service';
   insert into t4 values ('bk', r.booking_id::text);
   assert (select service_id::text from public.bookings where id = r.booking_id) = (select v from t4 where k = 'svc_a'), 'S3e service not stored';
   assert (select (price_snapshot ->> 'price_egp')::int = 850 and price_snapshot ->> 'service_en' = 'Pyramids walk' and (price_snapshot ->> 'duration_min')::int = 180
     from public.bookings where id = r.booking_id), 'S3f snapshot wrong';
   -- same request again: same booking, no second code
-  select * into r from public.create_booking('svc-ref-0004', 't_svc1', p_service_id => (select v from t4 where k = 'svc_a')::uuid);
+  select * into r from pg_temp.book('svc-ref-0004', 't_svc1', p_svc => (select v from t4 where k = 'svc_a')::uuid);
   assert not r.created and r.start_code is null and r.total_egp = 850, 'S3g retry not idempotent';
   raise notice 'S3 ok';
 end $$;
@@ -112,7 +136,7 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000411');
 do $$ declare r record; begin
   assert (select total_egp from public.bookings where id = (select v from t4 where k = 'bk')::uuid) = 850, 'S3i old booking repriced';
-  select * into r from public.create_booking('svc-ref-0005', 't_svc1', p_service_id => (select v from t4 where k = 'svc_a')::uuid);
+  select * into r from pg_temp.book('svc-ref-0005', 't_svc1', p_svc => (select v from t4 where k = 'svc_a')::uuid);
   assert r.total_egp = 990, 'S3j new booking not at the new price';
   raise notice 'S3 snapshot ok';
 end $$;
@@ -123,7 +147,7 @@ delete from public.provider_services where provider_id = 't_svc2';
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000411');
 do $$ declare r record; begin
-  select * into r from public.create_booking('svc-ref-0006', 't_svc2');
+  select * into r from pg_temp.book('svc-ref-0006', 't_svc2');
   assert r.created and r.total_egp = 700, 'S4a provider price not used';
   assert (select service_id is null from public.bookings where id = r.booking_id), 'S4b service set without one';
   -- demo providers stay unbookable
@@ -147,6 +171,6 @@ do $$ begin
   assert exists (select 1 from public.schema_migrations where version = '20261214_04_provider_services'), 'M4 migration not recorded';
   -- the old five-argument create_booking is gone (one entry point only)
   assert (select count(*) from pg_proc where proname = 'create_booking' and pronamespace = 'public'::regnamespace) = 1, 'M4b more than one create_booking';
-  assert not has_function_privilege('anon', 'public.create_booking(text,text,text,text,text,uuid)', 'execute'), 'M4c anon can call create_booking';
+  assert not has_function_privilege('anon', (select oid from pg_proc where proname = 'create_booking' and pronamespace = 'public'::regnamespace), 'execute'), 'M4c anon can call create_booking';
 end $$;
 select 'ALL PHASE 4 SERVICES TESTS PASSED' as result;

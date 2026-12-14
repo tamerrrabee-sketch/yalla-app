@@ -29,6 +29,30 @@ create or replace function pg_temp.as_user(p_uid text) returns void language sql
   select set_config('request.jwt.claims', (select claims from t_claims where uid = p_uid), false)
 $$;
 
+-- Bookings need a free slot once Phase 4 step 2 (20261214_05) is applied. This helper books through the same
+-- create_booking() either way: with a free slot of the provider when slots exist, without one before that.
+do $$ begin
+  if to_regclass('public.availability_slots') is not null then
+    execute $q$insert into public.availability_slots (provider_id, starts_at, ends_at, capacity)
+      select p, date_trunc('hour', now()) + interval '3 days', date_trunc('hour', now()) + interval '3 days 4 hours', 50
+      from unnest(array['t_real']) p on conflict (provider_id, starts_at) do update set open = true, capacity = 50$q$;
+  end if;
+end $$;
+create or replace function pg_temp.book(p_ref text, p_pid text, p_sched text default null, p_name text default null,
+  p_meet text default null, p_svc uuid default null)
+returns table (booking_id uuid, start_code text, total_egp int, status text, created boolean) language plpgsql as $$
+declare fn text[] := (select proargnames from pg_proc where proname = 'create_booking' and pronamespace = 'public'::regnamespace limit 1);
+begin
+  if 'p_slot_id' = any(fn) then
+    return query execute 'select * from public.create_booking($1, $2, $3, $4, $5, p_service_id => $6,
+      p_slot_id => (select f.slot_id from public.list_free_slots($2) f order by f.starts_at limit 1))' using p_ref, p_pid, p_sched, p_name, p_meet, p_svc;
+  elsif 'p_service_id' = any(fn) then
+    return query execute 'select * from public.create_booking($1, $2, $3, $4, $5, p_service_id => $6)' using p_ref, p_pid, p_sched, p_name, p_meet, p_svc;
+  else
+    return query execute 'select * from public.create_booking($1, $2, $3, $4, $5)' using p_ref, p_pid, p_sched, p_name, p_meet;
+  end if;
+end $$;
+
 -- ===== T1 schema: secrets and private fields are not columns the API can see =====
 do $$ begin
   assert not exists (select 1 from information_schema.columns where table_schema='public' and table_name='providers' and column_name in ('login_email','ntfy_topic')), 'T1a providers still has private columns';
@@ -60,7 +84,7 @@ do $$ declare r record; r2 record; begin
     insert into public.bookings (kind, provider_id, total_egp, status, start_code) values ('guide', 't_real', 1, 'completed', '1234');
     assert false, 'T3a direct insert allowed';
   exception when insufficient_privilege then null; end;
-  select * into r from public.create_booking('ref-visitor-001', 't_real', 'tomorrow 10:00', 'Ann', 'Gate 1');
+  select * into r from pg_temp.book('ref-visitor-001', 't_real', 'tomorrow 10:00', 'Ann', 'Gate 1');
   assert r.created and r.total_egp = 1200 and r.status = 'confirmed', 'T3b server price/status wrong';
   assert r.start_code ~ '^[0-9]{6}$', 'T3c code not 6 digits';
   insert into t_state values ('bid', r.booking_id::text), ('code', r.start_code);
@@ -150,7 +174,7 @@ do $$ declare bid uuid := (select v from t_state where k='bid')::uuid; r record;
     assert false, 'T7e direct review insert allowed';
   exception when insufficient_privilege then null; end;
   assert (select rating from public.providers where id = 't_real') = 4.0 and (select reviews_count from public.providers where id = 't_real') = 1, 'T7f rating not from genuine review';
-  select * into r from public.create_booking('ref-visitor-003', 't_real');
+  select * into r from pg_temp.book('ref-visitor-003', 't_real');
   assert public.cancel_booking(r.booking_id) = 'ok', 'T7g cancel before start refused';
   raise notice 'T7 ok';
 end $$;
