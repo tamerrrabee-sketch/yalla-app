@@ -16,6 +16,7 @@ function query(table) {
     select() { return q; },
     order(c, o) { const asc = !(o && o.ascending === false); rows.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1)); return q; },
     limit(n) { rows = rows.slice(0, n); return q; },
+    gte(c, v) { calls.push(['gte', table, c, v]); rows = rows.filter(r => r[c] >= v); return q; },
     update(v) { upd = v; return q; },
     eq(c, v) {
       if (upd) {

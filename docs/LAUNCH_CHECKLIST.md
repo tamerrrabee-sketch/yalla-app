@@ -18,7 +18,7 @@ Tick only with evidence (link to a test run, report or screenshot).
 ## Operations
 - [ ] Named people on an SOS rota with hours written down (owner) — only then mention support hours in the app
 - [ ] Team members installed ntfy and acknowledged a test SOS within 3 minutes
-- [ ] Error monitoring summary reviewed weekly
+- [ ] Error monitoring summary reviewed weekly (team dashboard → **App errors**: last hour/24 h/7/14 days, errors per day, “more than usual” warning, problems grouped by message and file, by app version / screen / browser — built in Phase 7 step 3 on `phase-7-launch`, live only after the Phase 4–7 branches reach `main`)
 - [ ] Load test on staging (50 concurrent visitors) passed
 
 ## Stores

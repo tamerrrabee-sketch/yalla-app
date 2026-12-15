@@ -15,7 +15,7 @@
 | Hosting | GitHub Pages (`gh-pages`, deployed by Actions on every push to `main`) | `.github/workflows/pages.yml` |
 | Android | Capacitor 7 debug APK built in Actions, published as release `android-latest` | `android.yml` |
 | Tests | Playwright smoke test (102 screen states × 6 languages + booking + SOS), cloud disabled | `tests/smoke.py`, `test.yml` |
-| Monitoring | Daily uptime ping (GitHub Action); `client_errors` table | `uptime.yml` |
+| Monitoring | Daily uptime ping (GitHub Action); `client_errors` table read by the team dashboard's App errors tab (14-day health view, Phase 7 step 3) | `uptime.yml`, `js/admin-lib.js` `errorStats()` |
 
 Data flow for a booking today: phone builds booking (price, title, code) → saves locally → outbox → `insert into bookings` (RLS: own row, status `confirmed`) → trigger `notify_provider` (ntfy) → provider app reads via RLS → `provider_set_status()` → realtime/poll updates the visitor.
 

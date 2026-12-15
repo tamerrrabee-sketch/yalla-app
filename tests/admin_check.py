@@ -9,7 +9,8 @@ reason, decided applications have no status menu), providers (verified tick goes
 it needs a reason, commission percent checked then sent, empty clears it, samples cannot get one), bookings show the commission
 as not charged, visitor tips (Phase 6 step 5b: pending oldest first, approve, not-approve and hide need a reason, author
 never shown by name or email, tip text escaped), loyalty points (Phase 6 step 6b: exact look-up only, balance and history
-with who corrected, correction checked before sending — reason, not 0, not below 0 — and the right arguments sent), a non-team account is refused. axe-core (WCAG 2.1 A/AA) 0 violations on every tab at 390 and 1280 px and on
+with who corrected, correction checked before sending — reason, not 0, not below 0 — and the right arguments sent), app health
+(Phase 7 step 3: client_errors of 14 days counted per hour/day/week, spike, grouped problems, version/screen/browser, text escaped), a non-team account is refused. axe-core (WCAG 2.1 A/AA) 0 violations on every tab at 390 and 1280 px and on
 each open form. Fails if any request leaves for a real server. Screenshots at 390 and 1280 px when SHOTS_DIR is given.
 Needs: (cd web && npm ci) for axe-core, Playwright with Chromium.
 """
@@ -49,6 +50,12 @@ SEED = {
         {'id': 12, 'user_id': 'u-tourist-2', 'place_id': None, 'lang': 'ar', 'body': 'احمل نقودًا صغيرة للحمامات <b>bold</b>', 'status': 'pending', 'created_at': T0 + '2T08:00:00Z'},
         {'id': 13, 'user_id': 'u-tourist-3', 'place_id': 'giza', 'lang': 'fr', 'body': 'Prenez de l’eau, il y a peu d’ombre sur le plateau.', 'status': 'approved', 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '2T09:00:00Z', 'created_at': T0 + '1T08:00:00Z'},
         {'id': 14, 'user_id': 'u-tourist-4', 'place_id': 'giza', 'lang': 'en', 'body': 'Call my cousin for cheap camels +20100', 'status': 'rejected', 'review_note': 'Advertising and a phone number.', 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '1T09:00:00Z', 'created_at': T0 + '0T08:00:00Z'}],
+    'client_errors': [
+        *[{'id': 100 + i, 'msg': f"Cannot read properties of undefined (reading 'name{i}')", 'src': 'index-AbCd1234.js:1:' + str(900 + i), 'version': 'v54', 'view': 'guide', 'ua': 'Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0 Mobile Safari/537.36', 'created_at': f'2026-12-14T07:{10 + 7 * i:02d}:00Z'} for i in range(6)],
+        {'id': 90, 'msg': 'Failed to fetch', 'src': 'promise', 'version': 'v53', 'view': 'home', 'ua': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1', 'created_at': '2026-12-11T09:00:00Z'},
+        {'id': 91, 'msg': 'Failed to fetch', 'src': 'promise', 'version': 'v53', 'view': 'trip', 'ua': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1', 'created_at': '2026-12-11T10:00:00Z'},
+        {'id': 92, 'msg': '<img src=x onerror="window.__xss=1">', 'src': 'index-ZzZz9876.js:1:5', 'version': 'v53', 'view': 'checkout', 'ua': '', 'created_at': '2026-12-04T09:00:00Z'},
+        {'id': 93, 'msg': 'Old error outside the 14 days', 'src': 'app.js:3', 'version': 'v40', 'view': 'home', 'ua': '', 'created_at': '2026-11-20T09:00:00Z'}],
     'users': [{'id': 'u-tourist-1', 'email': 'Anna.Visitor@example.com'}, {'id': 'u-tourist-2', 'email': 'karim@example.com'}],
     'loyalty_ledger': [
         {'id': 1, 'user_id': 'u-tourist-1', 'booking_id': 'b7c3d2e1-0000-4000-8000-000000000001', 'points': 120, 'reason': 'booking_completed', 'note': None, 'created_by': 'system', 'created_at': T0 + '2T12:00:00Z'},
@@ -304,6 +311,22 @@ async def main():
         await pg.click('[data-adjust]'); await pg.fill('#lp', '5'); await pg.fill('#rn', 'Another try'); await pg.click('#lp-ok'); await pg.wait_for_timeout(200)
         check('no longer exists' in await pg.inner_text('#pn-msg'), 'not_found shown as text')
         await pg.keyboard.press('Escape')
+        # ---------- app health (Phase 7 step 3) ----------
+        await tabto(pg, 'errors')
+        tv = ' '.join((await pg.inner_text('#tv')).split())
+        sm = ' '.join((await pg.inner_text('table.sum')).split())
+        check('Last hour 6' in sm and 'Last 24 hours 6' in sm and 'Last 7 days 8' in sm and 'Last 14 days 9' in sm and 'Different problems (14 days) 3' in sm, f'health counts: {sm}')
+        check('More errors than usual: 6 in the last hour' in tv, 'spike shown')
+        check('Old error outside the 14 days' not in tv, 'rows older than 14 days not read')
+        check([c for c in await pg.evaluate('__calls') if c[0] == 'gte' and c[1] == 'client_errors' and c[2] == 'created_at' and c[3].startswith('2026-11-30T08:00')], 'errors read from 14 days back')
+        first = ' '.join((await pg.inner_text('#tv table.docs tr:nth-child(2)')).split())
+        check(first.startswith("Cannot read properties of undefined (reading 'name5')") and 'only in newest version' in first and 'index.js' in first and ' 6 6 ' in first and 'guide' in first, f'grouped problem first: {first}')
+        check(await pg.evaluate('window.__xss') is None and await pg.locator('#tv img').count() == 0 and '<img src=x' in tv, 'error text escaped')
+        check('Samsung Internet · Android' in tv and 'Safari · iOS' in tv and 'v54 newest' in tv, 'by browser and version')
+        aria = await pg.get_attribute('#tv svg', 'aria-label')
+        check('12-14 6' in aria and '12-11 2' in aria and '12-04 1' in aria, f'chart label: {aria}')
+        n_axe += await axe(pg, 'app health')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-health-1280.png'), full_page=True)
         # ---------- bookings ----------
         await tabto(pg, 'bookings')
         tv = await pg.inner_text('#tv')
@@ -312,6 +335,13 @@ async def main():
 
         # not on the team
         ctx, pg = await open_page(b, 1280, {**SEED, 'admin': False})
+        # no errors
+        ctx2, pg2 = await open_page(b, 390, {**SEED, 'client_errors': []})
+        await tabto(pg2, 'errors')
+        check('No app errors reported in the last 14 days.' in await pg2.inner_text('#tv'), 'empty health view')
+        n_axe += await axe(pg2, 'app health empty 390')
+        if SHOTS: await pg2.screenshot(path=str(SHOTS / 'admin-health-empty-390.png'), full_page=True)
+        await ctx2.close()
         check('not on the Yalla team list' in await pg.inner_text('#root') and await pg.locator('.kpis').count() == 0, 'non-team account refused')
         n_axe += await axe(pg, 'refused sign-in')
         await ctx.close()
@@ -319,6 +349,6 @@ async def main():
     if leaks: fails.append(f'network requests left the test: {leaks[:5]}')
     if fails:
         print('FAILED:'); [print(' -', f) for f in fails]; sys.exit(1)
-    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings, visitor tips, loyalty points; axe-core 0 violations on {n_axe} checks; no network.')
+    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings, visitor tips, loyalty points, app health; axe-core 0 violations on {n_axe} checks; no network.')
 
 asyncio.run(main())

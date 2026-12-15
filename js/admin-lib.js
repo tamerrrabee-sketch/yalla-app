@@ -120,3 +120,70 @@ const POINT_CODES = {
   note_required: 'Write a reason (at least 3 characters). The visitor reads it in their points history.',
 };
 export const pointsCode = code => POINT_CODES[String(code || '')] || codeText(code);
+
+// ---------- Phase 7 step 3: app health from client_errors ----------
+// The visitor app sends at most 5 errors per visit (web/src/legacy/app.js), the database keeps at most 60 a minute for
+// everyone (migration 02) and deletes rows older than 30 days. Rows carry no account or name: message, file:line,
+// app version, screen and browser string only.
+const HOUR = 3600000, DAY = 86400000;
+// Calendar day in Cairo (YYYY-MM-DD), the team's working time zone.
+export const cairoDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
+// Same problem, different details: numbers, quoted text, links and long ids are replaced so repeats group together.
+export function errorKey(msg) {
+  return String(msg || '').slice(0, 500)
+    .replace(/https?:\/\/\S+/g, '<link>')
+    .replace(/(["'`])(?:(?!\1).){0,200}\1/g, '"…"')
+    .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, '<id>')
+    .replace(/\b\d+(\.\d+)?\b/g, 'N')
+    .replace(/\s+/g, ' ').trim() || '(no message)';
+}
+// File without line number and without the build hash (index-6EGtmIsJ.js:1 -> index.js), so a new build is the same place.
+export function errorFile(src) {
+  const s = String(src || '').trim(); if (!s) return '—';
+  if (s === 'promise') return 'promise';
+  return s.replace(/:\d+(:\d+)?$/, '').replace(/-[A-Za-z0-9_-]{8}(\.js)$/, '$1') || '—';
+}
+export function browserOf(ua) {
+  const u = String(ua || '');
+  const os = /iPhone|iPad|iPod/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X|Macintosh/.test(u) ? 'macOS' : /Linux|CrOS/.test(u) ? 'Linux' : '';
+  const br = /SamsungBrowser\//.test(u) ? 'Samsung Internet' : /Edg[A-Z]*\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera'
+    : /; wv\)/.test(u) ? 'Android app' : /CriOS\//.test(u) ? 'Chrome' : /FxiOS\/|Firefox\//.test(u) ? 'Firefox'
+    : /Chrome\//.test(u) ? 'Chrome' : /Version\/[\d.]+.*Safari\//.test(u) ? 'Safari' : '';
+  return br || os ? [br || 'Other browser', os].filter(Boolean).join(' · ') : 'Unknown';
+}
+
+// Everything the App health tab shows, from the rows read (newest first or any order). `limit` = how many rows were
+// asked for: when that many came back, older rows of the period were not read and the page says so.
+export function errorStats(rows, now, limit) {
+  rows = (rows || []).filter(r => r && r.created_at && !isNaN(new Date(r.created_at)));
+  const age = r => now - new Date(r.created_at).getTime();
+  const within = ms => rows.filter(r => age(r) >= 0 && age(r) < ms).length;
+  const counts = { hour: within(HOUR), day: within(DAY), week: within(7 * DAY), fortnight: within(14 * DAY) };
+  const days = [...Array(14)].map((_, i) => ({ k: cairoDay(now - (13 - i) * DAY), n: 0 }));
+  const byDay = Object.fromEntries(days.map(d => [d.k, d]));
+  const groups = new Map(), versions = new Map(), screens = new Map(), browsers = new Map();
+  const bump = (m, k, r) => { const x = m.get(k) || { k, n: 0, day: 0, last: '' }; x.n++; if (age(r) < DAY) x.day++; if (r.created_at > x.last) x.last = r.created_at; m.set(k, x); };
+  for (const r of rows) {
+    const d = byDay[cairoDay(new Date(r.created_at))]; if (d && age(r) >= 0 && age(r) < 14 * DAY) d.n++;
+    const key = errorKey(r.msg) + '\u0000' + errorFile(r.src);
+    const g = groups.get(key) || { msg: String(r.msg || '(no message)'), file: errorFile(r.src), n: 0, day: 0, first: r.created_at, last: r.created_at, versions: new Set(), screens: new Set() };
+    g.n++; if (age(r) < DAY) g.day++;
+    if (r.created_at < g.first) g.first = r.created_at;
+    if (r.created_at > g.last) { g.last = r.created_at; g.msg = String(r.msg || '(no message)'); }
+    if (r.version) g.versions.add(r.version); if (r.view) g.screens.add(r.view);
+    groups.set(key, g);
+    bump(versions, r.version || '(unknown)', r); bump(screens, r.view || '(unknown)', r); bump(browsers, browserOf(r.ua), r);
+  }
+  // Newest app version = the one whose first error is latest (versions are free text, so not sorted by name).
+  const vFirst = new Map(); for (const r of rows) if (r.version && (!vFirst.has(r.version) || r.created_at < vFirst.get(r.version))) vFirst.set(r.version, r.created_at);
+  const newest = [...vFirst.entries()].sort((a, b) => (a[1] < b[1] ? 1 : -1))[0];
+  const latest = newest ? newest[0] : null;
+  const top = [...groups.values()].map(g => ({ ...g, versions: [...g.versions].sort(), screens: [...g.screens].sort(), onlyLatest: !!latest && vFirst.size > 1 && g.versions.size === 1 && g.versions.has(latest) }))
+    .sort((a, b) => b.day - a.day || b.n - a.n || (a.last < b.last ? 1 : -1));
+  const list = m => [...m.values()].sort((a, b) => b.n - a.n || (a.k < b.k ? -1 : 1));
+  // "More than usual": at least 5 in the last hour and more than 3 times the hourly average of the 7 days before it.
+  const before = rows.filter(r => age(r) >= HOUR && age(r) < 7 * DAY + HOUR).length / (7 * 24);
+  const state = counts.hour >= 5 && counts.hour > 3 * before ? 'spike' : counts.day === 0 ? 'quiet' : 'normal';
+  return { counts, days, top, versions: list(versions), screens: list(screens), browsers: list(browsers), latest, state, hourlyAvg: before, truncated: !!limit && rows.length >= limit, read: rows.length };
+}

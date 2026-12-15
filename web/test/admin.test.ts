@@ -135,3 +135,66 @@ describe('loyalty points corrections (Phase 6 step 6b; same checks as admin_adju
     expect(A.pointsCode('error:boom')).toBe('Not saved: boom');
   });
 });
+
+describe('app health from client_errors (Phase 7 step 3)', () => {
+  const NOW = Date.parse('2026-12-14T08:00:00Z');
+  const at = (minsAgo: number) => new Date(NOW - minsAgo * 60000).toISOString();
+  const e = (minsAgo: number, msg: string, extra: any = {}) => ({ msg, src: 'index-AbCd1234.js:1:20', version: 'v54', view: 'home', ua: '', created_at: at(minsAgo), ...extra });
+  test('same problem grouped: numbers, quoted text, links, ids and the build hash ignored', () => {
+    expect(A.errorKey("Cannot read properties of undefined (reading 'a1')")).toBe(A.errorKey('Cannot read properties of undefined (reading "zz")'));
+    expect(A.errorKey('timeout after 3000 ms at https://x.supabase.co/rest/v1/a?id=1')).toBe('timeout after N ms at <link>');
+    expect(A.errorKey('row 7c9e6679-7425-40de-944b-e07fc1f90ae7 missing')).toBe('row <id> missing');
+    expect(A.errorKey('')).toBe('(no message)');
+    expect(['index-6EGtmIsJ.js:1:233', 'guide-B_x9Kq2a.js:12', 'promise', '', 'app.js:3'].map(A.errorFile)).toEqual(['index.js', 'guide.js', 'promise', '—', 'app.js']);
+  });
+  test('browser in words, no raw user agent needed', () => {
+    expect(A.browserOf('Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0 Mobile Safari/537.36')).toBe('Samsung Internet · Android');
+    expect(A.browserOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1')).toBe('Safari · iOS');
+    expect(A.browserOf('Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36')).toBe('Android app · Android');
+    expect(A.browserOf('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0')).toBe('Edge · Windows');
+    expect(A.browserOf('Mozilla/5.0 (Macintosh; Intel Mac OS X 14.4; rv:125.0) Gecko/20100101 Firefox/125.0')).toBe('Firefox · macOS');
+    expect(A.browserOf('')).toBe('Unknown');
+  });
+  test('counts per hour, day, week, 14 days and per Cairo day; future and broken rows ignored', () => {
+    const rows = [e(5, 'a'), e(70, 'a'), e(60 * 30, 'b'), e(60 * 24 * 6, 'c'), e(60 * 24 * 10, 'c'), e(-5, 'future'), { msg: 'x', created_at: 'nonsense' }];
+    const s = A.errorStats(rows, NOW, 2000);
+    expect(s.counts).toEqual({ hour: 1, day: 2, week: 4, fortnight: 5 });
+    expect(s.days).toHaveLength(14);
+    expect(s.days[13]).toEqual({ k: '2026-12-14', n: 2 });   // 10:00 Cairo; 08:55 and 09:50 Cairo
+    expect(s.days.reduce((t: number, d: any) => t + d.n, 0)).toBe(5);
+    expect(s.truncated).toBe(false);
+    expect(s.state).toBe('normal');
+  });
+  test('Cairo day boundary: 23:30 UTC is the next day in Cairo', () => {
+    expect(A.cairoDay(Date.parse('2026-12-13T23:30:00Z'))).toBe('2026-12-14');
+  });
+  test('spike only when ≥5 in the last hour and >3× the usual hourly rate; quiet when nothing in 24 h', () => {
+    const burst = [1, 2, 3, 4, 5].map(m => e(m, 'boom ' + m));
+    expect(A.errorStats(burst, NOW, 2000).state).toBe('spike');
+    expect(A.errorStats(burst.slice(0, 4), NOW, 2000).state).toBe('normal');
+    const busyWeek = [...Array(7 * 24)].map((_, h) => [e(60 * h + 61, 'x'), e(60 * h + 62, 'x')]).flat();   // 2 an hour all week
+    expect(A.errorStats([...busyWeek, ...burst], NOW, 2000).state).toBe('normal');   // 5 is not > 3 × 2
+    expect(A.errorStats([e(60 * 30, 'old')], NOW, 2000).state).toBe('quiet');
+  });
+  test('groups sorted by last 24 h, then 14 days; latest wording kept; new-in-newest-version flagged', () => {
+    const rows = [
+      e(60 * 24 * 3, 'Failed to fetch', { src: 'promise', version: 'v53', view: 'trip' }), e(60 * 24 * 3 + 1, 'Failed to fetch', { src: 'promise', version: 'v53' }),
+      e(60 * 24 * 2, 'Failed to fetch', { src: 'promise', version: 'v53' }),
+      e(10, "reading 'b'", { view: 'guide' }), e(30, "reading 'a'", { view: 'home' }),
+    ];
+    const s = A.errorStats(rows, NOW, 2000);
+    expect(s.latest).toBe('v54');
+    expect(s.top.map((g: any) => [g.msg, g.file, g.day, g.n, g.onlyLatest])).toEqual([
+      ["reading 'b'", 'index.js', 2, 2, true], ['Failed to fetch', 'promise', 0, 3, false]]);
+    expect(s.top[0].screens).toEqual(['guide', 'home']);
+    expect(s.versions.map((v: any) => [v.k, v.n, v.day])).toEqual([['v53', 3, 0], ['v54', 2, 2]]);
+    expect(s.screens[0].k).toBe('home');
+    // a single version never counts as "only in newest version"
+    expect(A.errorStats([e(1, 'x')], NOW, 2000).top[0].onlyLatest).toBe(false);
+  });
+  test('says when not every row of the period was read', () => {
+    const rows = [...Array(5)].map((_, i) => e(i, 'x'));
+    expect(A.errorStats(rows, NOW, 5).truncated).toBe(true);
+    expect(A.errorStats(rows, NOW, 6).truncated).toBe(false);
+  });
+});
