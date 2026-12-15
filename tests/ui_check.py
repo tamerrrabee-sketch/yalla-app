@@ -36,6 +36,14 @@ def tp_fake(user):
   tipSubmit:async()=>({{ok:false,code:'rate_limited'}}),myTips:async()=>({{ok:true,rows:{TP_MINE}}}),tipDelete:async()=>({{ok:true}})}})"""
 TP_GUEST = tp_fake("{id:'g',is_anonymous:true}")
 TP_SIGNED = tp_fake("{id:'u1',is_anonymous:false,email_confirmed_at:'2026-12-01T10:00:00Z'}")
+# Phase 6 step 6a: stand-in points service (balance + ledger rows of both kinds)
+PT_ROWS = """[{id:3,points:-10,reason:'team_adjust',note:'Booking was reported as not done',booking_id:null,created_at:'2026-12-13T09:00:00Z'},
+  {id:2,points:30,reason:'booking_completed',note:null,booking_id:'b1',created_at:'2026-12-12T09:00:00Z'},
+  {id:1,points:15,reason:'booking_completed',note:null,booking_id:'b2',created_at:'2026-12-11T09:00:00Z'}]"""
+def pt_fake(user):
+    return f"Object.assign(window.YC,{{enabled:true,user:{user},myPoints:async()=>({{ok:true,sum:{{balance:35,earned:45}},rows:{PT_ROWS}}})}})"
+PT_GUEST = pt_fake("{id:'g',is_anonymous:true}")
+PT_SIGNED = pt_fake("{id:'u1',is_anonymous:false,email_confirmed_at:'2026-12-01T10:00:00Z'}")
 
 async def open_app(b, base, lang, theme, width):
     ctx = await b.new_context(viewport={'width': width, 'height': 844}, timezone_id='Africa/Cairo', service_workers='block',
@@ -69,6 +77,8 @@ def screens():
     yield ['tips-guest', None]
     yield ['tips-form', None]
     yield ['mytips-signed', None]
+    yield ['points-signed', None]
+    yield ['points-guest', None]
 
 async def show(pg, name, arg):
     if name in ('checkout-off', 'checkout-none'):
@@ -98,6 +108,8 @@ async def show(pg, name, arg):
         await pg.evaluate("document.querySelector('[data-tp]').scrollIntoView()")
     elif name == 'mytips-signed':
         await pg.evaluate(TP_SIGNED); await pg.evaluate("YallaApp.go('mytips')"); await pg.wait_for_timeout(300)
+    elif name in ('points-signed', 'points-guest'):
+        await pg.evaluate(PT_SIGNED if name == 'points-signed' else PT_GUEST); await pg.evaluate("YallaApp.go('points')"); await pg.wait_for_timeout(300)
     else:
         await pg.evaluate(f'YallaApp.go({json.dumps(name)},{json.dumps(arg)})')
     await pg.wait_for_timeout(400)
@@ -115,9 +127,9 @@ async def run_axe(b):
             res = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>[v.tags.includes('experimental'),v.id+' x'+v.nodes.length+' '+(v.nodes[0]||{}).target]))")
             for exp, v in res: (info if exp else bad).append(f'{mode} {name}: {v}')
         await ctx.close()
-    n = len(MODES) * (len(SCREENS) + 10)
+    n = len(MODES) * len(list(screens()))
     if info: print(f'experimental rules (not counted): {len(info)} findings, e.g. {sorted(set(i.split(": ",1)[1].split(" x")[0] for i in info))}')
-    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in) + visitor tips (place as guest, share form, my tips); light, dark, Arabic).')
+    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in) + visitor tips (place as guest, share form, my tips) + points (signed in, guest); light, dark, Arabic).')
     return 1 if bad else 0
 
 async def shots(b, base, out):

@@ -235,6 +235,19 @@ else {
     return { ok: !error && data === 'ok' };
   };
 
+  // ---- loyalty points (Phase 6, migration 10, D-018): read only. Balance from my_loyalty(), own ledger rows (RLS). ----
+  // created_by is not read (it can hold a team member's email).
+  YC.myPoints = async () => {
+    const u = YC.user; if (!u) return { ok: false };
+    const [a, b] = await Promise.all([
+      sb.rpc('my_loyalty'),
+      sb.from('loyalty_ledger').select('id,points,reason,note,booking_id,created_at').eq('user_id', u.id).order('created_at', { ascending: false }).limit(100),
+    ]);
+    if (a.error || b.error) return { ok: false };
+    const s = (Array.isArray(a.data) ? a.data[0] : a.data) || {};
+    return { ok: true, sum: { balance: Number(s.balance) || 0, earned: Number(s.earned) || 0 }, rows: b.data || [] };
+  };
+
   // Bookings made on another phone appear here after sign-in.
   // Apply a booking row from the database (status changes made by the provider or the team).
   function applyRow(row) {

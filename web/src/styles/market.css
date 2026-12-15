@@ -23,3 +23,8 @@ html.dark .ck-opt input{accent-color:#4FB8B4}
 .tag.tip-rejected,.tag.tip-hidden{background:var(--sos-l);color:var(--ink)}
 html.dark .tip-list>.tip:not(.card){background:#123A3D}
 html.dark .tag.tip-approved{background:#123A3D;color:#CFEDEA}
+/* Phase 6 step 6a: loyalty points screen */
+.lp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.lp-big{font-size:32px;font-weight:700;line-height:1.1;color:var(--teal-d)}
+.lp-pts{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lp-h{margin:4px 0 0}

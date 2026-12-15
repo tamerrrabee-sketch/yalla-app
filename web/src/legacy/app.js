@@ -359,6 +359,8 @@ function shareCard(){const c=tripCard();c.toBlob(b=>{if(!b)return;const f=new Fi
 V.journal=__lazyView('journal',()=>import('../views/journal.js').then(m=>m.install_journal_1()));
 // visitor tips I shared (Phase 6 step 5a)
 V.mytips=__lazyView('mytips',()=>import('../views/mytips.js').then(m=>m.install_mytips_1()));
+// loyalty points (Phase 6 step 6a; read only, earned from completed bookings)
+V.points=__lazyView('points',()=>import('../views/points.js').then(m=>m.install_points_1()));
 
 // medicine reminders (phone only)
 V.meds=__lazyView('meds',()=>import('../views/meds.js').then(m=>m.install_meds_1()));
