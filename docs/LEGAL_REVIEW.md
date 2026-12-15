@@ -37,7 +37,7 @@ Translate, WhatsApp, government visa pages.
 | L4 | Privacy did not mention the automatic account or the email of an email account | Anonymous sign-in; email stored for email accounts | Added |
 | L5 | Privacy named only Cloudflare Turnstile as an outside service | 11 services contacted automatically; Nearby sends position to Overpass; plan QR sends the plan link to QR Server | Full list, with the two position/plan cases called out |
 | L6 | Privacy: provider documents not mentioned | Private bucket, team only, 60-second links | Added to the provider paragraph |
-| L7 | Privacy: “ask the Yalla team to remove your cloud copy” | There is no contact channel and no deletion function | Says honestly that deleting the database copy in the app is not available yet and that, apart from error reports (30 days), nothing is deleted automatically. Fix planned (step 2) + owner item |
+| L7 | Privacy: “ask the Yalla team to remove your cloud copy” | There is no contact channel and no deletion function | Says honestly that deleting the database copy in the app is not available yet and that, apart from error reports (30 days), nothing is deleted automatically. Fix: database function `delete_my_data()` done (step 2a, migration 14, D-023); app button + privacy text next (2b) + owner item |
 | L8 | Terms: “cancel free of charge any time before the service starts” | The app offers Cancel only **more than 24 hours before** the booked time (`canCancel`; the server would allow later) | Terms now state the 24-hour rule and what to do after it (report in My bookings). Owner decision D-022 below |
 | L9 | Terms: “price … set by Yalla when you book” | Phase 4: the guide sets service prices; `create_booking` fixes the server price at booking | “the guide's own price for that service, shown before you book and fixed by Yalla when you book” |
 | L10 | Terms did not say bookings are only on opened times | Phase 4 checkout offers only free slots; `create_booking` refuses others | New bullet |
@@ -69,3 +69,5 @@ the terms in 6 languages and `legal.test.ts` together; nothing else depends on i
 Next engineering step (Phase 7 step 2, no account needed): an in-app “Delete my data in the database” function
 (`delete_my_data()` RPC, own rows only, audit-logged, bookings kept anonymised for the provider), so L7 can be
 closed in code rather than in text.
+
+Step 2a (15 Dec 2026): the database part exists on the branch — `my_data_summary()` and `delete_my_data('DELETE')`, migration 14, 41 local SQL test passes. What it deletes, anonymises and refuses: DECISIONS D-023. The privacy text keeps saying "not available yet" until the app button (step 2b) ships and the migration is live.

@@ -22,4 +22,4 @@ jobs:
         env: { PGHOST: localhost, PGPASSWORD: postgres }
         run: |
           supabase/tests/run_local.sh | tee out.txt
-          test "$(grep -c 'TESTS PASSED' out.txt)" -eq 38
+          test "$(grep -c 'TESTS PASSED' out.txt)" -eq 41
