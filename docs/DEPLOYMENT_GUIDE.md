@@ -4,7 +4,8 @@
 | What | Where | How it deploys |
 |---|---|---|
 | Visitor app, provider app, team dashboard | https://tamerrrabee-sketch.github.io/yalla-app/ (`index.html`, `provider.html`, `admin.html`) | `.github/workflows/pages.yml` on every push to `main`: `npm ci` → extract check → `npm test` → `npm run build` in `web/` → publishes `web/dist` to the `gh-pages` branch (Vite build since Phase 3 step 9) |
-| Android APK (debug) | GitHub Releases → "Latest Android build" (`android-latest`) | `.github/workflows/android.yml` on every push to `main` (wraps the same `web/dist` build, without provider/admin pages) |
+| Android APK (debug) | GitHub Releases → "Latest Android build" (`android-latest`) | `.github/workflows/android.yml` on every push to `main` (wraps the same `web/dist` build, without provider/admin pages; configured by `tools/android_release.py`) |
+| Android release AAB + APK (Play-ready, not uploaded) | Actions artifact `Yalla-android-release-unsigned` / `-signed` (30 days) | `.github/workflows/android-release.yml` on pushes to `main`/`phase-*` that touch the app, or Run workflow |
 | Database | Supabase project `mvpwzobxuijvntcgvdru` (Free plan) | Manual: SQL Editor, files in `supabase/` (schema.sql, then v7_providers.sql — both applied) |
 | Uptime check | GitHub Actions daily 05:17 UTC | `uptime.yml` |
 
@@ -20,7 +21,16 @@ python3 tests/smoke.py                # all screens × 6 languages
 python3 tests/golden/snapshot.py check && python3 tests/lazy_check.py && python3 tests/ui_check.py axe
 ```
 Bump `VERSION` in the root `sw.js` on each deploy; the build adds the bundle files to its precache list.
-Android: `npm install && npm run android` (needs Android SDK) or use the CI artifact.
+Android: `(cd web && npm ci && npm run build) && npm install && npx cap add android && npm run android` (needs the Android SDK), or use the CI artifact.
+
+## Android release (Play-ready, from Phase 7 step 7)
+`android/` is generated (not committed); `tools/android_release.py` configures it (D-026) and `--check` verifies it. Local release build:
+```bash
+npx cap add android && npm run android        # web/dist copied, synced, configured
+(cd android && ./gradlew bundleRelease assembleRelease)
+tools/android_check.sh unsigned               # AAB contents, targetSdk ≥ 35, not debuggable, no backup, no cleartext, permissions
+```
+Signing uses only environment variables: `YALLA_UPLOAD_KEYSTORE` (path to the upload keystore), `YALLA_UPLOAD_KEYSTORE_PASSWORD`, `YALLA_UPLOAD_KEY_ALIAS`, `YALLA_UPLOAD_KEY_PASSWORD`; then `tools/android_check.sh signed`. In CI the owner adds secrets `ANDROID_UPLOAD_KEYSTORE_B64` (`base64 -w0 upload.jks`), `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`; the workflow then builds the signed AAB to upload in Play Console (Play App Signing keeps the app key; the upload key can be reset through Google if lost). Never commit a keystore.
 
 ## iOS app (unsigned, from Phase 7 step 6)
 The Xcode project is committed in `ios/` (Capacitor 7, Swift Package Manager). To refresh it with the current web build:

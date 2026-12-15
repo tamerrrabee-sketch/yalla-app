@@ -5,7 +5,7 @@
   "description": "Yalla \u2013 one trusted app for every visitor to Egypt (PWA + Android and iOS via Capacitor)",
   "scripts": {
     "build:web": "python3 tools/build_index.py",
-    "android": "mkdir -p www && cp -r index.html config.js manifest.webmanifest sw.js js icons photos lang www/ && npx cap sync android",
+    "android": "rm -rf www && mkdir -p www && cp -r web/dist/. www/ && rm -f www/admin.html www/provider.html && npx cap sync android && python3 tools/android_release.py && python3 tools/android_release.py --check",
     "ios": "mkdir -p www && cp -r web/dist/. www/ && rm -f www/admin.html www/provider.html && npx cap sync ios && python3 tools/ios_config.py --check"
   },
   "dependencies": {

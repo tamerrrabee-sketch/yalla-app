@@ -23,7 +23,8 @@ Tick only with evidence (link to a test run, report or screenshot).
 - [ ] Load test on staging (50 concurrent visitors) passed — script, thresholds and staging test slot ready (`tests/load/README.md`, Phase 7 step 4); not run yet: needs migrations 04–14 on staging first (OWNER_TODO 10)
 
 ## Stores
-- [ ] Google Play developer account ($25 one-off, owner) → signed release, store listing, data-safety form
+- [x] Android release build config: Play-ready AAB + APK in CI (`android-release.yml`), target SDK 35, not debuggable, no device backup, no cleartext, location only, signing from secrets only (D-026, Phase 7 step 7)
+- [ ] Google Play developer account ($25 one-off, owner) → upload key secrets, signed AAB upload, store listing, data-safety form
 - [x] iOS project committed (`ios/`, Capacitor 7 with Swift Package Manager, bundle id `app.yalla.egypt`, unsigned): purpose strings for location / camera / photos / microphone / speech in 6 languages, Yalla icon and splash; CI `Build iOS (unsigned)` builds it for the simulator (Phase 7 step 6, branch `phase-7-launch`)
 - [ ] Apple developer account ($99/year, owner) → set the signing team in Xcode, TestFlight, App Store listing, privacy labels (location, photos, diagnostics from `client_errors`)
 

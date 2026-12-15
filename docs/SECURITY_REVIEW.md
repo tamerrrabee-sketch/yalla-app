@@ -38,3 +38,12 @@ How it was checked (not just read): all 14 migrations applied to a fresh local P
 | A10 SSRF | Still no server-side fetch of user-supplied URLs. | N/A |
 
 Tests for this step: `web/test/security.test.ts` (8), full suite below in `docs/PHASE7_LOG.md`.
+
+### Mobile apps (Phase 7 steps 6–7)
+| Item | Finding | Status |
+|---|---|---|
+| Android device backup | The generated Capacitor project had `allowBackup="true"`, so the web view's stored journal, medical card and trip plan could be copied into a Google cloud backup, against the privacy page ("stays on your phone"). | **Fixed** (D-026): `allowBackup="false"` in debug and release. |
+| Android cleartext | No HTTP is used; now stated explicitly with `usesCleartextTraffic="false"`. | **Fixed** |
+| Release signing secrets | Signing reads only environment variables / GitHub secrets; `tools/android_release.py` refuses literal passwords in `build.gradle`; `android_check.sh` fails if a keystore is inside the bundle; the CI key file is deleted after the build. | OK |
+| Release debuggable / permissions | Release is not debuggable; permissions INTERNET + location only (plus Capacitor's network-state and an androidx internal one), checked in CI. | OK |
+| iOS | Purpose strings only for features used; no signing team committed (D-025). | OK |

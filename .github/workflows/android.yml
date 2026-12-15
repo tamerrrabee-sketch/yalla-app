@@ -47,12 +47,12 @@ jobs:
           npx @capacitor/assets generate --android --iconBackgroundColor '#FFFFFF' --splashBackgroundColor '#F7F1E6' || echo "Icon generation skipped"
           npx cap sync android
 
-      - name: Allow location (for SOS) and set the version
+      - name: Configure the Android project (location for SOS, no cloud backup, version)
+        env:
+          YALLA_VERSION_CODE: ${{ github.run_number }}
         run: |
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />#' $MANIFEST
-          sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
-          sed -i "s/versionName \"1.0\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+          python3 tools/android_release.py
+          python3 tools/android_release.py --check
 
       - name: Build the APK
         working-directory: android

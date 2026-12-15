@@ -1,5 +1,8 @@
 # Changelog
 
+## 15 Dec 2026 — Phase 7 step 7: Android release build config (branch `phase-7-launch`, not live)
+Play-ready Android release: CI builds an AAB + APK (target SDK 35, not debuggable, no device backup, no cleartext HTTP, location-only permissions), signed only once the owner adds upload-key secrets; nothing is uploaded to Google Play (D-026). The debug APK uses the same configuration script.
+
 ## 14 Dec 2026 — Phase 3 architecture (production, sw `yalla-v54`)
 The app is now built with Vite + TypeScript from `web/` (D-001): data and 84 screens as modules, 65 screens lazy-loaded (first-load JS 365 → 318 KB) and precached for offline, design tokens in `tokens.css`, 52 vitest unit tests, Pages/Android deploy the Vite build, and the page's CSP no longer allows inline scripts (C16). Same screens and texts (golden 612/612 identical). Evidence in `docs/PHASE3_REPORT.md`.
 
