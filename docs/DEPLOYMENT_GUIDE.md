@@ -22,6 +22,14 @@ python3 tests/golden/snapshot.py check && python3 tests/lazy_check.py && python3
 Bump `VERSION` in the root `sw.js` on each deploy; the build adds the bundle files to its precache list.
 Android: `npm install && npm run android` (needs Android SDK) or use the CI artifact.
 
+## iOS app (unsigned, from Phase 7 step 6)
+The Xcode project is committed in `ios/` (Capacitor 7, Swift Package Manager). To refresh it with the current web build:
+```bash
+(cd web && npm ci && npm run build)
+npm install && npm run ios        # copies web/dist into ios/App/App/public, cap sync, checks ios_config
+```
+After a Capacitor upgrade or `npx cap add ios`, run `python3 tools/ios_config.py` (purpose strings in 6 languages, no signing team). CI `Build iOS (unsigned)` (`.github/workflows/ios.yml`, macOS) builds it for the simulator on pushes that touch the app. Signing, TestFlight and the App Store need the owner's Apple account (OWNER_TODO 7).
+
 ## Branches (from 14 Dec 2026)
 - `main` = production (auto-deploys). **Recommended: protect it** (PR required, "Test app" must pass).
 - `develop` = integration branch for Phase 1+.

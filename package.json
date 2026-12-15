@@ -2,14 +2,16 @@
   "name": "yalla-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Yalla – one trusted app for every visitor to Egypt (PWA + Android via Capacitor)",
+  "description": "Yalla \u2013 one trusted app for every visitor to Egypt (PWA + Android and iOS via Capacitor)",
   "scripts": {
     "build:web": "python3 tools/build_index.py",
-    "android": "mkdir -p www && cp -r index.html config.js manifest.webmanifest sw.js js icons photos lang www/ && npx cap sync android"
+    "android": "mkdir -p www && cp -r index.html config.js manifest.webmanifest sw.js js icons photos lang www/ && npx cap sync android",
+    "ios": "mkdir -p www && cp -r web/dist/. www/ && rm -f www/admin.html www/provider.html && npx cap sync ios && python3 tools/ios_config.py --check"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.6.11"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

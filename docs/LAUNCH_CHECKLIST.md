@@ -24,7 +24,8 @@ Tick only with evidence (link to a test run, report or screenshot).
 
 ## Stores
 - [ ] Google Play developer account ($25 one-off, owner) → signed release, store listing, data-safety form
-- [ ] Apple developer account ($99/year, owner) → iOS build via Capacitor, App Store listing, privacy labels
+- [x] iOS project committed (`ios/`, Capacitor 7 with Swift Package Manager, bundle id `app.yalla.egypt`, unsigned): purpose strings for location / camera / photos / microphone / speech in 6 languages, Yalla icon and splash; CI `Build iOS (unsigned)` builds it for the simulator (Phase 7 step 6, branch `phase-7-launch`)
+- [ ] Apple developer account ($99/year, owner) → set the signing team in Xcode, TestFlight, App Store listing, privacy labels (location, photos, diagnostics from `client_errors`)
 
 ## Money (when Phase 4 payments start)
 - [ ] Paymob merchant account, test mode verified on staging, webhook HMAC tests passed
