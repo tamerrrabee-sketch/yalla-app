@@ -6,3 +6,4 @@ ios/
 .DS_Store
 web/dist/
 __pycache__/
+tests/load/.dry_summary.json

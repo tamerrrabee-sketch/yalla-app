@@ -39,3 +39,18 @@ jobs:
           python tests/lazy_check.py
           python tests/provider_check.py
           python tests/admin_check.py
+
+  load-script:
+    # Phase 7 step 4: checks the k6 staging load-test script against a local mock (refuses production; books
+    # exactly the free places). It does not load any real project; the staging run is manual (tests/load/README.md).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '1.4.2'
+      - name: Load test script checks (mock only)
+        run: tests/load/dry_run.sh

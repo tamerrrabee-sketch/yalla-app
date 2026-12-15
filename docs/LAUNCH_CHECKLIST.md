@@ -19,7 +19,7 @@ Tick only with evidence (link to a test run, report or screenshot).
 - [ ] Named people on an SOS rota with hours written down (owner) — only then mention support hours in the app
 - [ ] Team members installed ntfy and acknowledged a test SOS within 3 minutes
 - [ ] Error monitoring summary reviewed weekly (team dashboard → **App errors**: last hour/24 h/7/14 days, errors per day, “more than usual” warning, problems grouped by message and file, by app version / screen / browser — built in Phase 7 step 3 on `phase-7-launch`, live only after the Phase 4–7 branches reach `main`)
-- [ ] Load test on staging (50 concurrent visitors) passed
+- [ ] Load test on staging (50 concurrent visitors) passed — script, thresholds and staging test slot ready (`tests/load/README.md`, Phase 7 step 4); not run yet: needs migrations 04–14 on staging first (OWNER_TODO 10)
 
 ## Stores
 - [ ] Google Play developer account ($25 one-off, owner) → signed release, store listing, data-safety form
