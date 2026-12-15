@@ -103,3 +103,35 @@ describe('visitor tips moderation (Phase 6 step 5b)', () => {
     expect(Object.keys(A.LANG_NAME).sort()).toEqual(['ar', 'de', 'en', 'fr', 'ru', 'zh']);
   });
 });
+
+describe('loyalty points corrections (Phase 6 step 6b; same checks as admin_adjust_loyalty)', () => {
+  test('look-up text', () => {
+    expect(A.checkLookup('')).toBe('empty_query');
+    expect(A.checkLookup('   ')).toBe('empty_query');
+    expect(A.checkLookup(null)).toBe('empty_query');
+    expect(A.checkLookup('a'.repeat(321))).toBe('bad_query');
+    expect(A.checkLookup(' anna@example.com ')).toBeNull();
+  });
+  test('points, reason and balance in the database order', () => {
+    expect(A.checkAdjust('', 'ok reason', 10)).toBe('bad_points');
+    expect(A.checkAdjust('0', 'ok reason', 10)).toBe('bad_points');
+    expect(A.checkAdjust('1.5', 'ok reason', 10)).toBe('bad_points');
+    expect(A.checkAdjust('100001', 'ok reason', 10)).toBe('bad_points');
+    expect(A.checkAdjust('12', ' ab ', 10)).toBe('note_required');
+    expect(A.checkAdjust('-11', 'too much', 10)).toBe('below_zero');
+    expect(A.checkAdjust('-10', 'all of it', 10)).toBeNull();
+    expect(A.checkAdjust(' +100000 ', 'max gift', 0)).toBeNull();
+    expect(A.checkAdjust('-100000', 'max removal', 100000)).toBeNull();
+  });
+  test('signed points and why', () => {
+    expect([A.signedPoints(1200), A.signedPoints(-20), A.signedPoints(0)]).toEqual(['+1,200', '-20', '0']);
+    expect(A.ledgerWhy({ reason: 'booking_completed', booking_id: 'b7c3d2e1-0000' })).toBe('Completed booking b7c3d2e1');
+    expect(A.ledgerWhy({ reason: 'team_adjust', note: 'late guide' })).toBe('Team correction: late guide');
+  });
+  test('codes as text', () => {
+    expect(A.pointsCode('below_zero')).toMatch(/below 0/);
+    expect(A.pointsCode('bad_points')).toMatch(/whole number/);
+    expect(A.pointsCode('not_team')).toMatch(/team list/);
+    expect(A.pointsCode('error:boom')).toBe('Not saved: boom');
+  });
+});

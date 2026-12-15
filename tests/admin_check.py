@@ -8,7 +8,8 @@ missing, approve form checked before sending and the right arguments sent, serve
 reason, decided applications have no status menu), providers (verified tick goes through admin_set_provider_verified, removing
 it needs a reason, commission percent checked then sent, empty clears it, samples cannot get one), bookings show the commission
 as not charged, visitor tips (Phase 6 step 5b: pending oldest first, approve, not-approve and hide need a reason, author
-never shown by name or email, tip text escaped), a non-team account is refused. axe-core (WCAG 2.1 A/AA) 0 violations on every tab at 390 and 1280 px and on
+never shown by name or email, tip text escaped), loyalty points (Phase 6 step 6b: exact look-up only, balance and history
+with who corrected, correction checked before sending — reason, not 0, not below 0 — and the right arguments sent), a non-team account is refused. axe-core (WCAG 2.1 A/AA) 0 violations on every tab at 390 and 1280 px and on
 each open form. Fails if any request leaves for a real server. Screenshots at 390 and 1280 px when SHOTS_DIR is given.
 Needs: (cd web && npm ci) for axe-core, Playwright with Chromium.
 """
@@ -48,9 +49,13 @@ SEED = {
         {'id': 12, 'user_id': 'u-tourist-2', 'place_id': None, 'lang': 'ar', 'body': 'احمل نقودًا صغيرة للحمامات <b>bold</b>', 'status': 'pending', 'created_at': T0 + '2T08:00:00Z'},
         {'id': 13, 'user_id': 'u-tourist-3', 'place_id': 'giza', 'lang': 'fr', 'body': 'Prenez de l’eau, il y a peu d’ombre sur le plateau.', 'status': 'approved', 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '2T09:00:00Z', 'created_at': T0 + '1T08:00:00Z'},
         {'id': 14, 'user_id': 'u-tourist-4', 'place_id': 'giza', 'lang': 'en', 'body': 'Call my cousin for cheap camels +20100', 'status': 'rejected', 'review_note': 'Advertising and a phone number.', 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '1T09:00:00Z', 'created_at': T0 + '0T08:00:00Z'}],
+    'users': [{'id': 'u-tourist-1', 'email': 'Anna.Visitor@example.com'}, {'id': 'u-tourist-2', 'email': 'karim@example.com'}],
+    'loyalty_ledger': [
+        {'id': 1, 'user_id': 'u-tourist-1', 'booking_id': 'b7c3d2e1-0000-4000-8000-000000000001', 'points': 120, 'reason': 'booking_completed', 'note': None, 'created_by': 'system', 'created_at': T0 + '2T12:00:00Z'},
+        {'id': 2, 'user_id': 'u-tourist-1', 'booking_id': None, 'points': -20, 'reason': 'team_adjust', 'note': 'Booking was <b>refunded</b> in cash.', 'created_by': 'mona@yalla.example', 'created_at': T0 + '3T12:00:00Z'}],
     'booking_commissions': [{'booking_id': 'b1', 'provider_id': 'omar-driver', 'commission_pct': 10, 'base_egp': 1500, 'commission_egp': 150, 'charged': False, 'created_at': T0 + '4T07:00:00Z'}],
 }
-TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'tips', 'providers', 'reviews', 'errors']
+TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'tips', 'points', 'providers', 'reviews', 'errors']
 fails, leaks = [], []
 
 def check(cond, msg):
@@ -106,6 +111,11 @@ async def main():
                 check(await pg.locator('[data-approve=a1aa0000]').is_visible(), 'apps 390: approve visible on a phone')
                 await tabto(pg, 'tips')
                 check(await pg.locator('[data-tipok="11"]').is_visible() and await pg.locator('[data-hidetip="13"]').is_visible(), 'tips 390: actions visible on a phone')
+                await tabto(pg, 'points'); await pg.fill('#lq', 'anna.visitor@example.com'); await pg.press('#lq', 'Enter'); await pg.wait_for_timeout(200)
+                check(await pg.locator('[data-adjust]').is_visible() and 'Booking was <b>refunded</b> in cash.' in await pg.inner_text('#tv'), 'points 390: account, history and correction visible on a phone')
+                check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'points 390: no horizontal scroll')
+                n_axe += await axe(pg, 'points account 390')
+                if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-points-account-390.png'), full_page=True)
             await ctx.close()
 
         ctx, pg = await open_page(b)
@@ -254,6 +264,46 @@ async def main():
         check((await rpcs(pg, 'review_tip'))[-1] == {'p_id': 13, 'p_decision': 'hide', 'p_note': 'Outdated: the ticket office moved.'}, 'hide tip args')
         tv = await pg.inner_text('#tv')
         check('Shown to visitors (1)' in tv and 'Outdated: the ticket office moved.' in tv, 'hidden tip moves to closed list with reason')
+        # ---------- loyalty points ----------
+        await tabto(pg, 'points')
+        await pg.click('#lf button[type=submit]'); await pg.wait_for_timeout(100)
+        check('Type the visitor' in await pg.inner_text('#tv') and not await rpcs(pg, 'admin_find_loyalty'), 'empty look-up refused, nothing sent')
+        await pg.fill('#lq', 'anna'); await pg.press('#lq', 'Enter'); await pg.wait_for_timeout(200)
+        check('No account with exactly that email or id.' in await pg.inner_text('#tv') and await pg.locator('[data-adjust]').count() == 0, 'partial text finds nothing')
+        check(await pg.evaluate("document.activeElement.id") == 'lq', 'focus back on the look-up box after no result')
+        await pg.fill('#lq', '  Anna.Visitor@EXAMPLE.com '); await pg.press('#lq', 'Enter'); await pg.wait_for_timeout(200)
+        check((await rpcs(pg, 'admin_find_loyalty'))[-1] == {'p_query': 'Anna.Visitor@EXAMPLE.com'}, 'look-up sends the trimmed text')
+        check((await rpcs(pg, 'admin_loyalty_history'))[-1:] == [{'p_user': 'u-tourist-1'}], 'history asked for the found account')
+        tv = await pg.inner_text('#tv')
+        check('Anna.Visitor@example.com' in tv and 'u-tourist-1' in tv, 'account shown')
+        sm = ' '.join((await pg.inner_text('table.sum')).split())
+        check('100 120 2' in sm, f'balance / earned / rows: {sm}')
+        check(await pg.evaluate("document.activeElement.id") == 'acct-h', 'focus on the account heading')
+        hist = await pg.evaluate("[...document.querySelectorAll('#tv table.docs tr')].slice(1).map(r=>r.innerText.replace(/\\s+/g,' ').trim())")
+        check(len(hist) == 2 and '-20' in hist[0] and 'Team correction: Booking was <b>refunded</b> in cash.' in hist[0] and 'mona@yalla.example' in hist[0], f'newest first, reason escaped, who: {hist[:1]}')
+        check('+120' in hist[1] and 'Completed booking b7c3d2e1' in hist[1] and 'automatic' in hist[1], f'earn row: {hist[1:]}')
+        check(await pg.locator('#tv b:text-is("refunded")').count() == 0, 'ledger note escaped')
+        n_axe += await axe(pg, 'points account')
+        await pg.click('[data-adjust]'); await pg.wait_for_timeout(100)
+        check(await pg.evaluate("document.activeElement.id") == 'lp', 'points box focused')
+        await pg.click('#lp-ok'); await pg.wait_for_timeout(100)
+        check('whole number' in await pg.inner_text('#pn-msg'), 'empty points refused')
+        await pg.fill('#lp', '25'); await pg.click('#lp-ok'); await pg.wait_for_timeout(100)
+        check('at least 3 characters' in await pg.inner_text('#pn-msg'), 'correction needs a reason')
+        await pg.fill('#lp', '-101'); await pg.fill('#rn', 'Too many points'); await pg.click('#lp-ok'); await pg.wait_for_timeout(100)
+        check('below 0' in await pg.inner_text('#pn-msg') and not await rpcs(pg, 'admin_adjust_loyalty'), 'below zero refused before sending, nothing sent')
+        n_axe += await axe(pg, 'points correction form with error')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-points-adjust-1280.png'), full_page=True)
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+        check(await pg.locator('.panel').count() == 0 and await pg.evaluate("document.activeElement.dataset.adjust") == 'u-tourist-1', 'Escape closes the correction form and returns focus')
+        await pg.click('[data-adjust]'); await pg.fill('#lp', '25'); await pg.fill('#rn', '  Guide was late, goodwill.  '); await pg.click('#lp-ok'); await pg.wait_for_timeout(300)
+        check((await rpcs(pg, 'admin_adjust_loyalty')) == [{'p_user': 'u-tourist-1', 'p_points': 25, 'p_note': 'Guide was late, goodwill.'}], 'correction args')
+        sm = ' '.join((await pg.inner_text('table.sum')).split())
+        check('125 120 3' in sm and 'Guide was late, goodwill.' in await pg.inner_text('#tv') and await pg.locator('.panel').count() == 0, f'new balance and row shown: {sm}')
+        await pg.evaluate("__fakeDb.users = __fakeDb.users.filter(u => u.id !== 'u-tourist-1')")
+        await pg.click('[data-adjust]'); await pg.fill('#lp', '5'); await pg.fill('#rn', 'Another try'); await pg.click('#lp-ok'); await pg.wait_for_timeout(200)
+        check('no longer exists' in await pg.inner_text('#pn-msg'), 'not_found shown as text')
+        await pg.keyboard.press('Escape')
         # ---------- bookings ----------
         await tabto(pg, 'bookings')
         tv = await pg.inner_text('#tv')
@@ -269,6 +319,6 @@ async def main():
     if leaks: fails.append(f'network requests left the test: {leaks[:5]}')
     if fails:
         print('FAILED:'); [print(' -', f) for f in fails]; sys.exit(1)
-    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings, visitor tips; axe-core 0 violations on {n_axe} checks; no network.')
+    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings, visitor tips, loyalty points; axe-core 0 violations on {n_axe} checks; no network.')
 
 asyncio.run(main())

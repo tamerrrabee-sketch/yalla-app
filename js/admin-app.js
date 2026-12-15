@@ -5,9 +5,11 @@
 // admin_set_provider_verified(), commission rate per provider through admin_set_commission() (stored, never charged).
 // Phase 6 step 5b: moderation queue for visitor tips (community_tips) through review_tip(): approve / not approve (reason)
 // for pending tips, hide (reason) for approved ones. The author is never shown by name or email (D-020).
+// Phase 6 step 6b: loyalty points — look up one account by exact email or id (admin_find_loyalty, audit-logged), its
+// history with who made each correction (admin_loyalty_history), and add a correction with a reason (admin_adjust_loyalty).
 // Team-only page, English only (see DECISIONS D-016).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct, LANG_NAME, tipCode, tipQueues } from './admin-lib.js';
+import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct, LANG_NAME, tipCode, tipQueues, checkLookup, checkAdjust, signedPoints, ledgerWhy, pointsCode } from './admin-lib.js';
 
 const cfg = window.YALLA_CONFIG || {};
 const root = document.getElementById('root');
@@ -19,7 +21,9 @@ let sb = null;
 let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [], care: [], providers: [], errors: [], docs: [], comms: [], tips: [] };
 let tab = 'sos', range = 30, paused = false, filterQ = '';
 // Open panel (reason box or approve form). While one is open, auto-refresh does not re-render (typing is kept).
-let panel = null;   // { type: 'rejectDoc' | 'rejectApp' | 'unverify' | 'approve' | 'rejectTip' | 'hideTip', id }
+let panel = null;   // { type: 'rejectDoc' | 'rejectApp' | 'unverify' | 'approve' | 'rejectTip' | 'hideTip' | 'adjust', id }
+// Loyalty look-up (kept across renders; not reloaded by auto-refresh so a look-up is audited once per request).
+let pts = { q: '', acct: null, hist: [], state: 'idle', msg: '' };
 
 function captcha() {
   if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
@@ -138,6 +142,23 @@ const VIEWS = {
       `<h2 class="h">Not approved or hidden</h2>` + (closed.length ? `<table class="docs">${head}${closed.map(t => row(t, '')).join('')}</table>` : '<div class="empty">None yet.</div>');
   },
   care: () => D.care.length ? `<table><tr><th>Received</th><th>Status</th><th>Hospital</th><th>Treatment</th><th>When</th><th>Contact</th></tr>${D.care.map(x => { const c = x.contact || ''; const ph = c.replace(/[^\d+]/g, ''); const link = c.includes('@') ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : `<a href="tel:${esc(ph)}">${esc(c)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a>`; return `<tr><td>${when(x.created_at)}</td><td>${sel('care_requests', x.id, x.status, ['new', 'contacted', 'quoted', 'booked', 'closed'], 'Care request status')}</td><td>${esc(x.hospital)}</td><td>${esc(x.treatment)}</td><td>${esc(x.preferred_when) || '—'}</td><td>${link}</td></tr>`; }).join('')}</table>` : `<div class="empty">No care requests yet. Visitors send them from Care → Request quote.</div>`,
+  points: () => {
+    const a = pts.acct;
+    const form = `<form id="lf" role="search" aria-label="Look up a visitor’s points" class="lookup"><label for="lq">Visitor’s account email or account id (exact)</label><div class="lrow"><input id="lq" type="search" value="${esc(pts.q)}" autocomplete="off" maxlength="320" spellcheck="false" aria-describedby="lq-h"><button class="btn" type="submit">Look up</button></div>
+      <p class="xs muted" id="lq-h">Exact match only, no partial search. Each look-up that finds an account is recorded in the audit log. Points come only from completed bookings with Yalla providers (1 point per full EGP 10) and have no cash value; they cannot be exchanged yet.</p></form>`;
+    const st = `<div role="status">${pts.state === 'loading' ? '<p class="muted">Looking up…</p>' : pts.state === 'none' ? '<div class="empty">No account with exactly that email or id.</div>' : ''}</div><div role="alert">${pts.state === 'error' ? `<div class="empty">${esc(pts.msg)}</div>` : ''}</div>`;
+    if (!a) return form + st;
+    const top = panel && panel.type === 'adjust' ? `<section class="panel" aria-labelledby="pn-t"><h2 id="pn-t">Correct points for ${esc(a.email || 'this account')}</h2>
+      <p class="xs muted">Current balance: ${esc(signedPoints(a.balance).replace(/^\+/, ''))}. Use a minus sign to remove points; the balance cannot go below 0. The visitor reads your reason in their points history. Your email is kept for the team and in the audit log, and is not shown to the visitor.</p>
+      <label for="lp">Points to add or remove (for example 50 or -20)</label><input id="lp" type="number" step="1" min="-100000" max="100000">
+      <label for="rn">Reason the visitor will read (at least 3 characters)</label><textarea id="rn" maxlength="300" rows="3"></textarea>
+      <div class="row"><button class="btn" id="lp-ok">Save correction</button><button class="btn sec" id="pn-no">Cancel</button></div><div class="msg" id="pn-msg" role="alert"></div></section>` : '';
+    const rows = pts.hist.map(r => `<tr><td>${when(r.created_at)}</td><td><b><bdi dir="ltr">${esc(signedPoints(r.points))}</bdi></b></td><td>${esc(ledgerWhy(r))}</td><td class="xs">${r.created_by === 'system' ? '<span class="muted">automatic</span>' : esc(r.created_by || '—')}</td></tr>`).join('');
+    return form + st + top + `<h2 class="h" id="acct-h" tabindex="-1">${esc(a.email || 'Account without email (guest)')}</h2><div class="xs muted">account <bdi dir="ltr">${esc(a.user_id)}</bdi></div>
+      <table class="sum"><tr><th>Balance</th><th>From bookings</th><th>History rows</th></tr><tr><td><b>${esc(signedPoints(a.balance).replace(/^\+/, ''))}</b></td><td>${esc(signedPoints(a.earned).replace(/^\+/, ''))}</td><td>${Number(a.rows_count) || 0}</td></tr></table>
+      <p style="margin:10px 0 0"><button class="btn sec sm" data-adjust="${esc(a.user_id)}">Add a correction…</button></p>
+      <h2 class="h">History (newest first${pts.hist.length >= 200 ? ', last 200' : ''})</h2>` + (pts.hist.length ? `<table class="docs"><tr><th>When</th><th>Points</th><th>Why</th><th>By</th></tr>${rows}</table>` : '<div class="empty">No points yet.</div>');
+  },
   overview: () => { const day = 86400000, now = Date.now(), last = (a, n) => a.filter(x => now - new Date(x.created_at) < n * day);
     const b30 = last(D.bookings, range), r30 = last(D.reports, range), c30 = last(D.care, range), s30 = last(D.sos, range), a30 = last(D.apps, range), v30 = last(D.reviews, range);
     const avg = v30.length ? (v30.reduce((t, x) => t + (x.stars || 0), 0) / v30.length).toFixed(1) : '—';
@@ -166,11 +187,11 @@ function render() {
   const rev = D.reviews.length ? (D.reviews.reduce((a, x) => a + x.stars, 0) / D.reviews.length).toFixed(1) : '—';
   const k = (id, label, num, alert) => `<button class="kpi ${alert ? 'alert' : ''}" data-tab="${id}"><span class="l">${label}</span><span class="n">${num}</span></button>`;
   root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('tips', 'Tips to check', n.tips)}${k('reviews', 'Average rating', rev)}</div>
-  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['points', 'Loyalty points'], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
   <div class="tabs" style="margin-top:0"><input id="fq" placeholder="Filter this table…" aria-label="Filter this table" value="${esc(filterQ)}" class="filter"><button class="tab" id="csv">⬇ CSV</button><button class="tab" id="prt">Print</button><button class="tab ${paused ? 'on' : ''}" id="pz">${paused ? '▶ Resume auto-refresh' : 'Pause auto-refresh'}</button></div>
   <div id="tv">${VIEWS[tab]()}</div><p class="xs muted" style="margin-top:14px">Keys: R refresh. Updates every 30 seconds unless paused or a form is open. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
   afterRender();
-  const f = document.querySelector('#rn, #ap-egp'); if (f) f.focus();
+  const f = document.querySelector('#lp, #rn, #ap-egp'); if (f) f.focus();
 }
 
 function afterRender() {
@@ -182,6 +203,32 @@ const pmsg = m => { const e = document.getElementById('pn-msg'); if (e) e.textCo
 async function rpcCode(name, args) {
   const { data, error } = await sb.rpc(name, args);
   return error ? 'error:' + error.message : String(data);
+}
+
+async function lookup(q, quiet) {
+  pts.q = String(q || '');
+  const bad = checkLookup(pts.q);
+  if (bad) { Object.assign(pts, { acct: null, hist: [], state: 'error', msg: pointsCode(bad) }); render(); document.getElementById('lq').focus(); return; }
+  if (!quiet) { Object.assign(pts, { acct: null, hist: [], state: 'loading', msg: '' }); render(); }
+  const { data, error } = await sb.rpc('admin_find_loyalty', { p_query: pts.q.trim() });
+  const a = !error && Array.isArray(data) ? data[0] : null;
+  if (error || !a) { Object.assign(pts, { acct: null, hist: [], state: error ? 'error' : 'none', msg: error ? 'Could not look up: ' + error.message : '' }); render(); document.getElementById('lq').focus(); return; }
+  const h = await sb.rpc('admin_loyalty_history', { p_user: a.user_id });
+  Object.assign(pts, { acct: a, hist: (!h.error && h.data) || [], state: h.error ? 'error' : 'ok', msg: h.error ? 'Could not load the history: ' + h.error.message : '' });
+  render(); if (!quiet) { const hd = document.getElementById('acct-h'); if (hd) hd.focus(); }
+}
+
+async function submitAdjust() {
+  const a = pts.acct; if (!a) return;
+  const raw = document.getElementById('lp').value, note = document.getElementById('rn').value.trim();
+  const bad = checkAdjust(raw, note, a.balance); if (bad) return pmsg(pointsCode(bad));
+  const btn = document.getElementById('lp-ok'); btn.disabled = true;
+  const n = Number(String(raw).trim());
+  const r = await rpcCode('admin_adjust_loyalty', { p_user: a.user_id, p_points: n, p_note: note });
+  if (r !== 'ok') { btn.disabled = false; return pmsg(pointsCode(r)); }
+  panel = null; toast(`Saved: ${signedPoints(n)} points. The visitor sees your reason.`);
+  await lookup(a.user_id, true);
+  const b = document.querySelector('[data-adjust]'); if (b) b.focus();
 }
 
 async function submitPanel() {
@@ -209,10 +256,11 @@ async function submitPanel() {
 
 function wire() {
   document.addEventListener('keydown', async e => {
-    if (e.key === 'Escape' && panel) { const t = panel; panel = null; render(); const b = document.querySelector(`[data-${{ rejectDoc: 'rejdoc', rejectApp: 'rejapp', approve: 'approve', unverify: 'verify', rejectTip: 'rejtip', hideTip: 'hidetip' }[t.type]}="${CSS.escape(t.id)}"]`); if (b) b.focus(); return; }
+    if (e.key === 'Escape' && panel) { const t = panel; panel = null; render(); const b = document.querySelector(`[data-${{ rejectDoc: 'rejdoc', rejectApp: 'rejapp', approve: 'approve', unverify: 'verify', rejectTip: 'rejtip', hideTip: 'hidetip', adjust: 'adjust' }[t.type]}="${CSS.escape(t.id)}"]`); if (b) b.focus(); return; }
     if ((e.key === 'r' || e.key === 'R') && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !panel) { await load(); render(); toast('Updated'); }
   });
-  root.addEventListener('input', e => { if (e.target.id === 'fq') { filterQ = e.target.value; afterRender(); } });
+  root.addEventListener('input', e => { if (e.target.id === 'fq') { filterQ = e.target.value; afterRender(); } if (e.target.id === 'lq') pts.q = e.target.value; });
+  root.addEventListener('submit', e => { if (e.target.id === 'lf') { e.preventDefault(); lookup(document.getElementById('lq').value); } });
   root.addEventListener('change', async e => {
     const pe = e.target.closest('[data-provemail]');
     if (pe) { const v = pe.value.trim().toLowerCase() || null; if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return toast('Check the email address'); const { data: res, error } = await sb.rpc('admin_set_provider_email', { p_provider: pe.dataset.provemail, p_email: v }); toast(error ? error.message : res === 'ok' ? (v ? 'Linked. The provider can now sign in at provider.html (their email must be confirmed)' : 'Unlinked') : res === 'email_in_use' ? 'That email is already linked to another provider' : 'Not saved: ' + res); return; }
@@ -249,6 +297,8 @@ function wire() {
     if (e.target.id === 'rf') { await load(); render(); toast('Updated'); return; }
     if (e.target.id === 'pn-no') { panel = null; render(); return; }
     if (e.target.id === 'rn-ok' || e.target.id === 'ap-ok') { await submitPanel(); return; }
+    if (e.target.id === 'lp-ok') { await submitAdjust(); return; }
+    const ad = e.target.closest('[data-adjust]'); if (ad) { panel = { type: 'adjust', id: ad.dataset.adjust }; render(); return; }
     const op = e.target.closest('[data-open]');
     if (op) {
       const d = D.docs.find(x => x.id === op.dataset.open); if (!d) return;

@@ -3,6 +3,7 @@
 // by the SQL tests in supabase/tests/ (phase4_documents_test, phase4_approval_test, phase4_commission_test).
 const W = window;
 const db = W.__fakeDb;
+db.users = db.users || []; db.loyalty_ledger = db.loyalty_ledger || [];
 const TABLES = ['sos_events', 'reports', 'bookings', 'provider_applications', 'reviews', 'care_requests', 'providers', 'provider_private', 'client_errors', 'provider_documents', 'booking_commissions', 'community_tips'];
 for (const t of TABLES) db[t] = db[t] || [];
 const calls = W.__calls || (W.__calls = []);
@@ -95,6 +96,22 @@ function rpc(name, a) {
     const note = (a.p_note || '').trim() || null;
     if (a.p_decision !== 'approve' && (!note || note.length < 3)) return ok('note_required');
     Object.assign(t, { status: { approve: 'approved', reject: 'rejected', hide: 'hidden' }[a.p_decision], review_note: note, reviewed_by: 'team@example.com', reviewed_at: new Date().toISOString() });
+    return ok('ok');
+  }
+  if (name === 'admin_find_loyalty') {   // migration 13: exact id or email (case-insensitive), no partial match
+    const q = String(a.p_query || '').trim(); const u = (db.users || []).find(x => x.id === q || String(x.email || '').toLowerCase() === q.toLowerCase());
+    if (!q || !u) return ok([]);
+    const rows = (db.loyalty_ledger || []).filter(r => r.user_id === u.id);
+    return ok([{ user_id: u.id, email: u.email, balance: rows.reduce((t, r) => t + r.points, 0), earned: rows.filter(r => r.reason === 'booking_completed').reduce((t, r) => t + r.points, 0), rows_count: rows.length }]);
+  }
+  if (name === 'admin_loyalty_history') return ok((db.loyalty_ledger || []).filter(r => r.user_id === a.p_user).sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))).slice(0, 200));
+  if (name === 'admin_adjust_loyalty') {   // same order of checks as admin_adjust_loyalty() in migration 10
+    if (!(db.users || []).some(x => x.id === a.p_user)) return ok('not_found');
+    if (!Number.isInteger(a.p_points) || a.p_points === 0 || Math.abs(a.p_points) > 100000) return ok('bad_points');
+    if (String(a.p_note || '').trim().length < 3) return ok('note_required');
+    const bal = (db.loyalty_ledger || []).filter(r => r.user_id === a.p_user).reduce((t, r) => t + r.points, 0);
+    if (bal + a.p_points < 0) return ok('below_zero');
+    db.loyalty_ledger.push({ id: db.loyalty_ledger.length + 100, user_id: a.p_user, booking_id: null, points: a.p_points, reason: 'team_adjust', note: a.p_note.trim(), created_by: 'team@example.com', created_at: new Date(Date.now() + 1000).toISOString() });
     return ok('ok');
   }
   if (name === 'admin_set_provider_email' || name === 'ack_sos') return ok('ok');

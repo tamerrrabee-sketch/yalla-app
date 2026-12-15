@@ -88,3 +88,35 @@ const TIP_CODES = {
   not_found: 'This tip no longer exists (the author may have deleted it). Refresh.',
 };
 export const tipCode = code => TIP_CODES[String(code || '')] || codeText(code);
+
+// ---------- loyalty points (Phase 6 step 6b; admin_find_loyalty / admin_loyalty_history / admin_adjust_loyalty decide) ----------
+// Look-up text: exact account email or id, as admin_find_loyalty() (migration 13) accepts it.
+export function checkLookup(q) {
+  const s = String(q ?? '').trim();
+  if (!s) return 'empty_query';
+  if (s.length > 320) return 'bad_query';
+  return null;
+}
+// Correction typed by the team, same order of checks as admin_adjust_loyalty() (migration 10). Returns a code or null.
+export function checkAdjust(raw, note, balance) {
+  const s = String(raw ?? '').trim();
+  if (!/^[-+]?\d{1,6}$/.test(s) || +s === 0 || Math.abs(+s) > 100000) return 'bad_points';
+  if (String(note ?? '').trim().length < 3) return 'note_required';
+  if ((Number(balance) || 0) + Number(s) < 0) return 'below_zero';
+  return null;
+}
+export const signedPoints = n => (Number(n) > 0 ? '+' : '') + Number(n || 0).toLocaleString('en-GB');
+// Why a ledger row exists, in words (plain text; the page escapes it).
+export function ledgerWhy(r) {
+  if (r.reason === 'booking_completed') return 'Completed booking' + (r.booking_id ? ' ' + String(r.booking_id).slice(0, 8) : '');
+  if (r.reason === 'team_adjust') return 'Team correction: ' + (r.note || '');
+  return String(r.reason || '');
+}
+const POINT_CODES = {
+  bad_points: 'Points: a whole number from -100,000 to 100,000, not 0. Use a minus sign to remove points.',
+  below_zero: 'That would take the balance below 0. You can remove at most the current balance.',
+  not_found: 'This account no longer exists. Look it up again.',
+  empty_query: 'Type the visitor’s account email or account id.', bad_query: 'That is too long for an email or account id.',
+  note_required: 'Write a reason (at least 3 characters). The visitor reads it in their points history.',
+};
+export const pointsCode = code => POINT_CODES[String(code || '')] || codeText(code);

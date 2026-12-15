@@ -65,6 +65,8 @@ Later (Edge Functions): `POST /payments/checkout`, `POST /payments/webhook` (sig
 |---|---|---|
 | `my_loyalty()` | signed-in visitor | one row: `balance`, `earned` (from completed bookings), `rows_count` — own rows only |
 | `admin_adjust_loyalty(p_user uuid, p_points int, p_note text)` | team (`is_admin()`) | `ok` · `not_team` · `not_found` · `bad_points` (0 or \|n\| > 100000) · `note_required` (< 3 chars) · `below_zero` |
+| `admin_find_loyalty(p_query text)` | team (`is_admin()`); others get no rows | Exact account id or email (case-insensitive, trimmed) → at most one row `user_id, email, balance, earned, rows_count`; partial text → no rows. Each hit audit-logged (`loyalty.lookup`). Migration 13 |
+| `admin_loyalty_history(p_user uuid)` | team; others get no rows | Ledger rows newest first (≤ 200) incl. `created_by` (team email or `system`). Migration 13. `loyalty_ledger.created_by` is not selectable through the table (column grants) |
 
 Ledger rows are read with `select` on `loyalty_ledger` (RLS: own rows; team all). Points are never written by the client. App side (Phase 6 step 6a, `js/cloud.js`): `YC.myPoints()` → `my_loyalty()` + own rows of `loyalty_ledger` (`id, points, reason, note, booking_id, created_at`; `eq user_id`, newest first, ≤100; `created_by` deliberately not read) → `{ok, sum:{balance, earned}, rows}`. Screen `points` (linked from My bookings when the cloud is connected); read only. Known gap: RLS still lets a visitor select `created_by` on own team-correction rows (a team member's email) — to be closed with a column grant in the next database migration.
 
