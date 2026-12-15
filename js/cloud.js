@@ -211,6 +211,30 @@ else {
     return error ? { ok: false } : { ok: true };
   };
 
+  // ---- community tips (Phase 6, migration 12, D-020): approved tips for everyone (no author), own tips for the author ----
+  YC.tipsFor = async place => {
+    const { data, error } = await sb.rpc('list_tips', { p_place: place, p_lang: null, p_limit: 20 });
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.tipSubmit = async (body, lang, place) => {
+    if (!jbUser()) return { ok: false, code: 'sign_in_required' };
+    const { data, error } = await sb.rpc('submit_tip', { p_body: body, p_lang: lang, p_place: place || null });
+    if (error) return { ok: false, code: 'error' };
+    const s = String(data || '');
+    return s.startsWith('ok:') ? { ok: true, id: Number(s.slice(3)) } : { ok: false, code: s };
+  };
+  YC.myTips = async () => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.from('community_tips').select('id,place_id,lang,body,status,review_note,created_at')
+      .eq('user_id', u.id).order('created_at', { ascending: false }).limit(100);
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.tipDelete = async id => {
+    if (!jbUser()) return { ok: false };
+    const { data, error } = await sb.rpc('delete_my_tip', { p_id: id });
+    return { ok: !error && data === 'ok' };
+  };
+
   // Bookings made on another phone appear here after sign-in.
   // Apply a booking row from the database (status changes made by the provider or the team).
   function applyRow(row) {

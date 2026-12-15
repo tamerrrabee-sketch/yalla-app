@@ -13,3 +13,13 @@
 html.dark .ck-opt{background:#16242D;border-color:var(--line)}
 html.dark .ck-opt:has(input:checked){background:#123A3D;border-color:#4FB8B4}
 html.dark .ck-opt input{accent-color:#4FB8B4}
+/* Phase 6 step 5a: visitor tips (place page) and "My tips" */
+.tip-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tip-list>.tip:not(.card){padding:10px 12px;border-inline-start:3px solid var(--teal);background:var(--teal-l);border-radius:0 10px 10px 0}
+[dir="rtl"] .tip-list>.tip:not(.card){border-radius:10px 0 0 10px}
+.tip p{margin:0 0 4px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.tag.tip-pending{background:var(--gold-l);color:var(--ink)}
+.tag.tip-approved{background:var(--teal-l);color:var(--teal-d)}
+.tag.tip-rejected,.tag.tip-hidden{background:var(--sos-l);color:var(--ink)}
+html.dark .tip-list>.tip:not(.card){background:#123A3D}
+html.dark .tag.tip-approved{background:#123A3D;color:#CFEDEA}

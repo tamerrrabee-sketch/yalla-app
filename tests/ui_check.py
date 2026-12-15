@@ -24,6 +24,18 @@ JB_GUEST = "Object.assign(window.YC,{enabled:true,user:{id:'g',is_anonymous:true
 JB_SIGNED = """Object.assign(window.YC,{enabled:true,user:{id:'u1',is_anonymous:false,email_confirmed_at:'2026-12-01T10:00:00Z'},
   journalPush:async e=>({ok:true,n:e.length}),journalPull:async()=>({ok:true,rows:[]}),journalDelete:async()=>({ok:true})});
   (()=>{const S=YallaApp.state();S.journal={0:'Pyramids at sunrise'};YallaApp.save()})()"""
+# Phase 6 step 5a: stand-in tips service (approved tips for the place, own tips with every status)
+TP_ROWS = """[{id:1,place_id:'pyramids',lang:'en',body:'Go at 8:00: the south side is quieter and the light is soft.',created_at:'2026-12-10T09:00:00Z'},
+  {id:2,place_id:'pyramids',lang:'ar',body:'خد مية كتير وطاقية، مفيش ضل جنب الهرم.',created_at:'2026-12-11T09:00:00Z'}]"""
+TP_MINE = """[{id:5,place_id:'pyramids',lang:'en',body:'Buy the ticket online the day before.',status:'pending',review_note:null,created_at:'2026-12-12T09:00:00Z'},
+  {id:6,place_id:'karnak',lang:'en',body:'The sound and light show is worth it.',status:'rejected',review_note:'Please add when and how much',created_at:'2026-12-12T08:00:00Z'},
+  {id:7,place_id:null,lang:'en',body:'Carry small notes for tips.',status:'approved',review_note:null,created_at:'2026-12-11T08:00:00Z'},
+  {id:8,place_id:'pyramids',lang:'en',body:'Camel rides start at the panorama.',status:'hidden',review_note:'Prices changed',created_at:'2026-12-09T08:00:00Z'}]"""
+def tp_fake(user):
+    return f"""Object.assign(window.YC,{{enabled:true,user:{user},tipsFor:async()=>({{ok:true,rows:{TP_ROWS}}}),
+  tipSubmit:async()=>({{ok:false,code:'rate_limited'}}),myTips:async()=>({{ok:true,rows:{TP_MINE}}}),tipDelete:async()=>({{ok:true}})}})"""
+TP_GUEST = tp_fake("{id:'g',is_anonymous:true}")
+TP_SIGNED = tp_fake("{id:'u1',is_anonymous:false,email_confirmed_at:'2026-12-01T10:00:00Z'}")
 
 async def open_app(b, base, lang, theme, width):
     ctx = await b.new_context(viewport={'width': width, 'height': 844}, timezone_id='Africa/Cairo', service_workers='block',
@@ -54,6 +66,9 @@ def screens():
     yield ['journal-off', None]
     yield ['journal-guest', None]
     yield ['journal-signed', None]
+    yield ['tips-guest', None]
+    yield ['tips-form', None]
+    yield ['mytips-signed', None]
 
 async def show(pg, name, arg):
     if name in ('checkout-off', 'checkout-none'):
@@ -74,6 +89,15 @@ async def show(pg, name, arg):
         await pg.evaluate("YallaApp.go('journal')"); await pg.wait_for_timeout(300)
         if name == 'journal-signed':
             await pg.click('[data-act="jbUp"]'); await pg.wait_for_timeout(200)
+    elif name in ('tips-guest', 'tips-form'):
+        await pg.evaluate(TP_GUEST if name == 'tips-guest' else TP_SIGNED)
+        await pg.evaluate("YallaApp.go('place',{id:'pyramids'})"); await pg.wait_for_timeout(300)
+        if name == 'tips-form':
+            await pg.click('[data-act="tipOpen"]'); await pg.fill('#tip-body', 'Bring water: there is no shade near the pyramid.')
+            await pg.click('[data-act="tipSend"]'); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.querySelector('[data-tp]').scrollIntoView()")
+    elif name == 'mytips-signed':
+        await pg.evaluate(TP_SIGNED); await pg.evaluate("YallaApp.go('mytips')"); await pg.wait_for_timeout(300)
     else:
         await pg.evaluate(f'YallaApp.go({json.dumps(name)},{json.dumps(arg)})')
     await pg.wait_for_timeout(400)
@@ -91,9 +115,9 @@ async def run_axe(b):
             res = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>[v.tags.includes('experimental'),v.id+' x'+v.nodes.length+' '+(v.nodes[0]||{}).target]))")
             for exp, v in res: (info if exp else bad).append(f'{mode} {name}: {v}')
         await ctx.close()
-    n = len(MODES) * (len(SCREENS) + 7)
+    n = len(MODES) * (len(SCREENS) + 10)
     if info: print(f'experimental rules (not counted): {len(info)} findings, e.g. {sorted(set(i.split(": ",1)[1].split(" x")[0] for i in info))}')
-    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in); light, dark, Arabic).')
+    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in) + visitor tips (place as guest, share form, my tips); light, dark, Arabic).')
     return 1 if bad else 0
 
 async def shots(b, base, out):
