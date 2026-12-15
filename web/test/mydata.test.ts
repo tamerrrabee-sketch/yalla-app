@@ -23,6 +23,8 @@ async function open(lang = 'en', yc: unknown = fakeYC()) {
   a = await boot({ lang });
   (window as any).YC = yc;
   a.api.go('mydata');
+  // the screen is a lazily loaded chunk: on a slow machine the first import takes longer than a few ticks
+  for (let i = 0; i < 100 && !document.querySelector('[data-dd]'); i++) await new Promise(r => setTimeout(r, 20));
   await settle();
 }
 const q = (s: string) => document.querySelector(s) as HTMLElement | null;
