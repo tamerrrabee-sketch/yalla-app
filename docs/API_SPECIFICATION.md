@@ -68,5 +68,5 @@ Later (Edge Functions): `POST /payments/checkout`, `POST /payments/webhook` (sig
 
 Ledger rows are read with `select` on `loyalty_ledger` (RLS: own rows; team all). Points are never written by the client.
 
-Journal backup (migration 11): table `journal_entries` through PostgREST — `select` own rows; upsert `{day_index, body}` with `on_conflict=user_id,day_index` (the server fills `user_id` and `updated_at`); `delete` a day whose note was emptied. Only confirmed, non-guest accounts; anyone else gets no rows / a row-level-security refusal. The team has no access.
+Journal backup (migration 11): table `journal_entries` through PostgREST — `select` own rows; upsert `{user_id, day_index, body}` with `on_conflict=user_id,day_index` (RLS requires `user_id = auth.uid()`; the server sets `updated_at`); `delete` all own rows ("Delete cloud copy"). The app (`js/cloud.js` `YC.journalPush/journalPull/journalDelete`, Phase 6 step 3) only uploads non-empty days and never deletes single days, so backing up from a new, empty phone cannot wipe the backup; restoring fills only days that are empty on the phone. Only confirmed, non-guest accounts; anyone else gets no rows / a row-level-security refusal. The team has no access.
 

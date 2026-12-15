@@ -19,6 +19,11 @@ REAL_GUIDE = """YallaApp.setGuides([{id:'t_real',name:'Test',ar:'تست',f:false
     svc:{en:'Test tour',ar:'جولة'},bio:{en:'',ar:''}}])"""
 
 from smoke import FREE_NONE, FREE_SOME  # noqa: E402  (stand-in database answers for the checkout)
+# Phase 6 step 3: stand-in accounts for the journal backup card (no network)
+JB_GUEST = "Object.assign(window.YC,{enabled:true,user:{id:'g',is_anonymous:true},journalPush:async()=>({ok:false})})"
+JB_SIGNED = """Object.assign(window.YC,{enabled:true,user:{id:'u1',is_anonymous:false,email_confirmed_at:'2026-12-01T10:00:00Z'},
+  journalPush:async e=>({ok:true,n:e.length}),journalPull:async()=>({ok:true,rows:[]}),journalDelete:async()=>({ok:true})});
+  (()=>{const S=YallaApp.state();S.journal={0:'Pyramids at sunrise'};YallaApp.save()})()"""
 
 async def open_app(b, base, lang, theme, width):
     ctx = await b.new_context(viewport={'width': width, 'height': 844}, timezone_id='Africa/Cairo', service_workers='block',
@@ -46,6 +51,9 @@ def screens():
     yield ['checkout-none', None]
     yield ['checkout', None]
     yield ['confirmed', None]
+    yield ['journal-off', None]
+    yield ['journal-guest', None]
+    yield ['journal-signed', None]
 
 async def show(pg, name, arg):
     if name in ('checkout-off', 'checkout-none'):
@@ -60,6 +68,12 @@ async def show(pg, name, arg):
         await pg.check('input[name="c-sl"][value="s2"]')
     elif name == 'confirmed':
         await pg.click('[data-act="pay"]')
+    elif name.startswith('journal-'):
+        if name == 'journal-guest': await pg.evaluate(JB_GUEST)
+        if name == 'journal-signed': await pg.evaluate(JB_SIGNED)
+        await pg.evaluate("YallaApp.go('journal')"); await pg.wait_for_timeout(300)
+        if name == 'journal-signed':
+            await pg.click('[data-act="jbUp"]'); await pg.wait_for_timeout(200)
     else:
         await pg.evaluate(f'YallaApp.go({json.dumps(name)},{json.dumps(arg)})')
     await pg.wait_for_timeout(400)
@@ -77,9 +91,9 @@ async def run_axe(b):
             res = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>[v.tags.includes('experimental'),v.id+' x'+v.nodes.length+' '+(v.nodes[0]||{}).target]))")
             for exp, v in res: (info if exp else bad).append(f'{mode} {name}: {v}')
         await ctx.close()
-    n = len(MODES) * (len(SCREENS) + 4)
+    n = len(MODES) * (len(SCREENS) + 7)
     if info: print(f'experimental rules (not counted): {len(info)} findings, e.g. {sorted(set(i.split(": ",1)[1].split(" x")[0] for i in info))}')
-    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation; light, dark, Arabic).')
+    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in); light, dark, Arabic).')
     return 1 if bad else 0
 
 async def shots(b, base, out):

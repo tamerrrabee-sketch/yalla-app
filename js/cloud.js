@@ -190,6 +190,27 @@ else {
   };
   YC.signOut = async () => { await sb.auth.signOut(); YC.user = null; await ensureUser(); emit(); };
 
+  // ---- journal backup (Phase 6, table journal_entries: own rows only, confirmed non-guest accounts; D-019) ----
+  // Each returns { ok, ... }; the database refuses guests and unconfirmed accounts whatever the app sends.
+  const jbUser = () => { const u = YC.user; return u && !u.is_anonymous && u.email_confirmed_at ? u : null; };
+  YC.journalPush = async entries => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const rows = entries.map(e => ({ user_id: u.id, day_index: e.day, body: e.body }));
+    if (!rows.length) return { ok: true, n: 0 };
+    const { error } = await sb.from('journal_entries').upsert(rows, { onConflict: 'user_id,day_index' });
+    return error ? { ok: false } : { ok: true, n: rows.length };
+  };
+  YC.journalPull = async () => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.from('journal_entries').select('day_index,body,updated_at').eq('user_id', u.id).order('day_index');
+    return error ? { ok: false } : { ok: true, rows: (data || []).map(r => ({ day: r.day_index, body: r.body })) };
+  };
+  YC.journalDelete = async () => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { error } = await sb.from('journal_entries').delete().eq('user_id', u.id);
+    return error ? { ok: false } : { ok: true };
+  };
+
   // Bookings made on another phone appear here after sign-in.
   // Apply a booking row from the database (status changes made by the provider or the team).
   function applyRow(row) {
