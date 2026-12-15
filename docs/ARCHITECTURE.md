@@ -48,3 +48,19 @@ Principles: authorization in RLS; money and codes only in server functions; ever
 | C. Keep as is | None | None; debt grows | Only until Phase 3 |
 
 Server-side work does not need Next.js: Supabase Edge Functions (free tier) cover webhooks, AI proxy and scheduled jobs. GitHub Pages stays suitable for the static front end. Partner/Business portals may be built in React later if their complexity justifies it; they would share the same Supabase project and RLS.
+
+## 4. Built on branches, not live yet (Phase 4 `phase-4-market`, Phase 6 `phase-6-eco`)
+
+Migrations 04–13 are tested locally and in CI (Postgres 16, `supabase/tests/run_local.sh`) but **not applied to staging or production** (that needs the Supabase SQL editor through the owner's browser; OWNER_TODO item 10). Until they are, the live app keeps the Phase 3 behaviour.
+
+| Area | Server (migration) | Client |
+|---|---|---|
+| Services & prices | `provider_services`, `provider_save_service()`, `create_booking(p_service_id)` (04) | provider.html *Services & prices*; checkout picks a service |
+| Availability | `availability_slots`, booking only on a free slot (05) | provider.html *Free times*; checkout shows only free times |
+| Provider documents | private Storage bucket + `provider_documents` (06), approval/verification functions (07), application kinds (09) | provider.html *Documents/Application*; admin.html review queue with signed links |
+| Commission | `provider_private.commission_pct`, `booking_commissions` (`charged` always false) (08) | admin.html commission per provider |
+| Loyalty points | `loyalty_ledger` (append-only, earned by trigger when a booking is completed), `my_loyalty()`, `admin_adjust_loyalty()` (10); `admin_find_loyalty()`, `admin_loyalty_history()`, `created_by` hidden (13) | lazy screen `points`; admin.html *Loyalty points* |
+| Journal backup | `journal_entries` (own rows, confirmed non-guest accounts only, no team access) (11) | journal screen *Cloud backup* (`YC.journalPush/Pull/Delete`) |
+| Community tips | `community_tips`, `submit_tip()`, `delete_my_tip()`, `review_tip()`, `list_tips()` (12) | place pages *Tips from visitors*, lazy screen `mytips`; admin.html *Visitor tips* |
+
+All writes for these go through `security definer` functions or own-row RLS; every team action is written to `audit_log` (without user-typed text). Branch order: `phase-6-eco` is built on `phase-4-market`, so Phase 4 reaches `main` first.
