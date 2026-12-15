@@ -13,7 +13,8 @@ Tick only with evidence (link to a test run, report or screenshot).
 - [ ] `main` protected (owner)
 - [ ] Weekly encrypted backup running + one restore tested from a real dump (owner secrets)
 - [ ] Supabase Pro for daily backups before real customers ($25/month, owner)
-- [ ] Strict CSP without unsafe-inline (Phase 3)
+- [ ] Strict CSP without unsafe-inline (Phase 3) — scripts done for the app (Phase 3 step 10, live) and for the team and provider pages (Phase 7 step 5, branch); styles still need `'unsafe-inline'` (style attributes)
+- [x] OWASP review of the Phase 4–7 code with fixes (`docs/SECURITY_REVIEW.md`, Phase 7 step 5, branch) — live after the Phase 4–7 branches reach `main`
 
 ## Operations
 - [ ] Named people on an SOS rota with hours written down (owner) — only then mention support hours in the app

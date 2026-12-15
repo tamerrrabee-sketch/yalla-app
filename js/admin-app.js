@@ -10,8 +10,8 @@
 // Phase 7 step 3: App errors tab is an app health view over client_errors (last 14 days): counts per hour/day/week, errors per
 // day, the same problem grouped (numbers/ids/build hash removed), by app version, screen and browser, newest rows.
 // Team-only page, English only (see DECISIONS D-016).
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct, LANG_NAME, tipCode, tipQueues, checkLookup, checkAdjust, signedPoints, ledgerWhy, pointsCode, errorStats, browserOf } from './admin-lib.js';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0';
+import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct, LANG_NAME, tipCode, tipQueues, checkLookup, checkAdjust, signedPoints, ledgerWhy, pointsCode, errorStats, browserOf, csvCell } from './admin-lib.js';
 
 const cfg = window.YALLA_CONFIG || {};
 const root = document.getElementById('root');
@@ -312,7 +312,7 @@ function wire() {
     const rg = e.target.closest('[data-range]'); if (rg) { range = +rg.dataset.range; render(); return; }
     if (e.target.id === 'pz') { paused = !paused; render(); return; }
     if (e.target.id === 'prt') { window.print(); return; }
-    if (e.target.id === 'csv') { const rows = [...document.querySelectorAll('#tv table tr')].filter(tr => tr.style.display !== 'none').map(tr => [...tr.children].map(td => '"' + (td.querySelector('select') ? td.querySelector('select').value : td.querySelector('input[type=checkbox]') ? (td.querySelector('input').checked ? 'yes' : 'no') : td.innerText).replace(/"/g, '""').replace(/\n/g, ' ') + '"').join(',')); const blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'yalla-' + tab + '-' + new Date().toISOString().slice(0, 10) + '.csv'; l.click(); return; }
+    if (e.target.id === 'csv') { const rows = [...document.querySelectorAll('#tv table tr')].filter(tr => tr.style.display !== 'none').map(tr => [...tr.children].map(td => csvCell(td.querySelector('select') ? td.querySelector('select').value : td.querySelector('input[type=checkbox]') ? (td.querySelector('input').checked ? 'yes' : 'no') : td.innerText)).join(',')); const blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'yalla-' + tab + '-' + new Date().toISOString().slice(0, 10) + '.csv'; l.click(); return; }
     const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; panel = null; render(); return; }
     if (e.target.id === 'rf') { await load(); render(); toast('Updated'); return; }
     if (e.target.id === 'pn-no') { panel = null; render(); return; }

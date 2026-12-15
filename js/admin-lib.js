@@ -187,3 +187,12 @@ export function errorStats(rows, now, limit) {
   const state = counts.hour >= 5 && counts.hour > 3 * before ? 'spike' : counts.day === 0 ? 'quiet' : 'normal';
   return { counts, days, top, versions: list(versions), screens: list(screens), browsers: list(browsers), latest, state, hourlyAvg: before, truncated: !!limit && rows.length >= limit, read: rows.length };
 }
+
+// One CSV cell for the dashboard export: quoted, quotes doubled, line breaks flattened, and text that a spreadsheet
+// would run as a formula (starts with = + - @, tab or carriage return; OWASP "CSV injection") gets a leading '
+// so names, notes and error text typed by visitors or applicants stay plain text when the team opens the file.
+export function csvCell(v) {
+  let s = String(v ?? '').replace(/\r?\n/g, ' ');
+  if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d[\d.,]*%?$/.test(s)) s = "'" + s;   // plain numbers such as -50 stay numbers
+  return '"' + s.replace(/"/g, '""') + '"';
+}

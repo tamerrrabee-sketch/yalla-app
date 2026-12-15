@@ -1,5 +1,5 @@
 // Provider app (provider.html): requests, services & prices, free times, documents; applying as a new provider. 6 languages.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0';
 import { LANGS, LANG_NAMES, LOCALES, TZ, makeT, cairoParts, addDays, slotRange, takenBySlot, errKey,
   APP_KINDS, DOC_KINDS, checkDoc, docPath, checkApplication, docErrKey } from './provider-lib.js';
 
