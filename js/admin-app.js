@@ -3,9 +3,11 @@
 // Phase 4 step 8: document review queue (private files opened through short-lived signed links), approve/reject
 // provider applications through approve_provider_application()/reject_provider_application(), verify/unverify through
 // admin_set_provider_verified(), commission rate per provider through admin_set_commission() (stored, never charged).
+// Phase 6 step 5b: moderation queue for visitor tips (community_tips) through review_tip(): approve / not approve (reason)
+// for pending tips, hide (reason) for approved ones. The author is never shown by name or email (D-020).
 // Team-only page, English only (see DECISIONS D-016).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct } from './admin-lib.js';
+import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct, LANG_NAME, tipCode, tipQueues } from './admin-lib.js';
 
 const cfg = window.YALLA_CONFIG || {};
 const root = document.getElementById('root');
@@ -14,10 +16,10 @@ const when = d => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', mont
 const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
 const REPORT_TYPES = { r_over: 'Asked for more money', r_noshow: 'Did not show up', r_unsafe: 'Felt unsafe', r_notdesc: 'Not as described', r_other: 'Other' };
 let sb = null;
-let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [], care: [], providers: [], errors: [], docs: [], comms: [] };
+let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [], care: [], providers: [], errors: [], docs: [], comms: [], tips: [] };
 let tab = 'sos', range = 30, paused = false, filterQ = '';
 // Open panel (reason box or approve form). While one is open, auto-refresh does not re-render (typing is kept).
-let panel = null;   // { type: 'rejectDoc' | 'rejectApp' | 'unverify' | 'approve', id }
+let panel = null;   // { type: 'rejectDoc' | 'rejectApp' | 'unverify' | 'approve' | 'rejectTip' | 'hideTip', id }
 
 function captcha() {
   if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
@@ -56,12 +58,12 @@ async function start() {
 
 async function load() {
   const q = (t, o = 'created_at', n = 200) => sb.from(t).select('*').order(o, { ascending: false }).limit(n);
-  const [s, r, b, a, v, c, p, pp, er, dc, cm] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews'), q('care_requests'),
-    sb.from('providers').select('*').order('name'), sb.from('provider_private').select('*'), q('client_errors', 'created_at', 100), q('provider_documents', 'created_at', 500), q('booking_commissions', 'created_at', 500)]);
+  const [s, r, b, a, v, c, p, pp, er, dc, cm, tp] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews'), q('care_requests'),
+    sb.from('providers').select('*').order('name'), sb.from('provider_private').select('*'), q('client_errors', 'created_at', 100), q('provider_documents', 'created_at', 500), q('booking_commissions', 'created_at', 500), q('community_tips', 'created_at', 500)]);
   const priv = (pp && pp.data) || [];
   D = { sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [], care: c.data || [],
     providers: (p.data || []).map(x => Object.assign({}, x, priv.find(y => y.provider_id === x.id) || {}, { id: x.id })),
-    errors: (er && er.data) || [], docs: (dc && dc.data) || [], comms: (cm && cm.data) || [] };
+    errors: (er && er.data) || [], docs: (dc && dc.data) || [], comms: (cm && cm.data) || [], tips: (tp && tp.data) || [] };
 }
 
 const sel = (table, id, cur, opts, label) => `<select data-t="${table}" data-id="${esc(id)}" aria-label="${esc(label)}">${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
@@ -123,6 +125,18 @@ const VIEWS = {
       const miss = x.user_id ? missingDocs(D.docs.filter(d => d.user_id === x.user_id), x.kind) : null;
       return `<tr><td>${when(x.created_at)}</td><td>${closed ? tag(x.status) : sel('provider_applications', x.id, x.status || 'new', ['new', 'called', 'vetting'], 'Application status')}</td><td><b>${esc(x.name)}</b><div class="xs muted">${esc(x.city)}</div></td><td><a href="tel:${esc(ph)}">${esc(x.phone)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a></td><td>${esc(x.kind)}${serverKind(x.kind) !== x.kind ? `<div class="xs muted">treated as ${esc(serverKind(x.kind))}</div>` : ''}${listable(serverKind(x.kind)) ? '' : '<div class="xs muted">can’t be listed in the app yet</div>'}</td><td>${docChips(x)}</td><td class="xs">${esc(x.languages) || '—'}<br>${esc(x.licence_no) || '<span class="muted">no licence given</span>'}</td><td class="acts">${closed ? (x.status === 'approved' ? `<span class="xs">provider <b>${esc(x.provider_id || '')}</b></span>` : `<span class="xs muted">${esc(x.decision_note || '')}</span>`) + (x.reviewed_by ? `<div class="xs muted">${esc(x.reviewed_by)} · ${when(x.reviewed_at)}</div>` : '') : `<button class="btn sm" data-approve="${esc(x.id)}" ${miss && !miss.length ? '' : 'aria-describedby="nd-' + esc(x.id) + '"'}>Approve…</button><button class="btn sec sm" data-rejapp="${esc(x.id)}">Not approve…</button>${miss && !miss.length ? '' : `<div class="xs muted" id="nd-${esc(x.id)}">${x.user_id ? 'Documents still needed' : 'No sign-in account'}</div>`}`}</td></tr>`; }).join('')}</table>` : `<div class="empty">No applications yet. Providers apply at provider.html (sign in, then the application form) or in the app: Help → Join Yalla as a provider.</div>`);
   },
+  tips: () => {
+    const { pending, approved, closed } = tipQueues(D.tips);
+    const p = panel && (panel.type === 'rejectTip' || panel.type === 'hideTip') ? D.tips.find(t => String(t.id) === panel.id) : null;
+    const row = (t, acts) => `<tr><td>${when(t.created_at)}</td><td><div dir="auto" lang="${esc(t.lang)}" style="white-space:pre-wrap">${esc(t.body)}</div></td><td>${t.place_id ? `<bdi dir="ltr">${esc(t.place_id)}</bdi>` : '<span class="muted">general</span>'}<div class="xs muted">${esc(LANG_NAME[t.lang] || t.lang)} · account ${esc(String(t.user_id || '').slice(0, 8))}</div></td><td>${tag(t.status)}${t.review_note ? `<div class="xs muted">${esc(t.review_note)}</div>` : ''}${t.reviewed_by ? `<div class="xs muted">${esc(t.reviewed_by)} · ${when(t.reviewed_at)}</div>` : ''}</td><td class="acts">${acts}</td></tr>`;
+    const head = '<tr><th>Sent</th><th>Tip</th><th>Place · language</th><th>State</th><th class="acts">Actions</th></tr>';
+    const top = p ? (panel.type === 'rejectTip' ? reasonPanel('Not approve this tip', 'The author sees this reason under “My tips”. The tip is never shown to other visitors.', 'Send — not approved')
+      : reasonPanel('Hide this tip', 'It disappears from place pages at once. The author sees this reason under “My tips”.', 'Hide tip')) : '';
+    return top + `<h2 class="h">Waiting for review (${pending.length})</h2><p class="xs muted">Approve only practical, polite tips about visiting Egypt. Not approve: advertising, personal details (phone numbers, names of private people), prices presented as official, medical or safety claims, or anything rude. Approved tips are shown without the author’s name.</p>` +
+      (pending.length ? `<table class="docs">${head}${pending.map(t => row(t, `<button class="btn sm" data-tipok="${esc(t.id)}">Approve</button><button class="btn sec sm" data-rejtip="${esc(t.id)}">Not approve…</button>`)).join('')}</table>` : '<div class="empty">No tips waiting.</div>') +
+      `<h2 class="h">Shown to visitors (${approved.length})</h2>` + (approved.length ? `<table class="docs">${head}${approved.map(t => row(t, `<button class="btn sec sm" data-hidetip="${esc(t.id)}">Hide…</button>`)).join('')}</table>` : '<div class="empty">None yet.</div>') +
+      `<h2 class="h">Not approved or hidden</h2>` + (closed.length ? `<table class="docs">${head}${closed.map(t => row(t, '')).join('')}</table>` : '<div class="empty">None yet.</div>');
+  },
   care: () => D.care.length ? `<table><tr><th>Received</th><th>Status</th><th>Hospital</th><th>Treatment</th><th>When</th><th>Contact</th></tr>${D.care.map(x => { const c = x.contact || ''; const ph = c.replace(/[^\d+]/g, ''); const link = c.includes('@') ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : `<a href="tel:${esc(ph)}">${esc(c)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a>`; return `<tr><td>${when(x.created_at)}</td><td>${sel('care_requests', x.id, x.status, ['new', 'contacted', 'quoted', 'booked', 'closed'], 'Care request status')}</td><td>${esc(x.hospital)}</td><td>${esc(x.treatment)}</td><td>${esc(x.preferred_when) || '—'}</td><td>${link}</td></tr>`; }).join('')}</table>` : `<div class="empty">No care requests yet. Visitors send them from Care → Request quote.</div>`,
   overview: () => { const day = 86400000, now = Date.now(), last = (a, n) => a.filter(x => now - new Date(x.created_at) < n * day);
     const b30 = last(D.bookings, range), r30 = last(D.reports, range), c30 = last(D.care, range), s30 = last(D.sos, range), a30 = last(D.apps, range), v30 = last(D.reviews, range);
@@ -148,11 +162,11 @@ const VIEWS = {
 };
 
 function render() {
-  const n = { sos: D.sos.filter(x => x.status === 'new').length, reports: D.reports.filter(x => x.status === 'open').length, apps: D.apps.filter(x => (x.status || 'new') === 'new').length, docs: D.docs.filter(x => x.status === 'pending').length };
+  const n = { sos: D.sos.filter(x => x.status === 'new').length, reports: D.reports.filter(x => x.status === 'open').length, apps: D.apps.filter(x => (x.status || 'new') === 'new').length, docs: D.docs.filter(x => x.status === 'pending').length, tips: D.tips.filter(x => x.status === 'pending').length };
   const rev = D.reviews.length ? (D.reviews.reduce((a, x) => a + x.stars, 0) / D.reviews.length).toFixed(1) : '—';
   const k = (id, label, num, alert) => `<button class="kpi ${alert ? 'alert' : ''}" data-tab="${id}"><span class="l">${label}</span><span class="n">${num}</span></button>`;
-  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('reviews', 'Average rating', rev)}</div>
-  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('tips', 'Tips to check', n.tips)}${k('reviews', 'Average rating', rev)}</div>
+  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
   <div class="tabs" style="margin-top:0"><input id="fq" placeholder="Filter this table…" aria-label="Filter this table" value="${esc(filterQ)}" class="filter"><button class="tab" id="csv">⬇ CSV</button><button class="tab" id="prt">Print</button><button class="tab ${paused ? 'on' : ''}" id="pz">${paused ? '▶ Resume auto-refresh' : 'Pause auto-refresh'}</button></div>
   <div id="tv">${VIEWS[tab]()}</div><p class="xs muted" style="margin-top:14px">Keys: R refresh. Updates every 30 seconds unless paused or a form is open. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
   afterRender();
@@ -185,16 +199,17 @@ async function submitPanel() {
     const btn = document.getElementById('rn-ok'); btn.disabled = true;
     const r = p.type === 'rejectDoc' ? await rpcCode('review_provider_document', { p_id: p.id, p_decision: 'rejected', p_note: note })
       : p.type === 'rejectApp' ? await rpcCode('reject_provider_application', { p_app: p.id, p_reason: note })
+      : p.type === 'rejectTip' || p.type === 'hideTip' ? await rpcCode('review_tip', { p_id: Number(p.id), p_decision: p.type === 'rejectTip' ? 'reject' : 'hide', p_note: note })
       : await rpcCode('admin_set_provider_verified', { p_provider: p.id, p_verified: false, p_note: note });
-    if (r !== 'ok') { btn.disabled = false; return pmsg(codeText(r)); }
-    panel = null; toast(p.type === 'rejectDoc' ? 'Saved: not accepted. The person sees your reason.' : p.type === 'rejectApp' ? 'Saved: not approved. The applicant sees your reason.' : 'Saved: no longer verified.');
+    if (r !== 'ok') { btn.disabled = false; return pmsg(p.type.endsWith('Tip') ? tipCode(r) : codeText(r)); }
+    panel = null; toast(p.type === 'rejectTip' ? 'Saved: not approved. The author sees your reason.' : p.type === 'hideTip' ? 'Hidden from place pages. The author sees your reason.' : p.type === 'rejectDoc' ? 'Saved: not accepted. The person sees your reason.' : p.type === 'rejectApp' ? 'Saved: not approved. The applicant sees your reason.' : 'Saved: no longer verified.');
   }
   await load(); render();
 }
 
 function wire() {
   document.addEventListener('keydown', async e => {
-    if (e.key === 'Escape' && panel) { const t = panel; panel = null; render(); const b = document.querySelector(`[data-${{ rejectDoc: 'rejdoc', rejectApp: 'rejapp', approve: 'approve', unverify: 'verify' }[t.type]}="${CSS.escape(t.id)}"]`); if (b) b.focus(); return; }
+    if (e.key === 'Escape' && panel) { const t = panel; panel = null; render(); const b = document.querySelector(`[data-${{ rejectDoc: 'rejdoc', rejectApp: 'rejapp', approve: 'approve', unverify: 'verify', rejectTip: 'rejtip', hideTip: 'hidetip' }[t.type]}="${CSS.escape(t.id)}"]`); if (b) b.focus(); return; }
     if ((e.key === 'r' || e.key === 'R') && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !panel) { await load(); render(); toast('Updated'); }
   });
   root.addEventListener('input', e => { if (e.target.id === 'fq') { filterQ = e.target.value; afterRender(); } });
@@ -247,6 +262,10 @@ function wire() {
     if (ac) { ac.disabled = true; const r = await rpcCode('review_provider_document', { p_id: ac.dataset.accept, p_decision: 'accepted', p_note: null }); toast(r === 'ok' ? 'Accepted.' : codeText(r)); await load(); render(); return; }
     const rd = e.target.closest('[data-rejdoc]'); if (rd) { panel = { type: 'rejectDoc', id: rd.dataset.rejdoc }; render(); return; }
     const ra = e.target.closest('[data-rejapp]'); if (ra) { panel = { type: 'rejectApp', id: ra.dataset.rejapp }; render(); return; }
+    const to = e.target.closest('[data-tipok]');
+    if (to) { to.disabled = true; const r = await rpcCode('review_tip', { p_id: Number(to.dataset.tipok), p_decision: 'approve', p_note: null }); toast(r === 'ok' ? 'Approved: shown on place pages without the author’s name.' : tipCode(r)); await load(); render(); return; }
+    const rt = e.target.closest('[data-rejtip]'); if (rt) { panel = { type: 'rejectTip', id: rt.dataset.rejtip }; render(); return; }
+    const ht = e.target.closest('[data-hidetip]'); if (ht) { panel = { type: 'hideTip', id: ht.dataset.hidetip }; render(); return; }
     const ap = e.target.closest('[data-approve]'); if (ap) { panel = { type: 'approve', id: ap.dataset.approve }; render(); return; }
   });
 }

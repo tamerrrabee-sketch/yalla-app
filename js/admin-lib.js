@@ -68,3 +68,23 @@ export function codeText(code) {
   if (c.startsWith('error:')) { const m = c.slice(6); const k = Object.keys(CODES).find(x => m.includes(x)); return k ? CODES[k] : 'Not saved: ' + m; }
   return CODES[c] || 'Not saved: ' + c;
 }
+
+// ---------- visitor tips (Phase 6 step 5b; review_tip() in migration 12 decides) ----------
+export const LANG_NAME = { en: 'English', ar: 'Arabic', fr: 'French', de: 'German', ru: 'Russian', zh: 'Chinese' };
+
+// Pending oldest first (fair queue); approved and closed newest first.
+export function tipQueues(tips) {
+  const by = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
+  const all = (tips || []).slice();
+  return {
+    pending: all.filter(t => t.status === 'pending').sort(by),
+    approved: all.filter(t => t.status === 'approved').sort((a, b) => by(b, a)),
+    closed: all.filter(t => t.status === 'rejected' || t.status === 'hidden').sort((a, b) => by(b, a)),
+  };
+}
+
+const TIP_CODES = {
+  not_pending: 'This tip was already reviewed or deleted by its author. Refresh.', not_approved: 'Only a tip shown to visitors can be hidden. Refresh.',
+  not_found: 'This tip no longer exists (the author may have deleted it). Refresh.',
+};
+export const tipCode = code => TIP_CODES[String(code || '')] || codeText(code);

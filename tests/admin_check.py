@@ -7,7 +7,8 @@ signed link, accept, not-accept needs a reason and sends it), provider applicati
 missing, approve form checked before sending and the right arguments sent, server refusals shown as text, not-approve needs a
 reason, decided applications have no status menu), providers (verified tick goes through admin_set_provider_verified, removing
 it needs a reason, commission percent checked then sent, empty clears it, samples cannot get one), bookings show the commission
-as not charged, a non-team account is refused. axe-core (WCAG 2.1 A/AA) 0 violations on every tab at 390 and 1280 px and on
+as not charged, visitor tips (Phase 6 step 5b: pending oldest first, approve, not-approve and hide need a reason, author
+never shown by name or email, tip text escaped), a non-team account is refused. axe-core (WCAG 2.1 A/AA) 0 violations on every tab at 390 and 1280 px and on
 each open form. Fails if any request leaves for a real server. Screenshots at 390 and 1280 px when SHOTS_DIR is given.
 Needs: (cd web && npm ci) for axe-core, Playwright with Chromium.
 """
@@ -42,9 +43,14 @@ SEED = {
         {'id': 'd6', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'guide_licence', 'status': 'accepted', 'file_name': 'l.pdf', 'storage_path': 'u-mona/guide_licence-6.pdf', 'size_bytes': 300000, 'created_at': T0 + '0T09:31:00Z'}],
     'bookings': [{'id': 'b1', 'title': 'Airport ride', 'subtitle': 'Omar Driver', 'total_egp': 1500, 'status': 'confirmed', 'provider_id': 'omar-driver', 'scheduled_for': T0 + '6T07:00:00Z', 'created_at': T0 + '4T07:00:00Z'},
                  {'id': 'b2', 'title': 'Pyramids walk', 'subtitle': 'Sample Guide', 'total_egp': 900, 'status': 'cancelled', 'provider_id': 'p-sample', 'scheduled_for': None, 'created_at': T0 + '4T06:00:00Z'}],
+    'community_tips': [
+        {'id': 11, 'user_id': 'u-tourist-1', 'place_id': 'karnak', 'lang': 'en', 'body': 'Go at 6 am, the light on the columns is lovely and it is cool.', 'status': 'pending', 'created_at': T0 + '3T08:00:00Z'},
+        {'id': 12, 'user_id': 'u-tourist-2', 'place_id': None, 'lang': 'ar', 'body': 'احمل نقودًا صغيرة للحمامات <b>bold</b>', 'status': 'pending', 'created_at': T0 + '2T08:00:00Z'},
+        {'id': 13, 'user_id': 'u-tourist-3', 'place_id': 'giza', 'lang': 'fr', 'body': 'Prenez de l’eau, il y a peu d’ombre sur le plateau.', 'status': 'approved', 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '2T09:00:00Z', 'created_at': T0 + '1T08:00:00Z'},
+        {'id': 14, 'user_id': 'u-tourist-4', 'place_id': 'giza', 'lang': 'en', 'body': 'Call my cousin for cheap camels +20100', 'status': 'rejected', 'review_note': 'Advertising and a phone number.', 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '1T09:00:00Z', 'created_at': T0 + '0T08:00:00Z'}],
     'booking_commissions': [{'booking_id': 'b1', 'provider_id': 'omar-driver', 'commission_pct': 10, 'base_egp': 1500, 'commission_egp': 150, 'charged': False, 'created_at': T0 + '4T07:00:00Z'}],
 }
-TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'providers', 'reviews', 'errors']
+TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'tips', 'providers', 'reviews', 'errors']
 fails, leaks = [], []
 
 def check(cond, msg):
@@ -98,6 +104,8 @@ async def main():
                 check(await pg.locator('[data-accept=d2]').is_visible() and await pg.locator('[data-open=d2]').is_visible(), 'docs 390: actions visible on a phone')
                 await tabto(pg, 'apps')
                 check(await pg.locator('[data-approve=a1aa0000]').is_visible(), 'apps 390: approve visible on a phone')
+                await tabto(pg, 'tips')
+                check(await pg.locator('[data-tipok="11"]').is_visible() and await pg.locator('[data-hidetip="13"]').is_visible(), 'tips 390: actions visible on a phone')
             await ctx.close()
 
         ctx, pg = await open_page(b)
@@ -210,6 +218,42 @@ async def main():
         up = [c for c in await pg.evaluate('__calls') if c[0] == 'update' and c[1] == 'providers']
         check(up[-1:] == [['update', 'providers', {'active': True}, 'mona-guide']], f'listing saved: {up}')
         if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-providers-after-1280.png'), full_page=True)
+        # ---------- visitor tips ----------
+        check('Tips to check 2' in ' '.join((await pg.inner_text('.kpis')).split()), 'KPI tips to check = 2')
+        await tabto(pg, 'tips')
+        tv = await pg.inner_text('#tv')
+        ids = await pg.evaluate("[...document.querySelectorAll('[data-tipok]')].map(b=>b.dataset.tipok)")
+        check(ids == ['12', '11'], f'pending tips oldest first: {ids}')
+        check('Waiting for review (2)' in tv and 'Shown to visitors (1)' in tv and 'Advertising and a phone number.' in tv, 'tip queues and reason shown')
+        check(await pg.locator('#tv b:text-is("bold")').count() == 0 and '<b>bold</b>' in tv, 'tip text escaped')
+        check('u-tourist-1' not in tv and 'account u-touris' in tv and '@' not in tv.replace('team@example.com', ''), 'author not shown by name or email')
+        check(await pg.locator('[data-rejtip="14"], [data-hidetip="14"], [data-tipok="14"]').count() == 0, 'rejected tip has no actions')
+        check(await pg.get_attribute('[lang=ar][dir=auto]', 'dir') == 'auto', 'Arabic tip has its language and direction')
+        await pg.click('[data-tipok="11"]'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'review_tip'))[-1:] == [{'p_id': 11, 'p_decision': 'approve', 'p_note': None}], 'approve tip args (numeric id)')
+        check('Shown to visitors (2)' in await pg.inner_text('#tv'), 'approved tip moves to shown')
+        await pg.click('[data-rejtip="12"]'); await pg.wait_for_timeout(100)
+        check(await pg.evaluate("document.activeElement.id") == 'rn', 'tip reason box focused')
+        await pg.fill('#rn', 'no'); await pg.click('#rn-ok'); await pg.wait_for_timeout(100)
+        check('at least 3 characters' in await pg.inner_text('#pn-msg') and len(await rpcs(pg, 'review_tip')) == 1, 'tip rejection needs a reason, nothing sent')
+        n_axe += await axe(pg, 'tip reject form with error')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-tips-reject-1280.png'), full_page=True)
+        await pg.fill('#rn', 'Please write about a place or practical advice.'); await pg.click('#rn-ok'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'review_tip'))[-1] == {'p_id': 12, 'p_decision': 'reject', 'p_note': 'Please write about a place or practical advice.'}, 'reject tip args')
+        check('No tips waiting.' in await pg.inner_text('#tv'), 'tip queue empty')
+        await pg.click('[data-hidetip="13"]'); await pg.wait_for_timeout(100)
+        n_axe += await axe(pg, 'tip hide form')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+        check(await pg.locator('.panel').count() == 0 and await pg.evaluate("document.activeElement.dataset.hidetip") == '13', 'Escape closes the hide form and returns focus')
+        # someone else hid it meanwhile -> server refusal as text
+        await pg.evaluate("__fakeDb.community_tips.find(t=>t.id===13).status='hidden'")
+        await pg.click('[data-hidetip="13"]'); await pg.fill('#rn', 'Outdated: the ticket office moved.'); await pg.click('#rn-ok'); await pg.wait_for_timeout(200)
+        check('Only a tip shown' in await pg.inner_text('#pn-msg'), 'not_approved shown as text')
+        await pg.evaluate("__fakeDb.community_tips.find(t=>t.id===13).status='approved'")
+        await pg.click('#rn-ok'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'review_tip'))[-1] == {'p_id': 13, 'p_decision': 'hide', 'p_note': 'Outdated: the ticket office moved.'}, 'hide tip args')
+        tv = await pg.inner_text('#tv')
+        check('Shown to visitors (1)' in tv and 'Outdated: the ticket office moved.' in tv, 'hidden tip moves to closed list with reason')
         # ---------- bookings ----------
         await tabto(pg, 'bookings')
         tv = await pg.inner_text('#tv')
@@ -225,6 +269,6 @@ async def main():
     if leaks: fails.append(f'network requests left the test: {leaks[:5]}')
     if fails:
         print('FAILED:'); [print(' -', f) for f in fails]; sys.exit(1)
-    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings; axe-core 0 violations on {n_axe} checks; no network.')
+    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings, visitor tips; axe-core 0 violations on {n_axe} checks; no network.')
 
 asyncio.run(main())

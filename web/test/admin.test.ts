@@ -78,3 +78,28 @@ describe('result codes as text', () => {
     expect(all).not.toMatch(/refund|24\/7|paid out/i);
   });
 });
+
+describe('visitor tips moderation (Phase 6 step 5b)', () => {
+  const T = [
+    { id: 3, status: 'pending', created_at: '2026-12-14T10:00:00Z' }, { id: 1, status: 'pending', created_at: '2026-12-12T10:00:00Z' },
+    { id: 2, status: 'approved', created_at: '2026-12-11T10:00:00Z' }, { id: 5, status: 'approved', created_at: '2026-12-13T10:00:00Z' },
+    { id: 4, status: 'rejected', created_at: '2026-12-10T10:00:00Z' }, { id: 6, status: 'hidden', created_at: '2026-12-13T11:00:00Z' },
+  ];
+  test('pending oldest first, approved and closed newest first, nothing lost', () => {
+    const q = A.tipQueues(T);
+    expect(q.pending.map((t: any) => t.id)).toEqual([1, 3]);
+    expect(q.approved.map((t: any) => t.id)).toEqual([5, 2]);
+    expect(q.closed.map((t: any) => t.id)).toEqual([6, 4]);
+    expect(A.tipQueues(null)).toEqual({ pending: [], approved: [], closed: [] });
+  });
+  test('review_tip codes as text; others fall back to the shared texts', () => {
+    expect(A.tipCode('not_pending')).toMatch(/already reviewed or deleted/);
+    expect(A.tipCode('not_approved')).toMatch(/Only a tip shown/);
+    expect(A.tipCode('note_required')).toMatch(/at least 3 characters/);
+    expect(A.tipCode('not_team')).toMatch(/team list/);
+    expect(A.tipCode('weird')).toBe('Not saved: weird');
+  });
+  test('six app languages named', () => {
+    expect(Object.keys(A.LANG_NAME).sort()).toEqual(['ar', 'de', 'en', 'fr', 'ru', 'zh']);
+  });
+});

@@ -3,7 +3,7 @@
 // by the SQL tests in supabase/tests/ (phase4_documents_test, phase4_approval_test, phase4_commission_test).
 const W = window;
 const db = W.__fakeDb;
-const TABLES = ['sos_events', 'reports', 'bookings', 'provider_applications', 'reviews', 'care_requests', 'providers', 'provider_private', 'client_errors', 'provider_documents', 'booking_commissions'];
+const TABLES = ['sos_events', 'reports', 'bookings', 'provider_applications', 'reviews', 'care_requests', 'providers', 'provider_private', 'client_errors', 'provider_documents', 'booking_commissions', 'community_tips'];
 for (const t of TABLES) db[t] = db[t] || [];
 const calls = W.__calls || (W.__calls = []);
 const ok = data => Promise.resolve({ data, error: null });
@@ -86,6 +86,16 @@ function rpc(name, a) {
     if (a.p_pct !== null && !(a.p_pct >= 0 && a.p_pct <= 50 && Math.round(a.p_pct * 100) === a.p_pct * 100)) return ok('bad_pct');
     let pp = db.provider_private.find(y => y.provider_id === p.id); if (!pp) db.provider_private.push(pp = { provider_id: p.id });
     pp.commission_pct = a.p_pct; return ok('ok');
+  }
+  if (name === 'review_tip') {   // same order of checks as review_tip() in migration 12
+    if (!['approve', 'reject', 'hide'].includes(a.p_decision)) return ok('bad_decision');
+    const t = db.community_tips.find(x => x.id === a.p_id); if (!t) return ok('not_found');
+    if (['approve', 'reject'].includes(a.p_decision) && t.status !== 'pending') return ok('not_pending');
+    if (a.p_decision === 'hide' && t.status !== 'approved') return ok('not_approved');
+    const note = (a.p_note || '').trim() || null;
+    if (a.p_decision !== 'approve' && (!note || note.length < 3)) return ok('note_required');
+    Object.assign(t, { status: { approve: 'approved', reject: 'rejected', hide: 'hidden' }[a.p_decision], review_note: note, reviewed_by: 'team@example.com', reviewed_at: new Date().toISOString() });
+    return ok('ok');
   }
   if (name === 'admin_set_provider_email' || name === 'ack_sos') return ok('ok');
   return Promise.resolve({ data: null, error: { message: 'unknown rpc ' + name } });
