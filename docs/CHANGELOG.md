@@ -1,5 +1,8 @@
 # Changelog
 
+## 15 Dec 2026 — Phase 7 step 8: launch checklist and Phase 7 report (branch `phase-7-launch`, not live)
+Launch checklist checked against everything built; `docs/PHASE7_REPORT.md` (draft: built and tested, not live); `docs/OWNER_TODO.md` now lists, in order, what only the owner can provide. The branch passed every local merge-gate test this run; it waits for migrations 04–14 on staging/production (OWNER_TODO 10).
+
 ## 15 Dec 2026 — Phase 7 step 7: Android release build config (branch `phase-7-launch`, not live)
 Play-ready Android release: CI builds an AAB + APK (target SDK 35, not debuggable, no device backup, no cleartext HTTP, location-only permissions), signed only once the owner adds upload-key secrets; nothing is uploaded to Google Play (D-026). The debug APK uses the same configuration script.
 
