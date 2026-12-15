@@ -6,7 +6,7 @@ Tick only with evidence (link to a test run, report or screenshot).
 - [x] No fake ratings, reviews, availability or prices (Phase 1)
 - [x] No 24/7 or refund promises (Phase 1)
 - [ ] At least 5 real, vetted providers live (licence + ID checked, `provider_vetting` filled)
-- [ ] Privacy policy and terms match what the app collects (location for SOS, account email, bookings, error logs; medical ID stays on the phone)
+- [ ] Privacy policy and terms match what the app collects (location for SOS, account email, bookings, error logs; medical ID stays on the phone) — texts rewritten and tied to the code by unit tests (Phase 7 step 1, docs/LEGAL_REVIEW.md, on branch); still needs owner's controller identity, privacy contact, retention and a lawyer (OWNER_TODO 11–12)
 
 ## Security & data
 - [x] Phase 1 security tests green (local, staging, CI)

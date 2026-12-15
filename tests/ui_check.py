@@ -80,6 +80,7 @@ def screens():
     yield ['points-signed', None]
     yield ['points-guest', None]
     yield ['privacy', {}]
+    yield ['terms', {}]
 
 async def show(pg, name, arg):
     if name in ('checkout-off', 'checkout-none'):
@@ -130,7 +131,7 @@ async def run_axe(b):
         await ctx.close()
     n = len(MODES) * len(list(screens()))
     if info: print(f'experimental rules (not counted): {len(info)} findings, e.g. {sorted(set(i.split(": ",1)[1].split(" x")[0] for i in info))}')
-    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in) + visitor tips (place as guest, share form, my tips) + points (signed in, guest) + privacy; light, dark, Arabic).')
+    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in) + visitor tips (place as guest, share form, my tips) + points (signed in, guest) + privacy + terms; light, dark, Arabic).')
     return 1 if bad else 0
 
 async def shots(b, base, out):
