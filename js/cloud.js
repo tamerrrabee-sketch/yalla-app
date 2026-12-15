@@ -248,6 +248,25 @@ else {
     return { ok: true, sum: { balance: Number(s.balance) || 0, earned: Number(s.earned) || 0 }, rows: b.data || [] };
   };
 
+  // ---- delete my data in the database (Phase 7, migration 14, D-023). Own rows only; the server decides what is
+  // deleted, anonymised or refused. The sign-in account is kept. Nothing on the phone is touched here. ----
+  YC.myDataSummary = async () => {
+    if (!YC.user) return { ok: false };
+    const { data, error } = await sb.rpc('my_data_summary');
+    if (error || !data || data.result !== 'ok') return { ok: false };
+    return { ok: true, sum: data };
+  };
+  YC.deleteMyData = async word => {
+    if (!YC.user) return { ok: false };
+    // queued items not yet sent from this phone would arrive after the deletion: send them first, or stop
+    await flush();
+    if (outbox.read().length) return { ok: false, code: 'pending' };
+    const { data, error } = await sb.rpc('delete_my_data', { p_confirm: word });
+    if (error || !data) return { ok: false };
+    if (data.result === 'ok') return { ok: true, done: data };
+    return { ok: false, code: data.result, blockers: Array.isArray(data.blockers) ? data.blockers : [] };
+  };
+
   // Bookings made on another phone appear here after sign-in.
   // Apply a booking row from the database (status changes made by the provider or the team).
   function applyRow(row) {

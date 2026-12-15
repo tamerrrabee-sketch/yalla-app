@@ -78,9 +78,17 @@ describe('privacy page matches what is sent', () => {
     expect(cloud).not.toMatch(/itin/);
     expect(priv('en')).not.toMatch(/trip, bookings and settings/);
   });
-  test('no text claims data can be deleted from the database inside the app (not built yet)', () => {
-    for (const l of LANGS) expect(apps[l].api.t('privBody').length, l).toBe(9);
-    expect(priv('en')).toContain('not available yet');
+  test('the privacy page names the in-app database deletion (Phase 7 step 2b) and what it keeps, in every language', () => {
+    for (const l of LANGS) {
+      expect(apps[l].api.t('privBody').length, l).toBe(9);
+      expect(apps[l].api.t('privBody')[8], l).toContain(apps[l].api.t('ddT'));
+    }
+    expect(priv('en')).not.toContain('not available yet');
+    expect(priv('en')).toMatch(/sign-in account itself is not deleted/);
+    // the screen really calls the server function with the confirmation word, and the server keeps auth.users
+    const cloud = read('../js/cloud.js');
+    expect(cloud).toMatch(/rpc\('delete_my_data', \{ p_confirm: word \}\)/);
+    expect(read('../supabase/migrations/20261214_14_delete_my_data.sql')).not.toMatch(/delete from auth\.users/);
   });
 });
 

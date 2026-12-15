@@ -44,6 +44,13 @@ def pt_fake(user):
     return f"Object.assign(window.YC,{{enabled:true,user:{user},myPoints:async()=>({{ok:true,sum:{{balance:35,earned:45}},rows:{PT_ROWS}}})}})"
 PT_GUEST = pt_fake("{id:'g',is_anonymous:true}")
 PT_SIGNED = pt_fake("{id:'u1',is_anonymous:false,email_confirmed_at:'2026-12-01T10:00:00Z'}")
+# Phase 7 step 2b: stand-in for my_data_summary() / delete_my_data() (the real rules: supabase/tests/phase7_delete_test.sql)
+def dd_fake(blockers):
+    return ("Object.assign(window.YC,{enabled:true,user:{id:'u1',is_anonymous:false,email_confirmed_at:'2026-12-01T10:00:00Z'},"
+            "myDataSummary:async()=>({ok:true,sum:{result:'ok',profile:1,journal:3,tips:1,reviews:1,care_requests:0,sos:0,points_rows:2,bookings:2,reports:1,blockers:" + blockers + "}}),"
+            "deleteMyData:async()=>({ok:true,done:{profile:1,journal:3,tips:1,reviews:1,points_rows:2,bookings_anonymised:2,reports_anonymised:1}})})")
+DD_OK = dd_fake('[]')
+DD_BLOCKED = dd_fake("['open_booking','open_report']")
 
 async def open_app(b, base, lang, theme, width):
     ctx = await b.new_context(viewport={'width': width, 'height': 844}, timezone_id='Africa/Cairo', service_workers='block',
@@ -78,6 +85,9 @@ def screens():
     yield ['tips-form', None]
     yield ['mytips-signed', None]
     yield ['points-signed', None]
+    yield ['mydata-form', None]
+    yield ['mydata-blocked', None]
+    yield ['mydata-done', None]
     yield ['points-guest', None]
     yield ['privacy', {}]
     yield ['terms', {}]
@@ -110,6 +120,12 @@ async def show(pg, name, arg):
         await pg.evaluate("document.querySelector('[data-tp]').scrollIntoView()")
     elif name == 'mytips-signed':
         await pg.evaluate(TP_SIGNED); await pg.evaluate("YallaApp.go('mytips')"); await pg.wait_for_timeout(300)
+    elif name.startswith('mydata-'):
+        await pg.evaluate(DD_BLOCKED if name == 'mydata-blocked' else DD_OK); await pg.evaluate("YallaApp.go('mydata')"); await pg.wait_for_timeout(300)
+        if name in ('mydata-form', 'mydata-done'):
+            await pg.fill('#dd-word', 'DELETE')
+        if name == 'mydata-done':
+            await pg.click('.dd-btn'); await pg.wait_for_timeout(200)
     elif name in ('points-signed', 'points-guest'):
         await pg.evaluate(PT_SIGNED if name == 'points-signed' else PT_GUEST); await pg.evaluate("YallaApp.go('points')"); await pg.wait_for_timeout(300)
     else:
@@ -131,7 +147,7 @@ async def run_axe(b):
         await ctx.close()
     n = len(MODES) * len(list(screens()))
     if info: print(f'experimental rules (not counted): {len(info)} findings, e.g. {sorted(set(i.split(": ",1)[1].split(" x")[0] for i in info))}')
-    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in) + visitor tips (place as guest, share form, my tips) + points (signed in, guest) + privacy + terms; light, dark, Arabic).')
+    print('\n'.join(bad) or f'axe-core: 0 violations on {n} screen checks ({len(SCREENS)} standard + checkout (offline, no free times, free times) + confirmation + journal backup (no cloud, guest, signed in) + visitor tips (place as guest, share form, my tips) + points (signed in, guest) + delete my data (form, blocked, done) + privacy + terms; light, dark, Arabic).')
     return 1 if bad else 0
 
 async def shots(b, base, out):
