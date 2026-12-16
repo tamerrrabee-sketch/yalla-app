@@ -734,7 +734,7 @@ const CITY_KEYS=["cairo", "luxor", "aswan", "alex", "sinai"];
 // ---------------- v9: visual redesign ----------------
 ICONS.search='<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>';
 const CITY_C={cairo:[30.044,31.236],luxor:[25.687,32.639],aswan:[24.089,32.899],alex:[31.2,29.918],sinai:[27.915,34.33]};
-const CITY_IMG={cairo:'pyramids',luxor:'karnak',aswan:'philae',alex:'qaitbay',sinai:'rasmohammed'};
+const CITY_IMG={cairo:'pyramids',luxor:'karnak',aswan:'philae',alex:'qaitbay',sinai:'hurghada'};
 const TOP_SIGHTS=['pyramids','gem','karnak','abusimbel','kings','philae','khan','qaitbay','hatshepsut','rasmohammed','citadel','saqqara'];
 const cityOf=k=>(PLACES[k]&&PLACES[k].city)||'cairo';
 const homeCity=()=>{const a=(S.itin[0]||[]).find(x=>PLACES[x.id]);return a?cityOf(a.id):'cairo'};
@@ -754,8 +754,12 @@ function heroV9(){const P=S.profile,h=cairoNow().h,g=t(h>=5&&h<12?'gMorning':h>=
  <form class="hxq" data-hq role="search">${ic('search','#5A6670',20)}<input id="hq" type="search" placeholder="${t('heroSearch')}" aria-label="${t('heroSearch')}" autocomplete="off">${VOICE?`<button type="button" class="hxmic" data-act="xVoice" aria-label="${t('vSearch')}">${ic('mic','#055C66',20)}</button>`:''}<button type="submit" aria-label="${t('heroSearch')}">${ic('explore','#fff',20)}</button></form>
  <div class="hxstats"><span><b>${n}</b> ${t('wPlaces')}</span><span><b>${CITY_KEYS.length}</b> ${t('wCities')}</span><span><b>6</b> ${t('wLangs')}</span></div></div></section>`}
 function trustV9(){return `<div class="trust">${[['shield','p1'],['tag','p2'],['chat','p3']].map(([i,k])=>`<div class="tr">${ic(i,'currentColor',18)}<span>${t(k)}</span></div>`).join('')}</div>`}
+// Phase 8C: "More of Egypt" — Unsplash photos (credits in photos/credits.json). Inspiration only: no prices, no availability, no booking.
+const M8=[['siwa','west',null],['whitedesert','west',null],['hurghada','sea',null],['redsea','sea',null],['aswanfelucca','aswan','aswan'],['nileview','aswan','aswan']];
+function moreEgypt8(){return `<div class="sech"><div class="sec-title">${t('m8T')}</div></div><p class="d8note">${t('m8N')}</p><div class="d8rail">${M8.map(([k,r,c])=>{const cr=PHOTOS[k]||{},inner=`<picture><source type="image/avif" srcset="photos/${k}.avif"><img src="photos/${k}.webp" loading="lazy" decoding="async" alt="${esc(t('m8_'+k))}" width="900" height="600"></picture><span class="pgrad"></span><span class="d8t"><span class="d8k">${t('m8k_'+r)}</span><span class="dn">${t('m8_'+k)}</span></span><span class="d8c">${t('m8Photo')}: ${esc(cr.by||'')} · Unsplash</span>`;return c?`<button class="d8" data-act="xCity" data-id="${c}">${inner}</button>`:`<figure class="d8">${inner}</figure>`}).join('')}</div>`}
 function homeV9(){const cnt=c=>Object.keys(PLACES).filter(k=>cityOf(k)===c).length;
  let h=`<div class="sech"><div class="sec-title">${t('destT')}</div></div><div class="rail">${CITY_KEYS.map(c=>`<button class="dcard" data-act="xCity" data-id="${c}"><img src="photos/${CITY_IMG[c]}.webp" loading="lazy" alt=""><span class="pgrad"></span><span class="dn">${t('city_'+c)}</span><span class="dc">${t('nPlaces',{n:cnt(c)})}</span></button>`).join('')}</div>`;
+ h+=moreEgypt8();
  h+=`<div class="hgrid"><div class="hmain">${egyptMap()}</div><div class="hside">${goldCard(homeCity())}${wk7()}${fxV10()}</div></div>`;h+=`<div class="sech"><div class="sec-title">${t('topSights')}</div><button class="pill" data-act="nav" data-v="explore">${t('seeAll')} →</button></div><div class="rail">${TOP_SIGHTS.filter(k=>PLACES[k]).map(k=>pCard(k,{w:1})).join('')}</div>`;
  
  const R=(S.recent||[]).filter(k=>PLACES[k]).slice(0,8);if(R.length>1)h+=`<div class="sech"><div class="sec-title">${t('recentT')}</div></div><div class="rail">${R.map(k=>pCard(k,{w:1,s:1})).join('')}</div>`;

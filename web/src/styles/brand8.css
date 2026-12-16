@@ -1,0 +1,71 @@
+/* Phase 8B brand layer (VISUAL_TRANSFORMATION_PLAN.md). Loaded last, so it retunes the earlier layers without touching them.
+   Palette: Deep Nile Green #073F3D, Egyptian Gold #C99A43, Desert Sand #E8D7B9, Midnight #10242B, Warm White #FAF8F3.
+   Gold is a fill/accent colour: it fails contrast as small text on light surfaces (2.4:1), so text-gold uses --gold (#8C6620, 4.9:1). */
+:root{
+  --nile:#073F3D;--nile-2:#0B5450;--gold-brand:#C99A43;--desert:#E8D7B9;--midnight:#10242B;--warm:#FAF8F3;
+  --teal:#073F3D;--teal-d:#052E2C;--teal-l:#E7EFEC;--ink:#10242B;--muted:#56636A;--sand:#FAF8F3;--line:#E9E0CF;
+  --gold:#8C6620;--gold-l:#F5ECD9;--gold-g:#C99A43;--surf:#073F3D;--grad:#073F3D;
+  --scrim:linear-gradient(180deg,rgba(16,36,43,0) 30%,rgba(16,36,43,.78) 100%);
+  --sh1:0 1px 2px rgba(16,36,43,.05),0 6px 18px rgba(16,36,43,.05);--sh2:0 2px 6px rgba(16,36,43,.06),0 14px 34px rgba(16,36,43,.10);
+  --font-display:'Fraunces','IBM Plex Sans Arabic',Georgia,serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+html.dark{--sand:#0D1E24;--ink:#EDE7DA;--muted:#A3B0B5;--line:#21363D;--teal:#1C7A73;--teal-l:#123634;--teal-d:#A9D9D2;--gold:#D9B46A;--gold-l:#33291A;--surf:#0B4A46}
+html.y-hc{--muted:#2B3640;--line:#6B7680}
+
+/* Display type: an elegant serif for headlines only; body stays Inter / IBM Plex Sans Arabic. */
+.home-hero h2,.h-display,h2.h-display,.sec-title,.dcard .dn,.d8 .dn,.hero-photo h2{font-family:var(--font-display)!important;font-weight:600!important;letter-spacing:-.005em!important}
+[dir=rtl] .home-hero h2,[dir=rtl] .h-display,[dir=rtl] .sec-title,[dir=rtl] .dcard .dn,[dir=rtl] .d8 .dn,[dir=rtl] .hero-photo h2{font-family:'IBM Plex Sans Arabic',sans-serif!important;font-weight:700!important}
+.sec-title{font-size:21px!important}
+
+/* Hero: midnight scrim instead of a black one, gold search action. */
+.home-hero{box-shadow:var(--sh2)!important}
+.home-hero::after{background:var(--scrim)!important}
+.hxmic,.hxg{border-radius:12px}
+
+/* Stories: a single thin gold ring replaces the rainbow gradient. */
+.sring{background:var(--gold-brand)!important;padding:2px!important}
+.sbub:focus-visible .sring{outline:2px solid var(--nile);outline-offset:3px}
+
+/* Quick actions: one calm system — sand tile, Nile-green icon. No rainbow gradients. */
+.qa{background:#fff!important;border:1px solid var(--line)!important;box-shadow:none!important;color:var(--ink)!important;font-weight:600}
+.qa:hover{border-color:var(--desert)!important;box-shadow:var(--sh1)!important}
+.qa svg,.qa:nth-child(n) svg,.qa:nth-child(6n+2) svg,.qa:nth-child(6n+3) svg{background:var(--gold-l)!important;box-shadow:none!important;stroke:var(--nile)!important;color:var(--nile)!important}
+.qa svg *{stroke:var(--nile)!important}
+html.dark .qa{background:#132A31!important}
+html.dark .qa svg,html.dark .qa:nth-child(n) svg{background:#1B3A40!important;stroke:var(--desert)!important}
+html.dark .qa svg *{stroke:var(--desert)!important}
+
+/* Live strip: midnight with gold, not electric navy. */
+.ticker{background:var(--midnight)!important;box-shadow:none!important;border:1px solid rgba(201,154,67,.25)}
+
+/* Trust chips and cards: warm white surfaces, hairline sand borders. */
+.card,.list-item,.pcard{border-color:var(--line)!important}
+html.dark .card,html.dark .list-item,html.dark .pcard{background:#132A31}
+
+/* Destination cards: slightly taller, midnight scrim, serif names. */
+.dcard{background:var(--midnight)!important;box-shadow:var(--sh1)!important}
+.dcard .pgrad,.d8 .pgrad{background:var(--scrim)!important}
+
+/* "More of Egypt" inspiration rail (Phase 8C photos, Unsplash). Not bookable: no prices, no availability. */
+.d8rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}
+.d8rail::-webkit-scrollbar{display:none}
+.d8{position:relative;flex:0 0 220px;height:280px;border-radius:20px;overflow:hidden;margin:0;scroll-snap-align:start;background:var(--midnight);color:#fff;box-shadow:var(--sh1);border:none;padding:0;text-align:start;font:inherit}
+button.d8{cursor:pointer}
+.d8 picture,.d8 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.d8 img{transition:transform .6s var(--ease)}
+button.d8:hover img{transform:scale(1.04)}
+.d8 .pgrad{position:absolute;inset:0}
+.d8 .d8t{position:absolute;inset-inline:14px;bottom:30px}
+.d8 .d8k{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--desert);margin-bottom:4px}
+.d8 .dn{display:block;font-size:21px;line-height:1.15}
+.d8 .d8c{position:absolute;inset-inline:14px;bottom:10px;font-size:10px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d8 .d8c a{color:inherit}
+.d8note{font-size:12px;color:var(--muted);margin:-4px 0 6px}
+@media(min-width:1024px){.d8rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.d8{flex:none;height:300px}}
+
+@media (prefers-reduced-motion:reduce){.d8 img,.sring,.qa{transition:none!important}button.d8:hover img{transform:none}}
+/* Contrast fixes (axe, Phase 8): gold fills carry midnight text; dark-mode buttons use a deeper Nile green. */
+.pcbtn{background:var(--gold-brand)!important;color:var(--midnight)!important}
+html.dark{--teal:#176B65}
+.btn.gold{background:var(--gold-brand)!important;color:var(--midnight)!important;border-color:transparent!important}
