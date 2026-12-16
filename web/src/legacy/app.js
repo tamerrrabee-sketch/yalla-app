@@ -654,7 +654,7 @@ lockScreen();
 const _vDisp=V.display;install_display_2();
 
 // app updates + deep links
-if('serviceWorker' in navigator&&navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(document.querySelector('.updbar'))return;const b=document.createElement('div');b.className='updbar';b.innerHTML=`<span>${t('updAvail')}</span><button class="btn sm" style="background:#fff;color:var(--teal)" onclick="location.reload()">${t('updNow')}</button>`;document.body.appendChild(b)})}
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(document.querySelector('.updbar'))return;const b=document.createElement('div');b.className='updbar';b.innerHTML=`<span>${t('updAvail')}</span><button class="btn sm updnow" type="button">${t('updNow')}</button>`;b.querySelector('.updnow').addEventListener('click',()=>location.reload());document.body.appendChild(b)})}
 (function(){const q=new URLSearchParams(location.search).get('go');if(q&&V[q]&&S.onboarded){const qi=new URLSearchParams(location.search).get('id');view={name:q,p:qi&&/^[a-z0-9_-]{1,30}$/.test(qi)&&(q!=='place'||PLACES[qi])?{id:qi}:{}};stack=[{name:'home',p:{}}]}else if(S.onboarded&&S.lastView&&V[S.lastView]&&['home','explore','trip','help','tools'].includes(S.lastView))view={name:S.lastView,p:{}}})();
 
 // actions

@@ -52,3 +52,8 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - New brand palette (Nile green, Egyptian gold, desert sand, midnight, warm white), serif headlines, calm icon tiles, gold story rings.
 - "More of Egypt" photo row (6 Unsplash photos, AVIF + WebP, credited); Sinai & Red Sea card uses a Hurghada photo.
 - Contrast fixes; axe 0 violations, smoke 6 languages, vitest 184/184. No database change. Approved by owner in chat.
+
+## 16 Dec 2026 — Fix: "Update now" button did nothing (sw yalla-v67)
+- Cause: the button used an inline onclick="", which the app's CSP (no script 'unsafe-inline') blocks silently. Present since the C16 CSP change.
+- Fix: click handler attached in code; gold button. New test `web/test/no-inline-handlers.test.ts` fails on any inline handler.
+- Verified in a browser: banner appears on a new service worker, tap reloads, 0 CSP errors; the old build fails the same test.

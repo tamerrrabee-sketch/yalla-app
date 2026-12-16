@@ -69,3 +69,4 @@ button.d8:hover img{transform:scale(1.04)}
 .pcbtn{background:var(--gold-brand)!important;color:var(--midnight)!important}
 html.dark{--teal:#176B65}
 .btn.gold{background:var(--gold-brand)!important;color:var(--midnight)!important;border-color:transparent!important}
+.updbar .updnow{background:var(--gold-brand)!important;color:var(--midnight)!important;border:none!important;font-weight:700}
