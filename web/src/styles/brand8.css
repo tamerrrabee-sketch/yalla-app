@@ -163,3 +163,6 @@ html.dark input[type=range]{accent-color:var(--gold-brand)}
 .nowic{background:var(--nile)!important}
 /* Mobile: the bottom bar and its raised SOS button must never cover the last controls on a page. */
 @media(max-width:1023px){body:has(.nav) main{padding-bottom:calc(132px + env(safe-area-inset-bottom))!important}}
+.wx8{display:inline-flex;vertical-align:-3px;color:var(--gold)}
+html.dark .wx8{color:var(--gold-brand)}
+.tkt span svg{color:inherit}

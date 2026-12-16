@@ -5,7 +5,7 @@ V.g=()=>{const id=view.p.id;if(!gGuide(id))return topbar('')+'<main></main>';ret
 }
 export function install_g_2(){
 V.g=()=>{const id=view.p.id,k=GG[id];if(!k)return topbar('')+'<main></main>';const items=tl(id+'L');const ar=GAR[id];
- const body=ar?`<div class="stack">${ar.map((a,i)=>`<div class="list-item"><div style="flex:1"><div class="b" lang="ar" dir="rtl" style="font-size:20px;text-align:right">${a}</div><div class="xs muted">${esc(items[i])}</div></div><button class="iconbtn" data-act="say" data-txt="${a}" aria-label="🔊">${ic('sound','currentColor',16)}</button></div>`).join('')}</div>`:`<div class="card">${bullets(items)}</div>`;
+ const body=ar?`<div class="stack">${ar.map((a,i)=>`<div class="list-item"><div style="flex:1"><div class="b" lang="ar" dir="rtl" style="font-size:20px;text-align:right">${a}</div><div class="xs muted">${esc(items[i])}</div></div><button class="iconbtn" data-act="say" data-txt="${a}" aria-label="${t('listen')}">${ic('sound','currentColor',16)}</button></div>`).join('')}</div>`:`<div class="card">${bullets(items)}</div>`;
  const link={mn:['price','shCheck'],wm:['saferide','srT'],ag:['explore','exploreT'],lp:['embassy','ebT'],nt:['saferide','srT'],mc:['care','qa_care'],bp:['bargain','bgnT'],tp:['split','splitT']}[id];
  return topbar(t(k))+`<main class="stack">${body}${link?`<button class="btn sec" data-act="go" data-v="${link[0]}">${t(link[1])}</button>`:''}<div class="row noprint" style="gap:8px"><button class="btn sec" style="flex:1" data-act="xPrint">${t('printG')}</button><button class="btn sec" style="flex:1" data-act="xShareGuide">${ic('share','currentColor',16)} ${t('sharePlace')}</button></div></main>`};
 }

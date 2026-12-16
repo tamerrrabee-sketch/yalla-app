@@ -43,7 +43,7 @@ jobs:
 
       - name: Check the build output and collect the site
         run: |
-          for f in index.html admin.html provider.html config.js manifest.webmanifest sw.js js/cloud.js lang icons photos; do
+          for f in index.html admin.html provider.html config.js manifest.webmanifest sw.js js/cloud.js css/portal8.css lang icons photos; do
             test -e "web/dist/$f" || { echo "missing in build: $f"; exit 1; }
           done
           grep -q "const VERSION = 'yalla-v" web/dist/sw.js

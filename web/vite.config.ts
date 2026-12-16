@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 const ROOT = resolve(HERE, '..');
-export const STATIC = ['config.js', 'sw.js', 'manifest.webmanifest', 'provider.html', 'admin.html', 'js', 'lang', 'icons', 'photos'];
+export const STATIC = ['config.js', 'sw.js', 'manifest.webmanifest', 'provider.html', 'admin.html', 'css', 'js', 'lang', 'icons', 'photos'];
 
 function copyStatic(): Plugin {
   let emitted: string[] = [];

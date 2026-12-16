@@ -1,0 +1,24 @@
+/* Phase 8: provider and team pages share the visitor app's brand (VISUAL_TRANSFORMATION_PLAN.md).
+   Loaded after each page's own <style>, so it only retunes tokens and a few components. */
+:root{--teal:#073F3D;--teal-d:#052E2C;--teal-l:#E7EFEC;--ink:#10242B;--muted:#56636A;--sand:#FAF8F3;--line:#E9E0CF;
+  --gold:#8C6620;--gold-l:#F5ECD9;--gold-d:#7A5A1C;--gold-brand:#C99A43;--desert:#E8D7B9;--midnight:#10242B;--ok:#166534;--ok-l:#E6F2EA;--sos:#B42318;--sos-l:#FDECEA}
+body{background:var(--sand)}
+header{border-bottom:1px solid var(--line);box-shadow:inset 0 -2px 0 var(--desert)}
+header h1,.login h2,h2,h3{font-family:'Fraunces','IBM Plex Sans Arabic',Georgia,serif!important;font-weight:600!important;letter-spacing:-.005em}
+[dir=rtl] header h1,[dir=rtl] h2,[dir=rtl] h3{font-family:'IBM Plex Sans Arabic',sans-serif!important;font-weight:700!important}
+.kpi .n{font-family:'Fraunces',Georgia,serif!important;font-weight:600!important;color:var(--midnight)}
+.kpi.alert .n{color:var(--sos)}
+.btn{background:var(--teal)}
+.btn.sec{border-color:var(--line)}
+.btn.gold,.btn.warn{background:var(--gold-brand);color:var(--midnight)}
+.tab.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.tab:hover{border-color:var(--desert)}
+.card,.kpi,table,.login{border-color:var(--line);box-shadow:0 1px 2px rgba(16,36,43,.05),0 6px 18px rgba(16,36,43,.05)}
+th{text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;background:#F7F3EA!important;color:var(--muted)}
+.tag{background:var(--teal-l);color:var(--teal)}
+.tag.started{background:var(--gold-l);color:var(--gold-d)}
+a{color:var(--teal)}
+input,textarea,select{border-color:#DCD2BF}
+:focus-visible{outline:2px solid var(--gold-brand);outline-offset:2px}
+.empty{border-color:var(--desert)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

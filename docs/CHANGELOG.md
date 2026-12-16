@@ -64,3 +64,9 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - Honest copy: no "Verified people / Fixed prices" promises; guides "coming soon", example profiles noted on Guides and My bookings; Safe ride explains WhatsApp + app-must-be-open.
 - One icon system (19 new icons), emoji removed from key screens; rainbow/purple/gradient tiles unified; mobile bottom spacing fixed.
 - Checks: vitest 273/273, smoke 6 languages, axe 0 violations on 96 checks.
+
+## 17 Dec 2026 — Provider/team pages restyled, remaining emoji replaced (branch phase-8-portals, sw yalla-v69, awaiting go-live)
+- New `css/portal8.css`: provider.html and admin.html share the app palette and serif headings; table headers no longer all caps; gold focus rings. Build check requires the file.
+- Weather, distances between stops, near-me, postcard, ticket, step-free, PIN and "what's new" use the line-icon set (8 more icons); weather icons have spoken names in 6 languages.
+- Accessibility fix: listen buttons were named "🔊" and the phrase favourite "★" for screen readers; now "Listen" / "Save phrase" (+ pressed state).
+- Checks: vitest 273/273, smoke 6 languages, axe 0 (96 app checks, 37 team dashboard, 48 provider page).

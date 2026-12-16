@@ -9,7 +9,7 @@
 <title>Yalla · Team dashboard</title>
 <link rel="icon" type="image/png" href="icons/icon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
 :root{--teal:#055C66;--teal-d:#04464E;--teal-l:#E3EFEE;--ink:#13202B;--muted:#5A6670;--sand:#F7F3EC;--line:#E6DFD2;--gold:#C98A2E;--gold-l:#FBF1DC;--sos:#C2410C;--sos-l:#FFF1EA;--ok:#146C34;--ok-l:#E7F6EC}
@@ -51,6 +51,7 @@ a{color:var(--teal);font-weight:600}.empty{padding:28px;text-align:center;color:
 .chartbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}.chartbox svg{display:block;max-height:240px}.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 14px}
 @media(max-width:760px){th:nth-child(n+5):not(.acts),td:nth-child(n+5):not(.acts){display:none}.acts{white-space:normal}main{padding:14px}header{flex-wrap:wrap;padding:10px 14px;gap:8px 12px}header .who{order:3;flex-basis:100%;overflow-wrap:anywhere}table.docs,table.docs tbody,table.docs tr,table.docs td{display:block;width:100%}table.docs tr:first-child{display:none}table.docs tr{padding:8px 0;border-bottom:1px solid var(--line)}table.docs td{border:none;padding:4px 14px;display:block!important}table.docs td:first-child{display:block;font-size:12px;color:var(--muted)}table.docs .acts .btn{margin:6px 8px 0 0}table.docs td[data-l]::before{content:attr(data-l) ': ';color:var(--muted);font-weight:600}table.mini th:nth-child(n),table.mini td:nth-child(n){display:table-cell;padding:9px 8px}}
 </style>
+<link rel="stylesheet" href="css/portal8.css">
 </head>
 <body>
 <header><img src="icons/logo.png" alt="Yalla"><h1>Team dashboard</h1><span class="who" id="who"></span><button class="btn sec sm" id="out" hidden>Sign out</button></header>
