@@ -65,7 +65,9 @@ do $$ begin
   begin update storage.objects set metadata = '{"mimetype":"application/pdf","size":1}' where name like '00000000-0000-0000-0000-000000000431/%';
     if found then assert false, 'D2d own file replaced/changed'; end if; end;
   begin delete from storage.objects where name like '00000000-0000-0000-0000-000000000431/%';
-    if found then assert false, 'D2e own file deleted'; end if; end;
+    if found then assert false, 'D2e own file deleted'; end if;
+  exception when insufficient_privilege then null;  -- real Supabase refuses outright (storage.protect_delete): also protected
+  end;
   assert (select count(*) from storage.objects where bucket_id = 'provider-docs') = 4, 'D2f applicant does not see exactly own 4 files';
   raise notice 'D2 ok';
 end $$;
