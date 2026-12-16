@@ -57,7 +57,7 @@ button.d8{cursor:pointer}
 button.d8:hover img{transform:scale(1.04)}
 .d8 .pgrad{position:absolute;inset:0}
 .d8 .d8t{position:absolute;inset-inline:14px;bottom:30px}
-.d8 .d8k{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--desert);margin-bottom:4px}
+.d8 .d8k{display:inline-block;font-size:12.5px;font-weight:600;color:var(--desert);margin-bottom:2px}
 .d8 .dn{display:block;font-size:21px;line-height:1.15}
 .d8 .d8c{position:absolute;inset-inline:14px;bottom:10px;font-size:10px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d8 .d8c a{color:inherit}
@@ -70,3 +70,96 @@ button.d8:hover img{transform:scale(1.04)}
 html.dark{--teal:#176B65}
 .btn.gold{background:var(--gold-brand)!important;color:var(--midnight)!important;border-color:transparent!important}
 .updbar .updnow{background:var(--gold-brand)!important;color:var(--midnight)!important;border:none!important;font-weight:700}
+
+/* ===== Phase 8 · stage 5: "Egypt, thoughtfully explored" ===== */
+/* Home hero: a Nile-green panel with an arched doorway photo (temple pylons, mashrabiya arches) and a thin gold Nile line.
+   One memorable element; everything around it stays quiet. */
+.h8{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 116px;grid-template-areas:"top top" "h arch" "ctx arch" "q q" "act act" "cr cr";column-gap:14px;row-gap:12px;
+  background:var(--nile);color:#FAF8F3;border-radius:28px;padding:18px 18px 14px;margin-top:4px;overflow:hidden;box-shadow:var(--sh2)}
+.h8::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 80% at 100% 0%,rgba(201,154,67,.16),transparent 60%)}
+.h8top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+.h8g{font-size:14px;font-weight:600;color:var(--desert)}
+.h8chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.h8 .hxchip{display:inline-flex;align-items:center;gap:5px;background:rgba(250,248,243,.12);color:#FAF8F3;border:1px solid rgba(250,248,243,.18);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;backdrop-filter:none}
+.h8h{grid-area:h;margin:4px 0 0;font-family:var(--font-display);font-weight:600;font-size:clamp(30px,8.4vw,44px);line-height:1.04;letter-spacing:-.015em;color:#FAF8F3;align-self:end;text-wrap:balance}
+[dir=rtl] .h8h{font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:700;line-height:1.2}
+.h8arch{grid-area:arch;margin:0;align-self:stretch;min-height:168px;border-radius:999px 999px 14px 14px;overflow:hidden;border:1.5px solid var(--gold-brand);padding:4px;background:transparent}
+.h8arch img{width:100%;height:100%;object-fit:cover;border-radius:999px 999px 10px 10px;display:block}
+.h8ctx{grid-area:ctx;display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13.5px;line-height:1.45;color:rgba(250,248,243,.82)}
+.h8ctx svg{flex:none;margin-top:2px;color:var(--gold-brand)}
+.h8ctx b{color:#FAF8F3;font-weight:600}
+.h8q{grid-area:q;max-width:none!important;box-shadow:none!important;background:#FAF8F3!important;border-radius:16px!important}
+.h8q input{color:var(--midnight)!important}
+.h8q button[type=submit]{background:var(--gold-brand)!important}
+.h8act{grid-area:act;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.h8act .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:0;font-size:15px}
+.h8ghost{background:transparent!important;color:#FAF8F3!important;border:1.5px solid rgba(250,248,243,.45)!important}
+.h8ghost:hover{border-color:#FAF8F3!important}
+.h8nile{position:absolute;inset-block:0;inset-inline-end:132px;width:26px;height:100%;color:var(--gold-brand);opacity:.38;z-index:-1;pointer-events:none}
+.h8nile circle{fill:var(--gold-brand)}
+.h8cr{grid-area:cr;margin:0;font-size:11px;color:rgba(250,248,243,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h8 :focus-visible{outline:2px solid var(--gold-brand);outline-offset:2px}
+html.dark .h8{background:#0B3F3B}
+@media(min-width:600px){.h8{grid-template-columns:minmax(0,1fr) 190px;padding:24px}.h8arch{min-height:230px}.h8nile{inset-inline-end:210px}}
+@media(min-width:1024px){
+  .h8{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);grid-template-areas:"top arch" "h arch" "ctx arch" "q arch" "act arch" "cr arch";padding:40px 40px 28px;column-gap:48px;row-gap:16px;border-radius:32px}
+  .h8h{font-size:60px;max-width:13ch}
+  .h8arch{min-height:420px;align-self:stretch}
+  .h8ctx{font-size:15px}
+  .h8act{grid-template-columns:auto auto;justify-content:start}
+  .h8act .btn{padding:0 22px}
+  .h8nile{inset-inline-end:calc(37.5% + 8px);width:32px}
+}
+
+/* "Today in Cairo": a calm, static strip. No marquee, no LIVE badge; every figure names its source. */
+.td8{margin-top:12px;background:var(--midnight);color:#FAF8F3;border-radius:18px;padding:12px 14px}
+.td8h{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--desert);font-family:inherit!important}
+.td8l{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px}
+.td8l li{display:inline-flex;align-items:center;gap:6px}
+.td8l svg{color:var(--gold-brand);flex:none}
+.td8s{margin:8px 0 0;font-size:11.5px;color:rgba(250,248,243,.66)}
+
+/* Trust row: honest promises; the guides chip opens the guides page. */
+.trust{grid-template-columns:repeat(3,minmax(0,1fr))}
+.trust button.tr{font:inherit;font-size:12px;font-weight:700;text-align:start;cursor:pointer}
+.trust .tr svg{background:var(--gold-l)!important;color:var(--nile)!important}
+.trust button.tr:hover{border-color:var(--desert)}
+
+/* Notes that say what is not available yet. */
+.note8{display:flex;gap:10px;align-items:flex-start;margin:0;background:var(--gold-l);color:var(--ink);border:1px solid #E6D3AA;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45}
+.note8 svg{flex:none;color:var(--gold);margin-top:1px}
+html.dark .note8{border-color:#4A3B20}
+
+/* One icon system: small sand chips with Nile-green line icons, everywhere. */
+.pe8{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--gold-l);color:var(--nile)}
+html.dark .pe8{background:#1B3A40;color:var(--desert)}
+.opt.pur .pe{font-size:0}
+.opt.on{border:2px solid var(--nile)!important;background:var(--teal-l)!important;color:var(--nile)!important;box-shadow:none!important}
+html.dark .opt.on{color:var(--desert)!important}
+.sppace button.on{border-color:var(--nile)!important;background:var(--teal-l)!important;color:var(--nile)!important}
+html.dark .sppace button.on{background:#123634!important;color:var(--desert)!important}
+.tgrid .qa svg,.tgrid .qa:nth-child(n) svg,.grid3 .qa:nth-child(n) svg{background:var(--gold-l)!important;box-shadow:none!important;stroke:var(--nile)!important}
+.tgrid .qa svg *{stroke:var(--nile)!important}
+html.dark .tgrid .qa svg,html.dark .tgrid .qa:nth-child(n) svg{background:#1B3A40!important;stroke:var(--desert)!important}
+html.dark .tgrid .qa svg *{stroke:var(--desert)!important}
+.ic8{display:flex;align-items:center;gap:6px}
+.ic8 svg,.pch svg{flex:none;color:var(--nile)}
+html.dark .ic8 svg,html.dark .pch svg{color:var(--desert)}
+.pch{display:inline-flex;align-items:center;gap:5px}
+
+/* Emergency numbers: one clear, calm style. The number is the hero; red marks "this calls". */
+.emt{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line);box-shadow:var(--sh1)!important}
+.emt svg{background:var(--sos);border-radius:10px;padding:5px;width:30px;height:30px;stroke:#fff}
+.emt b{font-family:var(--font-display);font-weight:600;color:var(--midnight)}
+html.dark .emt{background:#132A31!important;color:var(--ink)!important}
+html.dark .emt b{color:#FAF8F3}
+
+/* Section titles: no all-caps eyebrows anywhere in the brand layer. */
+.hxk{text-transform:none!important;letter-spacing:0!important}
+@media (prefers-reduced-motion:reduce){.h8 *{transition:none!important}}
+
+input[type=range]{accent-color:var(--nile)}
+html.dark input[type=range]{accent-color:var(--gold-brand)}
+.nowic{background:var(--nile)!important}
+/* Mobile: the bottom bar and its raised SOS button must never cover the last controls on a page. */
+@media(max-width:1023px){body:has(.nav) main{padding-bottom:calc(132px + env(safe-area-inset-bottom))!important}}

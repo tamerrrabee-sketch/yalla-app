@@ -398,7 +398,7 @@ body[data-view=bookings] main>.card .row.between.small{border-top:2px dashed var
 /* onboarding banners */
 body[data-view=ob1] main::before,body[data-view=ob2] main::before,body[data-view=ob3] main::before{content:'';display:block;height:150px;border-radius:24px;background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.35)),url(photos/pyramids.webp) center 60%/cover;box-shadow:var(--sh2)}
 body[data-view=ob2] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.35)),url(photos/karnak.webp) center/cover}
-body[data-view=ob3] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.35)),url(photos/rasmohammed.webp) center/cover}
+body[data-view=ob3] main::before{background:linear-gradient(180deg,rgba(4,30,36,0),rgba(4,30,36,.35)),url(photos/redsea.webp) center/cover}
 .progress span{height:6px;border-radius:3px}
 .progress span.on{background:var(--gold-g)}
 .opt{border-radius:18px;font-weight:700;box-shadow:var(--sh1);transition:all .15s}

@@ -11,6 +11,6 @@ V.planner=()=>{const p=view.p;if(!p.days)p.days=Math.min(10,Math.max(1,+S.profil
  return topbar(t('spT'))+`<main class="stack">${head}
  <div class="spq"><div class="b">${t('spDays')}</div><div class="spdays"><b id="sp-dn" class="ltr">${p.days}</b><input id="sp-days" type="range" min="1" max="10" value="${p.days}" aria-label="${t('spDays')}"></div></div>
  <div class="spq"><div class="b">${t('spCities')}</div><div class="spcities">${CITY_KEYS.map(c=>`<button class="spc${p.cities.includes(c)?' on':''}" data-act="xSpCity" data-id="${c}" aria-pressed="${p.cities.includes(c)}"><img src="photos/${CITY_IMG[c]}-t.webp" alt=""><span class="pgrad"></span><span class="spcn">${t('city_'+c)}</span><span class="spck">✓</span></button>`).join('')}</div></div>
- <div class="spq"><div class="b">${t('spPace')}</div><div class="sppace">${[['relax','🐢','pcRelax'],['bal','⚖️','pcBal'],['full','⚡','pcFull']].map(([k,e,l])=>`<button class="${p.pace===k?'on':''}" data-act="xSpPace" data-k="${k}"><span style="font-size:22px">${e}</span>${t(l)}</button>`).join('')}</div></div>
+ <div class="spq"><div class="b">${t('spPace')}</div><div class="sppace">${[['relax','leaf','pcRelax'],['bal','scale','pcBal'],['full','zap','pcFull']].map(([k,e,l])=>`<button class="${p.pace===k?'on':''}" data-act="xSpPace" data-k="${k}" aria-pressed="${p.pace===k}"><span class="pe8" aria-hidden="true">${ic(e,'currentColor',22)}</span>${t(l)}</button>`).join('')}</div></div>
  <button class="btn gold" data-act="xSpBuild">${ic('spark','#1E1406',18)} ${t('spBuild')}</button></main>`};
 }
