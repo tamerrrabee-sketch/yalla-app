@@ -198,3 +198,37 @@ html.dark .how8{background:#132A31}
 .cvh .src8{background:rgba(250,248,243,.12);color:#FAF8F3;margin-top:4px}
 .cvh .src8 svg{color:var(--gold-brand)!important}
 .cvh .src8-stale{background:rgba(243,210,140,.2);color:#F3D28C}
+
+/* ===== Phase 9 · Ask Yalla and Google Maps ratings ===== */
+.ask8bar{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;text-align:start;cursor:pointer;min-height:56px}
+.ask8bar>svg:first-child{flex:none;width:36px;height:36px;padding:8px;border-radius:12px;background:var(--gold-l);color:var(--nile)}
+.ask8bar>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ask8bar>span>span{font-size:12.5px;color:var(--muted)}
+.ask8bar>svg:last-child{color:var(--muted);flex:none}
+.ask8bar:hover{border-color:var(--desert)}
+html.dark .ask8bar{background:#132A31}
+.ask8log{display:flex;flex-direction:column;gap:10px;min-height:200px}
+.ask8m{max-width:92%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.5}
+.ask8m p{margin:0 0 8px}.ask8m p:last-child{margin-bottom:0}
+.ask8m.me{align-self:flex-end;background:var(--nile);color:#FAF8F3;border-end-end-radius:6px}
+.ask8m.bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-end-start-radius:6px}
+html.dark .ask8m.bot{background:#132A31}
+.ask8a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ask8a .pill{display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.ask8a .sos8{background:var(--sos)!important;color:#fff!important;border-color:var(--sos)!important;font-weight:700}
+.ask8c{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.ask8c:first-of-type{border-top:none;padding-top:0;margin-top:4px}
+.ask8f{list-style:none;margin:6px 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px}
+.ask8f li{display:inline-flex;align-items:center;gap:5px}.ask8f svg{color:var(--nile)}
+.ask8empty{padding:8px 0}
+.ask8f8{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:8px;background:var(--sand);border-radius:18px;z-index:2}
+.ask8f8 input{flex:1;min-width:0;height:48px;border-radius:14px}
+.ask8f8 .btn{width:48px;height:48px;padding:0;display:grid;place-items:center;flex:none;margin:0}
+.ask8f8 .btn svg{transform:rotate(90deg)}[dir=rtl] .ask8f8 .btn svg{transform:rotate(-90deg)}
+@media(min-width:1024px){.ask8f8{bottom:16px}.ask8{max-width:760px}}
+.sr8{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gmr8{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none}
+.gmr8>svg:first-child{flex:none;color:var(--gold)}
+.gmr8>span{flex:1;display:flex;flex-direction:column;gap:2px}.gmr8>span>span{font-size:12.5px;color:var(--muted)}
+.gmr8>svg:last-child{color:var(--muted)}
+html.dark .gmr8{background:#132A31}

@@ -89,3 +89,9 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - "Works offline" → "Works offline after first visit" (verified: 63 of 68 lazy screens open offline after one visit; photos need a visit or "Download for offline").
 - Time inputs in My Trip have real names for screen readers.
 - Golden render re-recorded: only help, home, rates, saferide, settings and trip changed (6 languages).
+
+## 17 Dec 2026 — Ask Yalla and Google Maps ratings (sw yalla-v72)
+- **Ask Yalla** (new screen, entry on Home, Help and Travel tools): a question box that answers only from Yalla's own information — emergencies first (call 122/123/126), any place by English or Arabic name (open now, hours, fee, add to My Trip, Google reviews), taxis/fair prices, exchange rates with source and age, weather, visas, health care, phrases, metro, trip planning; honest "no answer yet" + search otherwise. It says it is not AI and not a person; nothing typed leaves the phone. 6 languages; unit tests in `web/test/ask.test.ts`.
+- **Google Maps ratings**: every place page links to "Ratings and reviews on Google Maps" (labelled: ratings come from Google users, not from Yalla) plus a Google Maps pin link. No Google API key or cost; showing Google's star numbers inside Yalla would need a Places API key with billing.
+- Prepared (not applied): `supabase/migrations/20261217_01_owner_admin.sql` adds the owner's email to the team admins (+ rollback). Needs the browser to run.
+- Checks: vitest 280/280, smoke 6 languages (incl. Ask Yalla), lazy 69 screens, axe 0 (96 app + Ask Yalla light/dark/Arabic + 37 team + 48 provider), golden re-recorded (ask, help, home, place, tools).
