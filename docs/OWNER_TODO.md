@@ -2,7 +2,7 @@
 
 Claude cannot do these: they need your identity, passwords, money or legal signature.
 
-**Final list, 15 Dec 2026.** Every part of Phases 3–7 that needs no account of yours is built and tested (Phase 3 is live; Phases 4, 6 and 7 wait on branches — see docs/PHASE7_REPORT.md). Nothing more can be built until you do at least one of the items below. In order of what unblocks the most:
+**Updated 16 Dec 2026:** item 10 is no longer needed — Phases 4, 6 and 7 were applied to staging and production and are live (version `yalla-v65`). **Earlier list, 15 Dec 2026.** Every part of Phases 3–7 that needs no account of yours is built and tested (Phase 3 is live; Phases 4, 6 and 7 wait on branches — see docs/PHASE7_REPORT.md). Nothing more can be built until you do at least one of the items below. In order of what unblocks the most:
 
 1. **Item 10 — let the scheduled task use your Chrome** (or run migrations 04–14 yourself). This alone takes the provider marketplace (listings, prices, free times, documents, approvals), loyalty points, journal backup, community tips, *Delete my data*, the App health dashboard and the staging load test live.
 2. Items 11–12 — privacy controller name, privacy email, retention periods, lawyer's check.

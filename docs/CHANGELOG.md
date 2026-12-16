@@ -1,5 +1,8 @@
 # Changelog
 
+## 16 Dec 2026 — Phases 4, 6 and 7 live (sw `yalla-v65`)
+Database migrations 04–14 applied to staging (all SQL tests passed there) and production (after snapshot `backup_20261216`). Live: provider services and prices, free time slots, private document upload and team approval, commission fields (not charged), loyalty points, journal cloud backup, moderated community tips, Delete my data, App health dashboard. See PHASE4/6/7 logs and reports.
+
 ## 15 Dec 2026 — Phase 7 step 8: launch checklist and Phase 7 report (branch `phase-7-launch`, not live)
 Launch checklist checked against everything built; `docs/PHASE7_REPORT.md` (draft: built and tested, not live); `docs/OWNER_TODO.md` now lists, in order, what only the owner can provide. The branch passed every local merge-gate test this run; it waits for migrations 04–14 on staging/production (OWNER_TODO 10).
 
