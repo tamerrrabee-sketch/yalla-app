@@ -47,3 +47,8 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 
 ## Earlier (Nov–Dec 2026)
 - Prototype → PWA on GitHub Pages, Supabase backend (accounts, bookings, reports, SOS, reviews, care requests, provider applications), team dashboard with ntfy alerts, Android APK via Capacitor, 6 languages, offline service worker.
+
+## 16 Dec 2026 — Phase 8 visual layer live (sw yalla-v66)
+- New brand palette (Nile green, Egyptian gold, desert sand, midnight, warm white), serif headlines, calm icon tiles, gold story rings.
+- "More of Egypt" photo row (6 Unsplash photos, AVIF + WebP, credited); Sinai & Red Sea card uses a Hurghada photo.
+- Contrast fixes; axe 0 violations, smoke 6 languages, vitest 184/184. No database change. Approved by owner in chat.
