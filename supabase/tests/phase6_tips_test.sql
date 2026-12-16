@@ -21,7 +21,7 @@ create temp table t12_claims as select id::text as uid,
   from auth.users where id::text like '00000000-0000-0000-0000-00000000063%';
 grant select on t12_claims to anon, authenticated;
 create temp table t12_ids (k text primary key, id bigint);
-create temp table t12_start as select clock_timestamp() as at;   -- audit rows of this run only (ids restart after a rollback)
+create temp table t12_start as select now() as at;   -- audit rows of this run only; now() (not clock_timestamp()) so it also works when the whole file runs as one transaction (Supabase SQL editor)
 grant select, insert on t12_ids to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$
   select set_config('request.jwt.claims', (select claims from t12_claims where uid = p_uid), false) $$;
