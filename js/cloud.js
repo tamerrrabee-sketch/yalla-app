@@ -178,8 +178,8 @@ else {
   YC.saveProfile = (p, lang) => enqueue({ t: 'profile', data: { name: p.name || null, nationality: p.nationality, purpose: p.purpose,
     travel_party: p.who, budget: p.budget, step_free: !!p.access, language: lang } });
   YC.sendSOS = booking => new Promise(resolve => {
-    const send = pos => enqueue({ t: 'sos', booking: booking ? booking.id : null,
-      pos: pos ? { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy } : null }).then(resolve);
+    const send = pos => { YC.lastSosLoc = !!pos; return enqueue({ t: 'sos', booking: booking ? booking.id : null,
+      pos: pos ? { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy } : null }).then(resolve); };
     if (!navigator.geolocation) return send(null);
     navigator.geolocation.getCurrentPosition(send, () => send(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
   });

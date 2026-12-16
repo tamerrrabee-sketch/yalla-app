@@ -78,3 +78,14 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - Golden render re-recorded for the intended redesign (630 screens); CI "Test app" green again.
 - Docs: production readiness, security and migration verification, performance, accessibility, browser tests, release checklist, MCP guide, asset catalog, image source register, design system (Phase 8), decisions D-027–D-032. Nine project Claude skills in `.claude/skills/`.
 - Not possible from here: GitHub branch protection (API refused) — owner sets it.
+
+## 17 Dec 2026 — Trust layer and safety explainers (sw yalla-v71)
+- Every figure on Home says what it is: a small label for live data (source + time), Yalla guide information (checked date), estimates, stale data or unavailable data.
+- Exchange rates: the app now keeps the provider's **publish** time (ExchangeRate-API publishes once a day) instead of our fetch time, shows it in Cairo time, marks rates **out of date** after 36 h, and says when only the approximate built-in rates exist. Same on the Home card and the rates screen.
+- Weather shows "unavailable (no connection)" instead of disappearing silently.
+- My Trip: each stop shows opening hours and entry fee; totals carry an "Estimates" label explaining straight-line travel times and when fees were checked.
+- SOS: new "What SOS does" explainer (what happens, who is contacted — only the Yalla team, permissions, no internet) on Help and Settings; result message no longer promises a quick reply (no 24-hour team) and says whether the location was included; a copy without the Yalla connection says "SOS not sent".
+- Safe ride: same structured explainer (nothing is sent until you press Send in WhatsApp; checks only while the app is open; messages never reach Yalla's servers).
+- "Works offline" → "Works offline after first visit" (verified: 63 of 68 lazy screens open offline after one visit; photos need a visit or "Download for offline").
+- Time inputs in My Trip have real names for screen readers.
+- Golden render re-recorded: only help, home, rates, saferide, settings and trip changed (6 languages).
