@@ -22,7 +22,8 @@ insert into public.provider_private (provider_id, login_email) values ('t_doc1',
 on conflict (provider_id) do update set login_email = excluded.login_email;
 -- re-runnable: clear what an earlier run of this file left behind
 delete from public.provider_documents where user_id::text like '00000000-0000-0000-0000-00000000043%';
-delete from storage.objects where bucket_id = 'provider-docs' and name like '00000000-0000-0000-0000-00000000043%';
+-- real Supabase forbids direct deletes from storage tables (storage.protect_delete); cleanup is best-effort there
+do $cleanup$ begin delete from storage.objects where bucket_id = 'provider-docs' and name like '00000000-0000-0000-0000-00000000043%'; exception when insufficient_privilege then null; end $cleanup$;
 delete from public.provider_applications where user_id::text like '00000000-0000-0000-0000-00000000043%';
 insert into public.provider_applications (user_id, name, phone, kind, status) values
   ('00000000-0000-0000-0000-000000000431', 'Doc Applicant', '+201000000431', 'guide', 'new'),

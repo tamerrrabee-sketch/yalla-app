@@ -19,7 +19,8 @@ insert into public.admins (email) values ('apr-team@test.local') on conflict do 
 -- re-runnable: clear what an earlier run of this file left behind
 select set_config('yalla.approval_flow', 'on', false);
 delete from public.provider_documents where user_id::text like '00000000-0000-0000-0000-00000000044%';
-delete from storage.objects where bucket_id = 'provider-docs' and name like '00000000-0000-0000-0000-00000000044%';
+-- real Supabase forbids direct deletes from storage tables (storage.protect_delete); cleanup is best-effort there
+do $cleanup$ begin delete from storage.objects where bucket_id = 'provider-docs' and name like '00000000-0000-0000-0000-00000000044%'; exception when insufficient_privilege then null; end $cleanup$;
 delete from public.provider_applications where user_id::text like '00000000-0000-0000-0000-00000000044%';
 delete from public.provider_private where provider_id in ('t_apr_new', 't_apr_old', 't_apr_taken');
 delete from public.providers where id in ('t_apr_new', 't_apr_old', 't_apr_taken', 't_apr_direct');
