@@ -66,13 +66,28 @@ else {
   YC.captcha = captcha;
 
   // Make sure there is a user: a free anonymous guest account until the visitor signs up.
-  async function ensureUser() {
+  // Single flight: SOS, a booking and start-up can all ask at once; only one guest account is ever created.
+  let userJob = null;
+  function ensureUser() {
+    userJob = userJob || (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data.session) { YC.user = data.session.user; return YC.user; }
+      const captchaToken = await captcha();
+      const r = await sb.auth.signInAnonymously({ options: { captchaToken } }).catch(e => ({ error: e }));
+      if (!r.error && r.data && r.data.user) YC.user = r.data.user;
+      return YC.user;
+    })().finally(() => { userJob = null; });
+    return userJob;
+  }
+  // First visit only: the bot check (about 1.4 MB from Cloudflare) waits until the first screen has loaded.
+  // SOS and bookings do not wait for this; they call ensureUser() themselves.
+  async function afterFirstPaint() {
     const { data } = await sb.auth.getSession();
-    if (data.session) { YC.user = data.session.user; return YC.user; }
-    const captchaToken = await captcha();
-    const r = await sb.auth.signInAnonymously({ options: { captchaToken } }).catch(e => ({ error: e }));
-    if (!r.error && r.data && r.data.user) YC.user = r.data.user;
-    return YC.user;
+    if (data.session) return;
+    await new Promise(r => {
+      const go = () => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 3000 }) : r()), 1500);
+      if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+    });
   }
 
   // ---- writers (each returns quickly; the work continues in the background) ----
@@ -318,6 +333,7 @@ else {
   window.addEventListener('online', flush);
 
   await appReady();
+  await afterFirstPaint();
   await ensureUser();
   YC.ready = true; emit();
   loadProviders().catch(() => {});

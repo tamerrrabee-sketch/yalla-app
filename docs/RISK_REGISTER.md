@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | R-01 | No database backups until secrets are added | Medium | High | Owner adds `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` (OWNER_TODO) |
 | R-02 | `main` branch not protected; one push deploys | Medium | High | Owner enables branch protection (needs GitHub email code) |
-| R-03 | Dev tooling vulnerabilities: vite ≤6.4.5, postcss ≤8.5.22, @vitest/mocker, tinypool (3 critical, 1 high, 1 moderate). Production bundle: 0 | Low (build-time only) | Medium | Upgrade vite/vitest in a separate tested change (Stage 3) |
+| R-03 | ~~Dev tooling vulnerabilities~~ **Closed 17 Dec: npm audit 0** —: vite ≤6.4.5, postcss ≤8.5.22, @vitest/mocker, tinypool (3 critical, 1 high, 1 moderate). Production bundle: 0 | Low (build-time only) | Medium | Upgrade vite/vitest in a separate tested change (Stage 3) |
 | R-04 | Admin MFA not enforced | Medium | High | Enforce Supabase MFA for admins (Stage 3) |
 | R-05 | GitHub Pages cannot send HTTP security headers; CSP is a meta tag (no frame-ancestors, HSTS) | Medium | Medium | Move hosting behind Cloudflare/Netlify when a domain is bought |
 | R-06 | No real providers or SOS rota; app must stay honest | High | High | Owner recruits; app keeps demo labels and "no 24/7" wording |

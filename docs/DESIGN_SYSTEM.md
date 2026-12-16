@@ -1,5 +1,7 @@
 # Design system
 
+> **Current (Phase 8, live):** see "Phase 8 system" at the end. Sections below are the history.
+
 ## Current state (audited)
 - Tokens exist as CSS variables: `--teal #055C66`, `--teal-d`, `--teal-l`, `--ink #13202B`, `--muted`, `--sand #F7F3EC`, `--line`, `--gold #C98A2E`, `--gold-l`, `--sos #C2410C`, plus `--grad`, `--gold-g`, shadows `--sh1/--sh2`, radius 18 px. Dark theme overrides on `html.dark`.
 - Fonts: Space Grotesk (display), Inter (text), IBM Plex Sans Arabic (Arabic).
@@ -25,3 +27,14 @@ Deliverable for Phase 2: token file (`tokens.css` / `tokens.ts`), component gall
 
 ## Implemented 14 Dec 2026 (Phase 2)
 Tokens live in the calm layer (`tools/enhance_v24.py`): `--teal #0B4F4A`, `--surf` (white-text surface, `#0F5A53` in dark), `--gold #86660F`, `--sand`, `--ink`, `--fs-*`, `--sp1…7`, `--rad-s/m/l`, `--sh1…3`, `--scrim`. Use these for all new UI.
+
+
+## Phase 8 system (live since 16–17 Dec 2026)
+**Colour** — Nile `#073F3D` (primary, buttons, hero), Midnight `#10242B` (text, dark strips), Warm white `#FAF8F3` (background), Desert sand `#E8D7B9` (hairlines, accents on dark), Egyptian gold `#C99A43` (fills only, with midnight text), text-gold `#8C6620`, SOS red `#C2410C`/`#B42318`. Dark mode: background `#0D1E24`, cards `#132A31`, buttons `#176B65`.
+**Type** — Fraunces 600 for headlines, section titles and place names (not in Arabic); Inter body 16 px; IBM Plex Sans Arabic for Arabic. No all-caps labels.
+**Icons** — one line-icon set (24 px grid, 2 px stroke), Nile on a sand chip (`.pe8`, tiles); no emoji as interface icons.
+**Signature** — Home hero: Nile panel + arched doorway photo with gold keyline (`.h8`). Used once; everything else stays quiet.
+**Components** — `.h8` hero, `.td8` "Today in Cairo" (sources always shown), `.note8` (what is not available yet), `.d8` inspiration photo cards, `.qa` tiles, `.emt` emergency numbers, `.trust` row.
+**Layout** — mobile first; pages reserve 132 px + safe area above the bottom bar; desktop sidebar ≥1024 px.
+**Motion** — hover zoom on photo cards only; nothing auto-plays on Home; off with reduced motion.
+Files: `web/src/styles/brand8.css` (app), `css/portal8.css` (provider/team pages).

@@ -70,3 +70,11 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - Weather, distances between stops, near-me, postcard, ticket, step-free, PIN and "what's new" use the line-icon set (8 more icons); weather icons have spoken names in 6 languages.
 - Accessibility fix: listen buttons were named "🔊" and the phrase favourite "★" for screen readers; now "Listen" / "Save phrase" (+ pressed state).
 - Checks: vitest 273/273, smoke 6 languages, axe 0 (96 app checks, 37 team dashboard, 48 provider page).
+
+## 17 Dec 2026 — Phase 8 finish (sw yalla-v70)
+- Faster first visit: Cloudflare bot check (~1.4 MB) starts after the first screen; guest sign-in is single-flight (SOS/bookings never create two accounts). First-visit weight 2.4 MB → ~0.8 MB.
+- No layout jump on the welcome screen: headline font is one static weight, `display=optional`, non-blocking (CLS 0.11 → ~0).
+- Dev tools: vite 6.4.6, vitest 4.1.12, postcss 8.5.35 — npm audit 0 vulnerabilities.
+- Golden render re-recorded for the intended redesign (630 screens); CI "Test app" green again.
+- Docs: production readiness, security and migration verification, performance, accessibility, browser tests, release checklist, MCP guide, asset catalog, image source register, design system (Phase 8), decisions D-027–D-032. Nine project Claude skills in `.claude/skills/`.
+- Not possible from here: GitHub branch protection (API refused) — owner sets it.
