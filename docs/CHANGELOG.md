@@ -57,3 +57,10 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - Cause: the button used an inline onclick="", which the app's CSP (no script 'unsafe-inline') blocks silently. Present since the C16 CSP change.
 - Fix: click handler attached in code; gold button. New test `web/test/no-inline-handlers.test.ts` fails on any inline handler.
 - Verified in a browser: banner appears on a new service worker, tap reloads, 0 CSP errors; the old build fails the same test.
+
+## 17 Dec 2026 — "Egypt, thoughtfully explored" redesign (branch phase-8-redesign, sw yalla-v68, awaiting go-live)
+- Home hero rebuilt: Nile-green panel, arched photo with credit, real trip context (day from arrival date, next stop from My Trip), search, "Plan my days", "Open the map".
+- "LIVE" ticker → static "Today in Cairo" strip naming sources; rates marked approximate when using the built-in fallback.
+- Honest copy: no "Verified people / Fixed prices" promises; guides "coming soon", example profiles noted on Guides and My bookings; Safe ride explains WhatsApp + app-must-be-open.
+- One icon system (19 new icons), emoji removed from key screens; rainbow/purple/gradient tiles unified; mobile bottom spacing fixed.
+- Checks: vitest 273/273, smoke 6 languages, axe 0 violations on 96 checks.
