@@ -19,5 +19,13 @@ Fetched through the Unsplash API (MCP connector); each download was registered w
 | aswanfelucca | Eszter Kisgyura | https://unsplash.com/photos/7ObNCbySGGc | Felucca, Aswan |
 | nileview | Martijn Vonk | https://unsplash.com/photos/604NDw5t-Xg | The Nile at Aswan |
 
+| own-reef, own-reef2 | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Red Sea reefs (Discover band, reef guide) |
+| own-siwa, own-desertlake | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Siwa salt lake; desert lake (Siwa guide) |
+| own-felucca, own-felucca2 | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Feluccas, Aswan (cruise guide, Aswan card) |
+| own-alex, own-giza, own-luxor | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Destination cards: Alexandria, Cairo & Giza, Luxor |
+| own-cruise, own-dishes | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | **Illustrations** (look AI-made): always captioned "Illustration, not a photo of a real scene" |
+
+Owner upload of 17 Dec 2026 (49 images): 33 are other companies' app designs, used only as style references and not shipped. Not used: one passport-stamp photo carrying a third-party watermark (watermarks are never removed), one composite placing the pyramids across the Nile (misleading geography), and two duplicates.
+
 Pipeline: `tools/photo_pipeline.py` → 900 px WebP + AVIF and a 160 px square thumbnail, self-hosted (no hotlinks), lazy-loaded.
 Not used: Unsplash+ (paid), Adobe Stock (paid licence), Higgsfield/AI generation (paid; and never for documentary photos).

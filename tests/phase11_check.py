@@ -48,7 +48,10 @@ async def page(b, user, lang='en', width=390):
     ctx = await b.new_context(viewport={'width': width, 'height': 844})
     pg = await ctx.new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    csp = []; pg.on('console', lambda m: csp.append(m.text) if 'Content Security Policy' in m.text else None); CSP_SEEN[id(pg)] = csp
+    csp = []; CSP_SEEN[id(pg)] = csp
+    pg.on('console', lambda m: csp.append(m.text[5:]) if m.text.startswith('VIOL ') else None)
+    # only violations raised by the app's own files count; test tools injected with evaluate() have no source file
+    await pg.add_init_script("document.addEventListener('securitypolicyviolation',e=>{if(e.sourceFile)console.log('VIOL '+e.violatedDirective+' '+e.sourceFile+':'+e.lineNumber)})")
     await pg.route('**/config.js', lambda r: r.fulfill(body='window.YALLA_CONFIG={}', content_type='application/javascript'))
     await pg.add_init_script(f"localStorage.setItem('yalla-demo-v1', JSON.stringify({{lang:'{lang}',langChosen:true,onboarded:true,currency:'EUR',bookings:[],reports:[],visa:{{}},depart:{{}},care:{{step:0,hospital:null}},itin:[],visited:['pyramids'],favs:[],profile:{{name:'T',nationality:'DE',purpose:'medical',who:'solo',budget:'mid',access:false,arrive:'',days:3,interests:['history']}}}})); sessionStorage.setItem('yalla-splash','1');")
     await pg.goto(BASE); await pg.wait_for_timeout(900)

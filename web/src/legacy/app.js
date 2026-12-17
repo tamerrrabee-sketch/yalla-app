@@ -811,6 +811,7 @@ V.city=__lazyView('city',()=>import('../views/city.js').then(m=>m.install_city_1
 V.ask=__lazyView('ask',()=>import('../views/ask.js').then(m=>m.install_ask_1()));
 V.team=__lazyView('team',()=>import('../views/team.js').then(m=>m.install_team_1()));
 V.medplan=__lazyView('medplan',()=>import('../views/medplan.js').then(m=>m.install_medplan_1()));
+V.story=__lazyView('story',()=>import('../views/story.js').then(m=>m.install_story_1()));
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;
  if(a==='x9Ics'){tripIcs();return}
  else if(a==='x9Rem'){S.rem9=!S.rem9;save();if(S.rem9&&window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{}).then(()=>render());render();rem9Tick();return}

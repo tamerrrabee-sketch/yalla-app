@@ -1,5 +1,12 @@
 # Changelog
 
+## 17 Dec 2026 — Phase 12: Discover Egypt and photo guides (branch `phase-12-visual`, sw `yalla-v76`)
+- Home: dark **Discover Egypt** band with 8 large photo cards (owner photos): four new guides and four destinations.
+- New guide screens (`story`): **Red Sea reefs**, **Siwa Oasis**, **Nile cruises**, **Egyptian dishes** — full-photo header, key facts, guidance, galleries, Arabic phrases and links to places; 6 languages.
+- Photos credited "Yalla team"; the cruise and dishes images are labelled as illustrations everywhere.
+- Fixed contrast of today's temperature in the 7-day weather strip (dark mode).
+- Tests: vitest `phase12.test.ts`, browser `tests/phase12_check.py` (390/1280, Arabic, dark, axe, no CSP violations).
+
 ## 17 Dec 2026 — Phase 11: alerts, inbox, medical visit planner, owners and reply-by, memories backup (branch `phase-11-more`, sw `yalla-v75`, not live)
 - Team alerts (migration `20261217_04`): the team posts closures, road problems and weather warnings from the dashboard (**Alerts for visitors** tab); the app shows them on Home and on the named place, closures first, always "From the Yalla team · posted …"; they expire on their own (1 h–30 days) or are withdrawn.
 - Case owners and reply-by (migration `20261217_05`): complaints, care requests and team chats get an owner and a 24-hour first-reply target; late cases are highlighted and counted at the top of the dashboard. Complaint wording no longer promises a reply "within 1 hour".
