@@ -243,3 +243,26 @@ html.dark .rem9{background:#132A31}
 .rem9 p{margin:4px 0 0;line-height:1.45}
 .linkbtn{background:none;border:none;padding:0;color:var(--nile);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 html.dark .linkbtn{color:var(--desert)}
+/* Phase 10: Yalla ratings + team chat */
+.rt8 h2{display:flex;align-items:center;gap:6px}.rt8 h2 svg{color:var(--gold)}
+.rt8sum{display:flex;align-items:center;gap:8px}.rt8sum b{font-size:20px}
+.rt8s{display:inline-flex;gap:1px}.rt8s span{color:#D9CDB7}.rt8s span.on,.rt8s span.half{color:var(--gold-brand)}.rt8s span.half{opacity:.55}
+.rt8me{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.rt8pick{display:inline-flex;gap:2px}
+.rt8b{width:44px;height:44px;display:grid;place-items:center;border:none;background:none;border-radius:12px;color:#C9BCA4;cursor:pointer;padding:0}
+.rt8b.on{color:var(--gold-brand)}.rt8b:hover{background:var(--gold-l)}.rt8b[disabled]{opacity:.5}
+html.dark .rt8b{color:#5B6B70}html.dark .rt8b.on{color:var(--gold-brand)}
+.tc8sos{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13.5px;font-weight:600;color:var(--sos)}
+.tc8sos .pill{text-decoration:none}
+.tc8topics{border:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.tc8topics legend{margin-bottom:6px;padding:0}
+.tc8topics label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;min-height:40px}
+.tc8topics label.on{background:var(--nile)!important;color:#fff!important;border-color:var(--nile)!important}
+.tc8topics input{position:absolute;opacity:0;width:1px;height:1px}
+.tc8topics label:focus-within{outline:2px solid var(--gold-brand);outline-offset:2px}
+.tc8f textarea{flex:1;min-width:0;border-radius:14px;resize:vertical;min-height:48px}
+.tc8w{font-size:11px;opacity:.75;margin-top:4px}
+.rt8s span.on svg,.rt8s span.half svg,.rt8b.on svg{fill:currentColor}
+
+.sos8{background:var(--sos)!important;color:#fff!important;border-color:var(--sos)!important;font-weight:700;text-decoration:none}
+.tc8sos .pill{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 16px;line-height:1}

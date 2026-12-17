@@ -101,3 +101,10 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - The older calendar export (time-zone tag some calendars ignore, stops without a valid time) now uses the same generator.
 - Not added: offline OpenStreetMap tiles (bulk download is against their usage policy); offline photos already exist in Travel tools.
 - Checks: vitest 282/282 (`reminders.test.ts`), smoke, lazy, axe 0, golden re-recorded (My Trip only), browser test of the calendar download and an in-app reminder.
+
+## 17 Dec 2026 — Yalla's own ratings and team chat (branch phase-10-own, sw yalla-v74, migrations 20261217_02/03)
+- **Yalla visitor ratings** (instead of Google stars): 1–5 stars per confirmed (non-guest) account per place, change or remove any time; the score appears only from 3 ratings and never shows who rated; 30 changes per account per day; audit without personal data. Place page card in 6 languages.
+- **Chat with the Yalla team** (instead of a WhatsApp Business line): one conversation per account (guests too), topics General / Trip / Booking / Health / Safety; the team answers in the dashboard's new **Messages** tab (unread count, open, reply); each visitor message sends a text-free ntfy alert to the team. The screen says there is no 24-hour cover and shows 122/123. No links from visitors; 20 messages per hour. Entry from Help and from Ask Yalla.
+- "Delete my data" now also removes ratings and team messages.
+- Medical desk already existed (care requests → dashboard "Care requests").
+- Tests: SQL `phase10_ratings_test.sql`, `phase10_chat_test.sql` (45 results incl. rollback/re-apply), browser `tests/phase10_check.py` (now in CI), admin_check messages flow, vitest 284/284, smoke, lazy, axe 0, golden re-recorded (help, team).

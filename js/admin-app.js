@@ -27,6 +27,7 @@ let tab = 'sos', range = 30, paused = false, filterQ = '';
 let panel = null;   // { type: 'rejectDoc' | 'rejectApp' | 'unverify' | 'approve' | 'rejectTip' | 'hideTip' | 'adjust', id }
 // Loyalty look-up (kept across renders; not reloaded by auto-refresh so a look-up is audited once per request).
 let pts = { q: '', acct: null, hist: [], state: 'idle', msg: '' };
+let chat = { open: null, rows: [], draft: '', busy: false, msg: '' }; // Phase 10 team chat: open thread (visitor account id)
 
 function captcha() {
   if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
@@ -68,7 +69,9 @@ async function load() {
   const [s, r, b, a, v, c, p, pp, er, dc, cm, tp] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews'), q('care_requests'),
     sb.from('providers').select('*').order('name'), sb.from('provider_private').select('*'), sb.from('client_errors').select('*').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(ERR_LIMIT), q('provider_documents', 'created_at', 500), q('booking_commissions', 'created_at', 500), q('community_tips', 'created_at', 500)]);
   const priv = (pp && pp.data) || [];
-  D = { sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [], care: c.data || [],
+  const th = await sb.rpc('team_threads');
+  if (chat.open) { const tt = await sb.rpc('team_thread', { p_user: chat.open }); chat.rows = (tt && tt.data) || chat.rows; }
+  D = { threads: (th && th.data) || [], sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [], care: c.data || [],
     providers: (p.data || []).map(x => Object.assign({}, x, priv.find(y => y.provider_id === x.id) || {}, { id: x.id })),
     errors: (er && er.data) || [], docs: (dc && dc.data) || [], comms: (cm && cm.data) || [], tips: (tp && tp.data) || [] };
 }
@@ -110,7 +113,21 @@ function docChips(a) {
 }
 
 const ERR_NOTE = 'Errors come from visitors’ apps: at most 5 per visit and at most 60 a minute for everyone are kept, for 30 days. They hold the message, file and line, app version, screen and browser — no account, name or location. This page shows when something breaks; it does not show whether the site is reachable.';
+const TOPIC_NAME = { general: 'General', trip: 'Trip help', booking: 'Booking', medical: 'Health', safety: 'Safety' };
 const VIEWS = {
+  msgs: () => {
+    const T = D.threads || [];
+    if (chat.open) {
+      const th = T.find(x => x.thread_user === chat.open) || {};
+      return `<p><button class="btn sec sm" id="msg-back">← All conversations</button></p><h2 class="h">Conversation ${esc(String(chat.open).slice(0, 8))} ${th.guest ? '<span class="tag">guest</span>' : ''} ${th.last_topic ? tag(TOPIC_NAME[th.last_topic] || th.last_topic) : ''}</h2>
+      <p class="xs muted">Reply in the visitor’s language when you can. Never ask for card numbers or passwords. For emergencies tell them to call 122 (police) or 123 (ambulance) first.</p>
+      <div class="thread">${chat.rows.map(m => `<div class="tmsg ${m.sender}"><div dir="auto" style="white-space:pre-wrap">${esc(m.body)}</div><div class="xs muted">${m.sender === 'team' ? 'Team' + (m.team_member ? ' · ' + esc(m.team_member) : '') : 'Visitor'} · ${when(m.created_at)} · ${esc(TOPIC_NAME[m.topic] || m.topic)}</div></div>`).join('') || '<div class="empty">No messages.</div>'}</div>
+      <label class="f">Your reply<textarea id="msg-reply" rows="4" maxlength="1000" dir="auto">${esc(chat.draft)}</textarea></label>
+      <p><button class="btn" id="msg-send" ${chat.busy ? 'disabled' : ''}>Send reply</button> <span id="msg-st" role="status">${esc(chat.msg)}</span></p>`;
+    }
+    return `<h2 class="h">Visitor messages (${T.length})</h2><p class="xs muted">Visitors write from “Chat with the Yalla team”. New messages also arrive as phone notifications in the ntfy app (without the text). The app tells visitors there is no 24-hour cover yet.</p>` +
+      (T.length ? `<table><tr><th>Last message</th><th>Account</th><th>Topic</th><th>Text</th><th>Unread</th><th class="acts"></th></tr>${T.map(x => `<tr><td>${when(x.last_at)}</td><td>${esc(String(x.thread_ref))}${x.guest ? ' <span class="tag">guest</span>' : ''}</td><td>${tag(TOPIC_NAME[x.last_topic] || x.last_topic)}</td><td><div dir="auto" class="tlast">${esc(x.last_body)}</div></td><td>${x.unread ? `<b>${x.unread}</b>` : '0'}</td><td class="acts"><button class="btn sm" data-msgopen="${esc(x.thread_user)}">Open</button></td></tr>`).join('')}</table>` : '<div class="empty">No visitor messages yet.</div>');
+  },
   sos: () => D.sos.length ? `<table><tr><th>When</th><th>Status</th><th>Location</th><th>Language</th><th>Booking</th><th>Seen</th></tr>${D.sos.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('sos_events', x.id, x.status, ['new', 'contacted', 'closed'], 'SOS status')}</td><td>${x.lat ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}">Open map</a> <span class="xs muted">±${x.accuracy_m || '?'} m</span>` : '<span class="muted">No location shared</span>'}</td><td>${esc(x.language)}</td><td class="xs muted">${esc(x.booking_local_id || '—')}</td><td>${x.acknowledged_at ? `<span class="xs muted">${when(x.acknowledged_at)}</span>` : `<button class="btn sm" data-ack="${esc(x.id)}">I’m handling it</button>${x.escalations ? `<div class="xs" style="color:#B42318">re-alerted ${x.escalations}×</div>` : ''}`}</td></tr>`).join('')}</table>` : `<div class="empty">No SOS alerts.</div>`,
   reports: () => D.reports.length ? `<table><tr><th>Case</th><th>Status</th><th>Problem</th><th>Details</th><th>When</th></tr>${D.reports.map(x => `<tr><td><b>${esc(x.case_no)}</b></td><td>${sel('reports', x.id, x.status, ['open', 'in_progress', 'refunded', 'resolved'], 'Complaint status')}</td><td>${esc(REPORT_TYPES[x.type] || x.type)}</td><td>${esc(x.details) || '<span class="muted">—</span>'}</td><td>${when(x.created_at)}</td></tr>`).join('')}</table>` : `<div class="empty">No complaints.</div>`,
   bookings: () => { const cm = Object.fromEntries(D.comms.map(c => [c.booking_id, c]));
@@ -206,8 +223,8 @@ function render() {
   const n = { sos: D.sos.filter(x => x.status === 'new').length, reports: D.reports.filter(x => x.status === 'open').length, apps: D.apps.filter(x => (x.status || 'new') === 'new').length, docs: D.docs.filter(x => x.status === 'pending').length, tips: D.tips.filter(x => x.status === 'pending').length };
   const rev = D.reviews.length ? (D.reviews.reduce((a, x) => a + x.stars, 0) / D.reviews.length).toFixed(1) : '—';
   const k = (id, label, num, alert) => `<button class="kpi ${alert ? 'alert' : ''}" data-tab="${id}"><span class="l">${label}</span><span class="n">${num}</span></button>`;
-  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('tips', 'Tips to check', n.tips)}${k('reviews', 'Average rating', rev)}</div>
-  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['points', 'Loyalty points'], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('tips', 'Tips to check', n.tips)}${k('msgs', 'Unread visitor messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0), (D.threads || []).some(x => x.unread))}${k('reviews', 'Average rating', rev)}</div>
+  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['msgs', 'Messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0)], ['points', 'Loyalty points'], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
   <div class="tabs" style="margin-top:0"><input id="fq" placeholder="Filter this table…" aria-label="Filter this table" value="${esc(filterQ)}" class="filter"><button class="tab" id="csv">⬇ CSV</button><button class="tab" id="prt">Print</button><button class="tab ${paused ? 'on' : ''}" id="pz">${paused ? '▶ Resume auto-refresh' : 'Pause auto-refresh'}</button></div>
   <div id="tv">${VIEWS[tab]()}</div><p class="xs muted" style="margin-top:14px">Keys: R refresh. Updates every 30 seconds unless paused or a form is open. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
   afterRender();
@@ -314,6 +331,12 @@ function wire() {
     if (e.target.id === 'prt') { window.print(); return; }
     if (e.target.id === 'csv') { const rows = [...document.querySelectorAll('#tv table tr')].filter(tr => tr.style.display !== 'none').map(tr => [...tr.children].map(td => csvCell(td.querySelector('select') ? td.querySelector('select').value : td.querySelector('input[type=checkbox]') ? (td.querySelector('input').checked ? 'yes' : 'no') : td.innerText)).join(',')); const blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'yalla-' + tab + '-' + new Date().toISOString().slice(0, 10) + '.csv'; l.click(); return; }
     const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; panel = null; render(); return; }
+    const mo = e.target.closest('[data-msgopen]'); if (mo) { chat = { open: mo.dataset.msgopen, rows: [], draft: '', busy: false, msg: '' }; paused = true; await load(); render(); const r = document.getElementById('msg-reply'); if (r) r.focus(); return; }
+    if (e.target.id === 'msg-back') { chat = { open: null, rows: [], draft: '', busy: false, msg: '' }; paused = false; await load(); render(); return; }
+    if (e.target.id === 'msg-send') { const ta = document.getElementById('msg-reply'); const body = (ta ? ta.value : '').trim(); if (!body) return; chat.draft = body; chat.busy = true; chat.msg = 'Sending…'; render();
+      const code = await rpcCode('team_reply', { p_user: chat.open, p_body: body }); chat.busy = false;
+      if (code.startsWith('ok:')) { chat.draft = ''; chat.msg = 'Sent. The visitor sees it in the app.'; await load(); } else chat.msg = 'Not sent: ' + code;
+      render(); const r = document.getElementById('msg-reply'); if (r) r.focus(); return; }
     if (e.target.id === 'rf') { await load(); render(); toast('Updated'); return; }
     if (e.target.id === 'pn-no') { panel = null; render(); return; }
     if (e.target.id === 'rn-ok' || e.target.id === 'ap-ok') { await submitPanel(); return; }

@@ -807,6 +807,7 @@ function plansV9(){return topbar(t('plT'))+`<main class="stack"><div class="smal
  return `<div class="plc"><div class="plimg n${ph.length}">${ph.map(i=>`<img src="photos/${i}.webp" loading="lazy" alt="">`).join('')}<span class="pgrad"></span><div class="pover"><span class="hxchip sm">${t('city_'+c)}</span><div class="pn">${t(k)}</div><div class="pa">${t('nStops',{n})}</div></div></div><div class="plbody">${D.map((d,i)=>`<div class="pld"><div class="xs b up">${t('day',{n:i+1})}</div><ol class="tl">${d.map(([id,tm])=>`<li><span class="ltr tm">${tm}</span><span>${esc(L(PLACES[id]))}</span></li>`).join('')}</ol></div>`).join('')}<button class="btn sm ${view.p.sure===k?'':'sec'}" data-act="xPlan" data-k="${k}">${view.p.sure===k?t('plSure'):t('plLoad')}</button></div></div>`}).join('')}</div></main>`}
 V.city=__lazyView('city',()=>import('../views/city.js').then(m=>m.install_city_1()));
 V.ask=__lazyView('ask',()=>import('../views/ask.js').then(m=>m.install_ask_1()));
+V.team=__lazyView('team',()=>import('../views/team.js').then(m=>m.install_team_1()));
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;
  if(a==='x9Ics'){tripIcs();return}
  else if(a==='x9Rem'){S.rem9=!S.rem9;save();if(S.rem9&&window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{}).then(()=>render());render();rem9Tick();return}

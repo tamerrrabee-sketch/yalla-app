@@ -250,6 +250,39 @@ else {
     return { ok: !error && data === 'ok' };
   };
 
+  // ---- Yalla's own place ratings (Phase 10, migration 20261217_02, D-035): summary from 3+ ratings, own rating ----
+  YC.canRate = () => !!jbUser();
+  YC.ratingSummary = async place => {
+    const { data, error } = await sb.rpc('place_rating_summary', { p_place: place });
+    if (error) return { ok: false };
+    const r = (data || [])[0];
+    return { ok: true, n: r ? r.n : 0, avg: r ? Number(r.avg_stars) : null };
+  };
+  YC.myRating = async place => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.from('place_ratings').select('stars').eq('user_id', u.id).eq('place_id', place).maybeSingle();
+    return error ? { ok: false } : { ok: true, stars: data ? data.stars : 0 };
+  };
+  YC.rate = async (place, stars) => {
+    if (!jbUser()) return { ok: false, code: 'sign_in_required' };
+    const { data, error } = stars ? await sb.rpc('rate_place', { p_place: place, p_stars: stars }) : await sb.rpc('remove_my_rating', { p_place: place });
+    return error ? { ok: false, code: 'error' } : { ok: data === 'ok', code: data };
+  };
+
+  // ---- chat with the Yalla team (Phase 10, migration 20261217_03, D-036): guests may write; one thread per account ----
+  YC.chatList = async () => {
+    const u = await ensureUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.rpc('my_team_messages');
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.chatSend = async (body, topic) => {
+    const u = await ensureUser(); if (!u) return { ok: false, code: 'sign_in_required' };
+    const { data, error } = await sb.rpc('send_team_message', { p_body: body, p_topic: topic || 'general' });
+    if (error) return { ok: false, code: 'error' };
+    const s = String(data || '');
+    return s.startsWith('ok:') ? { ok: true, id: Number(s.slice(3)) } : { ok: false, code: s };
+  };
+
   // ---- loyalty points (Phase 6, migration 10, D-018): read only. Balance from my_loyalty(), own ledger rows (RLS). ----
   // created_by is not read (it can hold a team member's email).
   YC.myPoints = async () => {

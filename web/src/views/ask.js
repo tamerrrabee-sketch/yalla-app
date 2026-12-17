@@ -45,7 +45,7 @@ function answer(q) {
   const places = findPlaces(q);
   if (places.length && topic !== 'rates' && topic !== 'visa') return `<p>${t(places.length > 1 ? 'ask8Places' : 'ask8Place')}</p>` + places.map(placeAnswer).join('');
   switch (topic) {
-    case 'care': return `<p>${t('ask8Care')}</p><div class="ask8a">${goBtn('care', t('qa_care'))}${goBtn('nearby', t('ask8Near'))}</div>`;
+    case 'care': return `<p>${t('ask8Care')}</p><div class="ask8a">${goBtn('care', t('qa_care'))}${goBtn('nearby', t('ask8Near'))}${goBtn('team', t('tc8T'))}</div>`;
     case 'visa': return `<p>${t('ask8Visa')}</p><div class="ask8a">${goBtn('visa', t('qa_visa'))}</div>`;
     case 'price': return `<p>${t('ask8Price')}</p><div class="ask8a">${goBtn('price', t('qa_price'))}${goBtn('bargain', t('ask8Bargain'))}</div>`;
     case 'rates': {
@@ -58,7 +58,7 @@ function answer(q) {
     case 'plan': return `<p>${t('ask8Plan')}</p><div class="ask8a">${goBtn('planner', t('h8Plan'))}${goBtn('plans', t('ask8Ready'))}</div>`;
     case 'metro': return `<p>${t('ask8Metro')}</p><div class="ask8a">${goBtn('metro', t('ask8MetroBtn'))}</div>`;
   }
-  return `<p>${t('ask8None')}</p><div class="ask8a"><button class="pill" data-act="x8Find" data-q="${esc(q)}">${ic('search', 'currentColor', 14)} ${t('ask8Search')}</button>${goBtn('help', t('helpT'))}</div>`;
+  return `<p>${t('ask8None')}</p><div class="ask8a"><button class="pill" data-act="x8Find" data-q="${esc(q)}">${ic('search', 'currentColor', 14)} ${t('ask8Search')}</button>${goBtn('team', t('tc8T'))}</div>`;
 }
 
 export function install_ask_1() {

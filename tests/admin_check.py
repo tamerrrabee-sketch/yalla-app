@@ -62,7 +62,7 @@ SEED = {
         {'id': 2, 'user_id': 'u-tourist-1', 'booking_id': None, 'points': -20, 'reason': 'team_adjust', 'note': 'Booking was <b>refunded</b> in cash.', 'created_by': 'mona@yalla.example', 'created_at': T0 + '3T12:00:00Z'}],
     'booking_commissions': [{'booking_id': 'b1', 'provider_id': 'omar-driver', 'commission_pct': 10, 'base_egp': 1500, 'commission_egp': 150, 'charged': False, 'created_at': T0 + '4T07:00:00Z'}],
 }
-TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'tips', 'points', 'providers', 'reviews', 'errors']
+TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'tips', 'msgs', 'points', 'providers', 'reviews', 'errors']
 fails, leaks = [], []
 
 def check(cond, msg):
@@ -271,6 +271,23 @@ async def main():
         check((await rpcs(pg, 'review_tip'))[-1] == {'p_id': 13, 'p_decision': 'hide', 'p_note': 'Outdated: the ticket office moved.'}, 'hide tip args')
         tv = await pg.inner_text('#tv')
         check('Shown to visitors (1)' in tv and 'Outdated: the ticket office moved.' in tv, 'hidden tip moves to closed list with reason')
+        # ---------- visitor messages (Phase 10 team chat) ----------
+        check('Unread visitor messages 1' in ' '.join((await pg.inner_text('.kpis')).split()), 'KPI unread messages = 1')
+        await tabto(pg, 'msgs')
+        tv = await pg.inner_text('#tv')
+        check('Visitor messages (2)' in tv and 'u-visito' in tv and 'guest' in tv, 'thread list with short ref and guest tag')
+        check('@' not in tv, 'no email in thread list')
+        await pg.click('[data-msgopen="u-visitor-chat-2"]'); await pg.wait_for_timeout(250)
+        tv = await pg.inner_text('#tv')
+        check('<b>Can</b> I see Karnak at night?' in tv and await pg.locator('#tv b:text-is("Can")').count() == 0, 'message text escaped')
+        check(await pg.evaluate("document.activeElement.id") == 'msg-reply', 'reply box focused')
+        n_axe += await axe(pg, 'open conversation')
+        await pg.fill('#msg-reply', 'You are welcome. Enjoy Luxor!'); await pg.click('#msg-send'); await pg.wait_for_timeout(300)
+        check((await rpcs(pg, 'team_reply'))[-1] == {'p_user': 'u-visitor-chat-2', 'p_body': 'You are welcome. Enjoy Luxor!'}, 'reply args')
+        check('Sent. The visitor sees it in the app.' in await pg.inner_text('#tv') and 'Enjoy Luxor!' in await pg.inner_text('.thread'), 'reply shown')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-messages-1280.png'), full_page=True)
+        await pg.click('#msg-back'); await pg.wait_for_timeout(250)
+        check('Visitor messages (2)' in await pg.inner_text('#tv'), 'back to the list')
         # ---------- loyalty points ----------
         await tabto(pg, 'points')
         await pg.click('#lf button[type=submit]'); await pg.wait_for_timeout(100)
@@ -349,6 +366,6 @@ async def main():
     if leaks: fails.append(f'network requests left the test: {leaks[:5]}')
     if fails:
         print('FAILED:'); [print(' -', f) for f in fails]; sys.exit(1)
-    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings, visitor tips, loyalty points, app health; axe-core 0 violations on {n_axe} checks; no network.')
+    print(f'Team dashboard OK: documents review, approvals, verification, commission, bookings, visitor tips, visitor messages, loyalty points, app health; axe-core 0 violations on {n_axe} checks; no network.')
 
 asyncio.run(main())

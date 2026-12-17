@@ -45,6 +45,23 @@ function rpc(name, a) {
   calls.push(['rpc', name, a]);
   if (name === 'is_admin') return ok(isAdmin());
   if (!isAdmin() && name !== 'is_admin') return ok('not_team');
+  // Phase 10 team chat (rules proven by supabase/tests/phase10_chat_test.sql)
+  db.chat = db.chat || [
+    { id: 1, thread_user: 'u-visitor-chat-1', sender: 'visitor', topic: 'medical', body: 'I have a fever in Luxor. Which hospital?', created_at: '2026-12-17T08:00:00Z', read: false },
+    { id: 2, thread_user: 'u-visitor-chat-2', sender: 'visitor', topic: 'trip', body: '<b>Can</b> I see Karnak at night?', created_at: '2026-12-16T18:00:00Z', read: true },
+    { id: 3, thread_user: 'u-visitor-chat-2', sender: 'team', topic: 'trip', body: 'Yes, the sound and light show starts at 19:00.', team_member: 'team', created_at: '2026-12-16T18:30:00Z', read: true }];
+  if (name === 'team_threads') {
+    const by = {}; for (const m of db.chat) (by[m.thread_user] = by[m.thread_user] || []).push(m);
+    return ok(Object.entries(by).map(([u, ms]) => { const l = ms[ms.length - 1]; return { thread_ref: u.slice(0, 8), thread_user: u, last_topic: l.topic, last_body: l.body, last_at: l.created_at, unread: ms.filter(m => m.sender === 'visitor' && !m.read).length, guest: u.endsWith('1') }; })
+      .sort((a, b) => (a.last_at < b.last_at ? 1 : -1)));
+  }
+  if (name === 'team_thread') { const ms = db.chat.filter(m => m.thread_user === a.p_user); ms.forEach(m => { if (m.sender === 'visitor') m.read = true; }); return ok(JSON.parse(JSON.stringify(ms))); }
+  if (name === 'team_reply') {
+    const b = String(a.p_body || '').trim(); if (!b) return ok('empty'); if (b.length > 1000) return ok('too_long');
+    const last = db.chat.filter(m => m.thread_user === a.p_user).pop(); if (!last) return ok('no_thread');
+    const m = { id: db.chat.length + 1, thread_user: a.p_user, sender: 'team', topic: last.topic, body: b, team_member: 'team', created_at: new Date().toISOString(), read: false };
+    db.chat.push(m); return ok('ok:' + m.id);
+  }
   if (name === 'review_provider_document') {
     if (!['accepted', 'rejected'].includes(a.p_decision)) return ok('bad_decision');
     if (a.p_decision === 'rejected' && (!a.p_note || a.p_note.trim().length < 3)) return ok('note_required');
