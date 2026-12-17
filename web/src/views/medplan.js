@@ -26,6 +26,7 @@ function st() {
 
 /* The plan: one entry per day with items. Pure, for tests.
    opts: { arrive?, days?, appts:[{date,time,what}], mode:'light'|'rest', gentle:[place keys] } */
+/** @param {{ arrive?: string, days?: number, appts: Array<{date?: string, time?: string, what?: string}>, mode: string, gentle: string[] }} o */
 export function medPlan({ arrive, days, appts, mode, gentle }) {
   const A = (appts || []).filter(a => ymdOk(a.date) && hmOk(a.time)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!A.length) return [];
@@ -55,6 +56,7 @@ export function medPlan({ arrive, days, appts, mode, gentle }) {
   return out;
 }
 
+/** @param {Array<{date?: string, time?: string, what?: string}>} appts @param {(ymd: string, hm: string) => Date} toUtc @returns {string | null} */
 export function medIcs(appts, toUtc) {
   const f = x => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), e9 = x => String(x || '').replace(/[\\,;]/g, ' ').replace(/\n/g, ' ');
   const L9 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yalla//Medical visit//EN', 'CALSCALE:GREGORIAN'];

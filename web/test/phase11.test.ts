@@ -34,7 +34,7 @@ describe('medical visit planner', () => {
   test('calendar file: Cairo time to UTC, alarm before leaving time', async () => {
     const a = await boot({ lang: 'en' });
     const { medIcs } = await import('../src/views/medplan.js');
-    const ics = medIcs([{ date: '2027-01-12', time: '10:00', what: 'Dental, check-up' }, { date: '', time: '' }], a.m.cairoToUtc);
+    const ics = String(medIcs([{ date: '2027-01-12', time: '10:00', what: 'Dental, check-up' }, { date: '', time: '' }], a.m.cairoToUtc));
     expect(ics).toContain('DTSTART:20270112T080000Z');
     expect((ics.match(/BEGIN:VEVENT/g) || []).length).toBe(1);
     expect(ics).toContain('TRIGGER:-PT120M');
