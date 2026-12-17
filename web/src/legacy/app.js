@@ -612,6 +612,9 @@ function drawDayMap(){const el=document.getElementById('dmap'),LF=window.L;if(!e
 const planCode=()=>S.itin.map(day=>day.filter(x=>PLACES[x.id]).map(x=>x.id+'@'+String(x.time||'').replace(':','')).join(',')).join(';');
 const planLink=()=>location.origin+location.pathname+'#plan='+encodeURIComponent(planCode());
 function parsePlan(c){try{const days=decodeURIComponent(c).split(';').slice(0,30).map(d=>d?d.split(',').map(x=>{const [id,tm]=x.split('@');return PLACES[id]&&/^\d{4}$/.test(tm)?{id,time:tm.slice(0,2)+':'+tm.slice(2)}:null}).filter(Boolean):[]);return days.some(d=>d.length)?days:null}catch(_){return null}}
+// Phase 16: personal "fill my passport" link (#fill-passport or #fill-passport=<name>): opens City stamps with a
+// confirmation; nothing changes until the visitor taps Fill. Everything stays on this phone.
+if(location.hash.startsWith('#fill-passport')){const nm=decodeURIComponent((location.hash.split('=')[1]||'')).replace(/[<>]/g,'').slice(0,40);history.replaceState(null,'',location.pathname+location.search);S.onboarded=true;stack=[{name:'home',p:{}}];view={name:'citypass',p:{fill:1,fillName:nm}}}
 if(location.hash.startsWith('#plan=')){LIVE.shared=parsePlan(location.hash.slice(6));history.replaceState(null,'',location.pathname+location.search)}
 V.planqr=__lazyView('planqr',()=>import('../views/planqr.js').then(m=>m.install_planqr_1()));
 V.trips=__lazyView('trips',()=>import('../views/trips.js').then(m=>m.install_trips_1()));

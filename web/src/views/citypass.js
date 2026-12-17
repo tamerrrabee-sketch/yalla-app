@@ -4,7 +4,7 @@
    of that city in "My Egypt passport", or adding it by hand (the stamp then says BY HAND).
    Everything stays on this phone (S.cityStamps). Nothing is sent to Yalla and the cloud backup does not include it.
    The passport is a keepsake and says so: it is not an official document. */
-import { CITYPASS, L, S, V, dlFile, esc, ic, render, save, t, toast, topbar, view } from '../legacy/app.js';
+import { CITYPASS, L, PLACES, S, V, dlFile, esc, ic, render, save, t, toast, topbar, view } from '../legacy/app.js';
 
 const R = 6371, rad = x => x * Math.PI / 180;
 /** @param {number} a1 @param {number} o1 @param {number} a2 @param {number} o2 */
@@ -123,6 +123,27 @@ async function saveImage() {
     else dlFile('yalla-passport.png', 'image/png', b); }, 'image/png');
 }
 
+/* Phase 16: fill the whole passport in one go (from the personal link). City stamps are marked BY HAND because
+   no location confirmed them; every sight is marked visited; the name goes on the passport if one was given. */
+function fillSheet() {
+  const nm = view.p.fillName || '';
+  return `<section class="cp13s cp16f" aria-labelledby="cp16-h"><div class="cp13sb" style="grid-column:1/-1">
+    <h2 id="cp16-h" class="b">${t('cpFillT')}</h2>
+    <div class="small">${t('cpFillD', { n: CITYPASS.cities.length })}</div>
+    ${nm ? `<div class="small"><b>${t('cpHolder')}:</b> ${xe(nm)}</div>` : ''}
+    <div class="row wrap" style="gap:8px"><button class="btn" data-act="cpFill">${t('cpFillGo')}</button><button class="btn sec" data-act="cpFillNo">${t('cpClose')}</button></div>
+  </div></section>`;
+}
+function fillAll() {
+  const st = stamps(), now = Date.now();
+  for (const c of CITYPASS.cities) if (!st[c.k]) st[c.k] = { d: now, how: 'hand' };
+  if (!Array.isArray(S.visited)) S.visited = [];
+  if (!S.visitedAt || typeof S.visitedAt !== 'object') S.visitedAt = {};
+  for (const k of Object.keys(PLACES)) if (PLACES[k].cat === 'sight' && !S.visited.includes(k)) { S.visited.push(k); S.visitedAt[k] = now; }
+  if (view.p.fillName) { S.profile = S.profile || {}; S.profile.name = view.p.fillName; }
+  save();
+}
+
 let wired = false;
 export function install_citypass_1() {
   V.citypass = () => {
@@ -137,6 +158,7 @@ export function install_citypass_1() {
       </div></section>
       <button class="btn cp13here" data-act="cpHere">${ic('pin', '#fff', 18)} ${t('cpHere')}</button>
       <div class="xs muted" style="margin-top:-6px">${t('cpHereD')}</div>
+      ${view.p.fill ? fillSheet() : ''}
       ${sel ? sheet(sel) : ''}
       ${n ? '' : `<div class="small muted cp13empty">${t('cpEmpty')}</div>`}
       <div class="cp13pg" role="list">${all.map((c, i) => { const rec = st[c.k];
@@ -156,5 +178,7 @@ export function install_citypass_1() {
     else if (a === 'cpHand') { if (addStamp(k, 'hand')) { view.p.fresh = k; toast(t('cpGot', { c: nm(C(k)) })); } view.p.sel = ''; render(); }
     else if (a === 'cpDel') { delete stamps()[k]; save(); view.p.sel = ''; toast(t('cpRemoved')); render(); }
     else if (a === 'cpImg') saveImage();
+    else if (a === 'cpFill') { fillAll(); view.p.fill = 0; toast(t('cpFilled')); render(); }
+    else if (a === 'cpFillNo') { view.p.fill = 0; render(); }
   });
 }

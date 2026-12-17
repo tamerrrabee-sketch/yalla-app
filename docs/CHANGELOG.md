@@ -1,5 +1,9 @@
 # Changelog
 
+## Phase 16: fill-my-passport link (sw yalla-v80)
+- Personal link `#fill-passport=<name>` opens City stamps with a confirmation. On "Fill my passport" it adds all 20 city stamps (marked BY HAND, as no location confirmed them), marks every sight as visited and puts the name on the passport. Nothing changes until the visitor confirms; everything stays on the phone. 6 languages. Test: tests/phase16_check.py (CI).
+- Requested by the owner, who has visited all the cities. Reviews were not added on his behalf: ratings come only from the visitor in the app (D-047).
+
 ## Phase 15: 3D icons and app-wide motion (sw yalla-v79)
 - Whole-app scan (16 screens, phone, desktop, dark, Arabic). Fixed: the Inbox icon (bell) was never defined, so its tile was blank; Home shortcuts left one tile alone on a second row on big screens; the trust tiles on Home squeezed their text on phones.
 - 3D icon tiles everywhere icons sit in tiles: glossy, lit from the top, with thickness and a soft shadow; they tilt toward the pointer and press in when tapped. Colours by meaning: coral safety, gold money and ideas, blue getting around, green planning, Nile teal the rest. "Right now" icons get the same finish.
