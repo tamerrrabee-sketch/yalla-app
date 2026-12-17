@@ -175,7 +175,7 @@ function render(){
  const fn=V[view.name]||V.home;let html=fn();
  const tabs={home:'home',explore:'explore',trip:'trip',help:'help'};const inOb=['welcome','ob1','ob2','ob3'].includes(view.name);
  if(!inOb){html+=`<nav class="nav" aria-label="Main"><button class="nav-logo" data-act="nav" data-v="home" aria-label="Yalla"><img src="${LOGO}" alt="Yalla"></button>${[['home','home'],['explore','explore'],['sos'],['trip','mytrip'],['help','help']].map(([v,k])=>v==='sos'?`<div class="sos-slot"><button class="sos-fab" id="sos" aria-label="SOS${S.lang==='ar'?'،':','} ${t('sosHold')}"><span class="ring"></span>SOS</button><span class="sos-hint">${t('sosHint')}</span></div>`:`<button class="${view.name===v?'on':''}" data-act="nav" data-v="${v}" ${view.name===v?'aria-current="page"':''}>${ic(v==='trip'?'trip':v)}${t(k)}</button>`).join('')}<div class="nav-extra">${[['tools','bulb','toolsT'],['bookings','list','bookingsT'],['settings','gear','settings']].map(([v,i,k])=>`<button class="${view.name===v?'on':''}" data-act="nav" data-v="${v}">${ic(i)}${t(k)}</button>`).join('')}</div></nav>`}
- app.innerHTML=html;bindInputs();initMap();{const dk=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dk);document.documentElement.classList.toggle('big',S.textSize==='big');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0F1A21':'#0E6E6B'}
+ app.innerHTML=html;bindInputs();initMap();heroFx();{const dk=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dk);document.documentElement.classList.toggle('big',S.textSize==='big');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0F1A21':'#0E6E6B'}
  if(view.name==='ride')scheduleRide();
 }
 function initMap(){const el=document.getElementById('lmap');if(!el||!window.L)return;const cat=view.p.cat||'all',acc=!!view.p.acc;const keys=Object.keys(PLACES).filter(k=>COORDS[k]&&(cat==='all'||PLACES[k].cat===cat)&&(!acc||PLACES[k].access));
@@ -787,13 +787,19 @@ function heroV9(){const P=S.profile,h=cairoNow().h,g=t(h>=5&&h<12?'gMorning':h>=
  const day=(()=>{if(!P.arrive)return null;const n=Math.floor((new Date(new Date().toDateString())-new Date(P.arrive+'T00:00'))/86400000);return n>=0&&n<(P.days||3)?n:null})();
  const it=(S.itin[day||0]||[]).slice().sort((a,b)=>a.time.localeCompare(b.time)).filter(x=>PLACES[x.id]),nx=it[0];
  const ctx=[day!=null?t('dayOf',{a:day+1,b:P.days||3}):t('spDaysN',{n:P.days||3}),P.purpose?t('purpose_'+P.purpose):''].filter(Boolean).join(', ');
- return `<section class="h8" aria-labelledby="h8h"><div class="h8top"><span class="h8g">${g}${P.name?', '+esc(P.name):''}</span><span class="h8chips">${tripCountdown()}${LIVE.temp!=null?`<span class="hxchip ltr">${ic('thermo','currentColor',14)} ${LIVE.temp}°C</span>`:''}</span></div>
- <h2 class="h8h" id="h8h">${t('h8T')}</h2>
- <figure class="h8arch"><img src="photos/${k}.webp" alt="${esc(L(pl))}" width="900" height="600" fetchpriority="high"></figure>
+ const credit=t('h14Photo',{p:L(pl),b:cr.by||'',l:cr.lic||''});
+ return `<section class="h14" aria-labelledby="h8h">
+ <figure class="h14ph"><img class="h14img" src="photos/${k}-hero-s.webp" srcset="photos/${k}-hero-s.webp 820w, photos/${k}-hero.webp 1440w" sizes="(min-width:1000px) 58vw, 100vw" alt="${esc(L(pl))}" width="1440" height="960" fetchpriority="high" decoding="async"><span class="h14sun" aria-hidden="true"></span><span class="h14rays" aria-hidden="true"></span><span class="h14scrim" aria-hidden="true"></span>
+ <svg class="h14arch" viewBox="0 0 200 260" preserveAspectRatio="none" aria-hidden="true"><path d="M6 258V100A94 94 0 0 1 194 100V258" pathLength="1"/></svg></figure>
+ <canvas class="h14dust" aria-hidden="true"></canvas>
+ <div class="h14body"><div class="h8top"><span class="h8g">${g}${P.name?', '+esc(P.name):''}</span><span class="h8chips">${tripCountdown()}${LIVE.temp!=null?`<span class="hxchip ltr">${ic('thermo','currentColor',14)} ${LIVE.temp}°C</span>`:''}</span></div>
+ <h2 class="h14h" id="h8h"><span>${t('h8T')}</span></h2>
  <p class="h8ctx">${ic('cal','currentColor',16)}<span>${esc(ctx)}<br><b>${nx?esc(t('h8Next',{p:L(PLACES[nx.id]),t:nx.time})):t('h8Empty')}</b></span></p>
- <form class="hxq h8q" data-hq role="search">${ic('search','#56636A',20)}<input id="hq" type="search" placeholder="${t('heroSearch')}" aria-label="${t('heroSearch')}" autocomplete="off">${VOICE?`<button type="button" class="hxmic" data-act="xVoice" aria-label="${t('vSearch')}">${ic('mic','#073F3D',20)}</button>`:''}<button type="submit" aria-label="${t('heroSearch')}">${ic('explore','#10242B',20)}</button></form>
+ <form class="hxq h8q h14q" data-hq role="search">${ic('search','#56636A',20)}<input id="hq" type="search" placeholder="${t('heroSearch')}" aria-label="${t('heroSearch')}" autocomplete="off">${VOICE?`<button type="button" class="hxmic" data-act="xVoice" aria-label="${t('vSearch')}">${ic('mic','#073F3D',20)}</button>`:''}<button type="submit" aria-label="${t('heroSearch')}">${ic('explore','#10242B',20)}</button></form>
  <div class="h8act"><button class="btn gold" data-act="go" data-v="planner">${ic('spark','currentColor',18)} ${t('h8Plan')}</button><button class="btn h8ghost" data-act="x8Map">${ic('map','currentColor',18)} ${t('h8Map')}</button></div>
- <p class="h8cr">${esc(t('h8Photo',{p:L(pl),b:cr.by||'',l:cr.lic||''}))}</p></section>`}
+ <p class="h8cr">${esc(credit)}</p></div></section>`}
+// Phase 14: hero light effects (gold dust, parallax), loaded only when the Home hero is on screen
+function heroFx(){if(document.querySelector('.h14'))import('../views/herofx.js').then(m=>m.start()).catch(()=>{})}
 function ask8Bar(){return `<button class="ask8bar" data-act="go" data-v="ask">${ic('chat','currentColor',20)}<span><b>${t('ask8T')}</b><span>${t('ask8Bar')}</span></span>${ic('search','currentColor',18)}</button>`}
 function trustV9(){return ask8Bar()+`<div class="trust">${[['star','t8a'],['offline','t8b']].map(([i,k])=>`<div class="tr">${ic(i,'currentColor',18)}<span>${t(k)}</span></div>`).join('')}<button class="tr" data-act="go" data-v="guides">${ic('guide','currentColor',18)}<span>${t('t8c')}</span></button></div>`}
 // Phase 8C: "More of Egypt" — Unsplash photos (credits in photos/credits.json). Inspiration only: no prices, no availability, no booking.

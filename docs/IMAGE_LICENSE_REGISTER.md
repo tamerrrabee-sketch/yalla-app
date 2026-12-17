@@ -24,6 +24,11 @@ Fetched through the Unsplash API (MCP connector); each download was registered w
 | own-felucca, own-felucca2 | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Feluccas, Aswan (cruise guide, Aswan card) |
 | own-alex, own-giza, own-luxor | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Destination cards: Alexandria, Cairo & Giza, Luxor |
 | own-cruise, own-dishes | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | **Illustrations** (look AI-made): always captioned "Illustration, not a photo of a real scene" |
+| pyramids-hero(-s) | Ricardo Liberato | CC BY-SA 2.0 (Wikimedia Commons, 1920 px original) — modified: colour/tone polish by Yalla, shared under CC BY-SA 2.0 | Home hero (Cairo & Giza). Credit says "Colours enhanced by Yalla" |
+| karnak-hero(-s) | Diego Delso | CC BY-SA 4.0 (Wikimedia Commons) — modified: cropped, colour/tone polish by Yalla, shared under CC BY-SA 4.0 | Home hero (Luxor) |
+| philae-hero(-s) | Marc Ryckaert | CC BY 3.0 (Wikimedia Commons) — modified: colour/tone polish by Yalla | Home hero (Aswan) |
+| qaitbay-hero(-s) | لا روسا | CC BY-SA 3.0 (Wikimedia Commons) — modified: cropped, colour/tone polish by Yalla, shared under CC BY-SA 3.0 | Home hero (Alexandria) |
+| hurghada-hero(-s) | Bahaa Mourad | Unsplash License — modified: colour/tone polish by Yalla | Home hero (Sinai & Red Sea) |
 
 Owner upload of 17 Dec 2026 (49 images): 33 are other companies' app designs, used only as style references and not shipped. Not used: one passport-stamp photo carrying a third-party watermark (watermarks are never removed), one composite placing the pyramids across the Nile (misleading geography), and two duplicates.
 

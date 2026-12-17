@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 14: cinematic Home hero (sw yalla-v78)
+- Home hero redesigned: the city photo now fills the card (right side on wide screens, top on phones) behind the text, framed by a gold arch of light that draws in once, with a soft sun glow and turning light rays, a slow camera drift, drifting gold dust and a gentle tilt with the mouse.
+- Enhanced hero photos for all five cities: full-resolution originals (1920 px) from Wikimedia Commons, polished for local contrast, warmth on stone and sand, a deeper clear sky and sharper detail; sized 820 px for phones and 1440 px for big screens. Credit line now says "Colours enhanced by Yalla" (6 languages).
+- Glowing search bar on focus, a light sweep on the gold button; destination circles centred on wide screens.
+- All motion stops for visitors who ask for reduced motion, and the dust animation pauses when the hero is off screen or the tab is hidden.
+- Tests: tests/phase14_check.py (CI).
+
 ## Phase 13: private city-stamp passport (sw yalla-v77)
 - New screen "City stamps" (My Egypt passport): one stamp for each of 20 Egyptian cities (Cairo, Giza, Alexandria, Rosetta, Fayoum, Luxor, Edfu, Kom Ombo, Aswan, Abu Simbel, Hurghada, El Gouna, Marsa Alam, Sharm El Sheikh, Dahab, Saint Catherine, Siwa, Bahariya, Port Said, Ismailia), each with its own ink, shape and drawing, the city name in the visitor's language and Arabic (English on Arabic phones) and the date.
 - Ways to earn a stamp: "Stamp the city I'm in" (location read once, only the city and date kept), stamping a place of that city, or adding it by hand (marked BY HAND). Stamps can be removed. "Save passport image" makes a PNG to keep or share.
