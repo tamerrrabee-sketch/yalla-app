@@ -4,6 +4,8 @@
    Both stop when the hero is off screen or the tab is hidden, and neither runs when the visitor
    asks for reduced motion. Purely decorative: the canvas is aria-hidden and nothing depends on it. */
 let cur = null, raf = 0, io = null, onVis = null;
+// own random source, so the effect never shifts the app's Math.random sequence (tests seed it)
+let sd = 20261217; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
 
 function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
@@ -23,9 +25,9 @@ function dust(sec) {
   const rtl = document.documentElement.dir === 'rtl';
   // specks gather on the photo side (right on wide screens, top on phones)
   const spawn = first => {
-    const wide = W >= 1000, side = wide ? (rtl ? Math.random() * W * .62 : W * .38 + Math.random() * W * .62) : Math.random() * W;
-    return { x: side, y: first ? Math.random() * H : H + 6, r: .5 + Math.random() * 1.5, v: .12 + Math.random() * .32,
-      ph: Math.random() * 6.28, sw: .3 + Math.random() * .7, a: .25 + Math.random() * .55 };
+    const wide = W >= 1000, side = wide ? (rtl ? rnd() * W * .62 : W * .38 + rnd() * W * .62) : rnd() * W;
+    return { x: side, y: first ? rnd() * H : H + 6, r: .5 + rnd() * 1.5, v: .12 + rnd() * .32,
+      ph: rnd() * 6.28, sw: .3 + rnd() * .7, a: .25 + rnd() * .55 };
   };
   size();
   const ro = new ResizeObserver(() => size()); ro.observe(sec);
