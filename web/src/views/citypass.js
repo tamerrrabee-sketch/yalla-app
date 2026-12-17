@@ -131,6 +131,7 @@ function fillSheet() {
     <h2 id="cp16-h" class="b">${t('cpFillT')}</h2>
     <div class="small">${t('cpFillD', { n: CITYPASS.cities.length })}</div>
     ${nm ? `<div class="small"><b>${t('cpHolder')}:</b> ${xe(nm)}</div>` : ''}
+    ${view.p.fillProfile && Object.keys(view.p.fillProfile).length ? `<div class="small">${t('cpFillProf')}</div>` : ''}
     <div class="row wrap" style="gap:8px"><button class="btn" data-act="cpFill">${t('cpFillGo')}</button><button class="btn sec" data-act="cpFillNo">${t('cpClose')}</button></div>
   </div></section>`;
 }
@@ -140,7 +141,9 @@ function fillAll() {
   if (!Array.isArray(S.visited)) S.visited = [];
   if (!S.visitedAt || typeof S.visitedAt !== 'object') S.visitedAt = {};
   for (const k of Object.keys(PLACES)) if (PLACES[k].cat === 'sight' && !S.visited.includes(k)) { S.visited.push(k); S.visitedAt[k] = now; }
-  if (view.p.fillName) { S.profile = S.profile || {}; S.profile.name = view.p.fillName; }
+  S.profile = S.profile || {};
+  if (view.p.fillName) S.profile.name = view.p.fillName;
+  if (view.p.fillProfile) Object.assign(S.profile, view.p.fillProfile);
   save();
 }
 

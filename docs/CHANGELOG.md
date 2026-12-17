@@ -1,7 +1,7 @@
 # Changelog
 
 ## Phase 16: fill-my-passport link (sw yalla-v80)
-- Personal link `#fill-passport=<name>` opens City stamps with a confirmation. On "Fill my passport" it adds all 20 city stamps (marked BY HAND, as no location confirmed them), marks every sight as visited and puts the name on the passport. Nothing changes until the visitor confirms; everything stays on the phone. 6 languages. Test: tests/phase16_check.py (CI).
+- Personal link `#fill-passport=<name>` (optional profile fields: nat, pur, who, bud, int, days, arr, acc; each checked against the allowed values) opens City stamps with a confirmation. On "Fill my passport" it adds all 20 city stamps (marked BY HAND, as no location confirmed them), marks every sight as visited and puts the name on the passport. Nothing changes until the visitor confirms; everything stays on the phone. 6 languages. Test: tests/phase16_check.py (CI).
 - Requested by the owner, who has visited all the cities. Reviews were not added on his behalf: ratings come only from the visitor in the app (D-047).
 
 ## Phase 15: 3D icons and app-wide motion (sw yalla-v79)
