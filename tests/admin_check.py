@@ -23,7 +23,12 @@ FAKE = (ROOT / 'tests' / 'fake_supabase_team.js').read_text()
 AXE = (ROOT / 'web' / 'node_modules' / 'axe-core' / 'axe.min.js').read_text()
 SHOTS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 T0 = '2026-12-1'
+import datetime as _dt
+_NOW = _dt.datetime(2026, 12, 14, 8, 0, tzinfo=_dt.timezone.utc)  # the page clock (set_fixed_time 10:00+02:00)
+_ISO = lambda h: (_NOW - _dt.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ')
 SEED = {
+    'care_requests': [{'id': 'c1aa0000-0000-4000-8000-000000000001', 'status': 'new', 'hospital': 'As-Salam', 'treatment': 'Dental implants', 'preferred_when': 'March', 'contact': '+201001112222', 'created_at': _ISO(30)}],
+    'reports': [{'id': 'r1aa0000-0000-4000-8000-000000000001', 'case_no': 'YL-1001', 'type': 'r_over', 'details': 'Asked for more', 'status': 'open', 'created_at': _ISO(2)}],
     'providers': [
         {'id': 'p-sample', 'name': 'Sample Guide', 'kind': 'guide', 'languages': ['EN'], 'price_egp': 900, 'verified': False, 'active': True, 'is_demo': True, 'rating': 0, 'reviews_count': 0},
         {'id': 'mona-guide', 'name': 'Mona Guide', 'kind': 'guide', 'languages': ['EN', 'AR'], 'price_egp': 1200, 'verified': False, 'active': False, 'is_demo': False, 'rating': 0, 'reviews_count': 0},
@@ -62,7 +67,7 @@ SEED = {
         {'id': 2, 'user_id': 'u-tourist-1', 'booking_id': None, 'points': -20, 'reason': 'team_adjust', 'note': 'Booking was <b>refunded</b> in cash.', 'created_by': 'mona@yalla.example', 'created_at': T0 + '3T12:00:00Z'}],
     'booking_commissions': [{'booking_id': 'b1', 'provider_id': 'omar-driver', 'commission_pct': 10, 'base_egp': 1500, 'commission_egp': 150, 'charged': False, 'created_at': T0 + '4T07:00:00Z'}],
 }
-TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'tips', 'msgs', 'points', 'providers', 'reviews', 'errors']
+TABS = ['overview', 'sos', 'reports', 'care', 'bookings', 'apps', 'docs', 'tips', 'msgs', 'alerts', 'points', 'providers', 'reviews', 'errors']
 fails, leaks = [], []
 
 def check(cond, msg):
@@ -271,6 +276,28 @@ async def main():
         check((await rpcs(pg, 'review_tip'))[-1] == {'p_id': 13, 'p_decision': 'hide', 'p_note': 'Outdated: the ticket office moved.'}, 'hide tip args')
         tv = await pg.inner_text('#tv')
         check('Shown to visitors (1)' in tv and 'Outdated: the ticket office moved.' in tv, 'hidden tip moves to closed list with reason')
+        # ---------- Phase 11: owners, reply-by, alerts ----------
+        check('past the reply-by time' in await pg.inner_text('main'), 'late warning shown (care request from 30 h ago)')
+        await tabto(pg, 'care')
+        tv = await pg.inner_text('#tv')
+        check('Late by' in tv, 'care request shows late')
+        await pg.fill('[data-owner="care"]', 'Mona'); await pg.press('[data-owner="care"]', 'Tab'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'team_assign_case'))[-1] == {'p_kind': 'care', 'p_ref': 'c1aa0000-0000-4000-8000-000000000001', 'p_owner': 'Mona'}, 'assign owner args')
+        await tabto(pg, 'reports')
+        check('Reply by' in await pg.inner_text('#tv'), 'fresh complaint shows reply-by time')
+        await tabto(pg, 'alerts')
+        await pg.fill('#al-te', 'x'); await pg.fill('#al-be', 'Closed for an event today.'); await pg.click('#al-ok'); await pg.wait_for_timeout(250)
+        check('Title: 3 to 90' in await pg.inner_text('#al-st'), 'alert title validation message')
+        await pg.fill('#al-te', 'Egyptian Museum closed today'); await pg.select_option('#al-lv', 'closure'); await pg.fill('#al-pl', 'tahrir'); await pg.select_option('#al-ci', 'cairo')
+        await pg.click('#al-ok'); await pg.wait_for_timeout(300)
+        args = (await rpcs(pg, 'team_post_alert'))[-1]
+        check(args['p_level'] == 'closure' and args['p_place'] == 'tahrir' and args['p_city'] == 'cairo' and args['p_hours'] == 24, f'post alert args {args}')
+        tv = await pg.inner_text('#tv')
+        check('Posted.' in tv and 'Showing' in tv and 'Egyptian Museum closed today' in tv, 'alert listed as showing')
+        n_axe += await axe(pg, 'alerts tab after posting')
+        await pg.click('[data-alwd="1"]'); await pg.wait_for_timeout(300)
+        check('Withdrawn' in await pg.inner_text('#tv'), 'alert withdrawn')
+        if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-alerts-1280.png'), full_page=True)
         # ---------- visitor messages (Phase 10 team chat) ----------
         check('Unread visitor messages 1' in ' '.join((await pg.inner_text('.kpis')).split()), 'KPI unread messages = 1')
         await tabto(pg, 'msgs')

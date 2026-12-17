@@ -43,6 +43,18 @@ describe('team and provider pages have a Content-Security-Policy', () => {
   });
 });
 
+describe('no inline <style> elements: style-src-elem has no unsafe-inline (Phase 11)', () => {
+  test.each(['index.html', 'admin.html', 'provider.html'])('%s', f => {
+    const html = f === 'index.html' ? readFileSync(resolve(__dirname, '..', 'index.html'), 'utf8') : read(f);
+    const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
+    const elem = (csp.match(/style-src-elem ([^;]+)/) || [])[1] || '';
+    expect(elem).toContain("'self'");
+    expect(elem).not.toContain("'unsafe-inline'");
+    expect(csp).toMatch(/style-src-attr 'unsafe-inline'/);
+    expect(html).not.toMatch(/<style[\s>]/i);
+  });
+});
+
 describe('CSV export cells (CSV injection)', () => {
   test('formulas become text', () => {
     expect(csvCell('=HYPERLINK("http://x","y")')).toBe('"\'=HYPERLINK(""http://x"",""y"")"');

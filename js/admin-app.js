@@ -28,6 +28,7 @@ let panel = null;   // { type: 'rejectDoc' | 'rejectApp' | 'unverify' | 'approve
 // Loyalty look-up (kept across renders; not reloaded by auto-refresh so a look-up is audited once per request).
 let pts = { q: '', acct: null, hist: [], state: 'idle', msg: '' };
 let chat = { open: null, rows: [], draft: '', busy: false, msg: '' }; // Phase 10 team chat: open thread (visitor account id)
+let alertMsg = ''; // Phase 11 alerts form status
 
 function captcha() {
   if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
@@ -61,7 +62,7 @@ async function start() {
   document.getElementById('who').textContent = u.email; const out = document.getElementById('out'); out.hidden = false; out.onclick = async () => { await sb.auth.signOut(); login(); };
   await load(); render();
   sb.channel('team').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sos_events' }, async () => { toast('New SOS!'); await load(); if (!panel) render(); }).subscribe();
-  setInterval(async () => { if (paused || panel) return; await load(); render(); }, 30000);
+  setInterval(async () => { const ae = document.activeElement; if (paused || panel || (ae && root.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) return; await load(); render(); }, 30000);
 }
 
 async function load() {
@@ -69,9 +70,9 @@ async function load() {
   const [s, r, b, a, v, c, p, pp, er, dc, cm, tp] = await Promise.all([q('sos_events'), q('reports'), q('bookings'), q('provider_applications'), q('reviews'), q('care_requests'),
     sb.from('providers').select('*').order('name'), sb.from('provider_private').select('*'), sb.from('client_errors').select('*').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(ERR_LIMIT), q('provider_documents', 'created_at', 500), q('booking_commissions', 'created_at', 500), q('community_tips', 'created_at', 500)]);
   const priv = (pp && pp.data) || [];
-  const th = await sb.rpc('team_threads');
+  const [th, ow, al] = await Promise.all([sb.rpc('team_threads'), sb.from('case_owners').select('*'), sb.rpc('team_alerts_list')]);
   if (chat.open) { const tt = await sb.rpc('team_thread', { p_user: chat.open }); chat.rows = (tt && tt.data) || chat.rows; }
-  D = { threads: (th && th.data) || [], sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [], care: c.data || [],
+  D = { owners: (ow && ow.data) || [], alerts: (al && al.data) || [], threads: (th && th.data) || [], sos: s.data || [], reports: r.data || [], bookings: b.data || [], apps: a.data || [], reviews: v.data || [], care: c.data || [],
     providers: (p.data || []).map(x => Object.assign({}, x, priv.find(y => y.provider_id === x.id) || {}, { id: x.id })),
     errors: (er && er.data) || [], docs: (dc && dc.data) || [], comms: (cm && cm.data) || [], tips: (tp && tp.data) || [] };
 }
@@ -114,7 +115,47 @@ function docChips(a) {
 
 const ERR_NOTE = 'Errors come from visitors’ apps: at most 5 per visit and at most 60 a minute for everyone are kept, for 30 days. They hold the message, file and line, app version, screen and browser — no account, name or location. This page shows when something breaks; it does not show whether the site is reachable.';
 const TOPIC_NAME = { general: 'General', trip: 'Trip help', booking: 'Booking', medical: 'Health', safety: 'Safety' };
+// Phase 11 (D-038): who owns each case and by when the first reply is due. Targets match what the app promises.
+const SLA_H = { report: 24, care: 24, chat: 24 };
+const ownerOf2 = (kind, ref) => ((D.owners || []).find(o => o.kind === kind && o.ref === String(ref)) || {}).owner || '';
+const ownerCell = (kind, ref) => `<input class="own" data-owner="${kind}" data-ref="${esc(ref)}" value="${esc(ownerOf2(kind, ref))}" maxlength="40" placeholder="Unassigned" aria-label="Owner" list="team-names">`;
+function dueInfo(fromIso, kind, open) {
+  if (!open || !fromIso) return null;
+  const due = new Date(fromIso).getTime() + SLA_H[kind] * 3600000, left = due - Date.now();
+  return { due, late: left < 0, left };
+}
+function dueCell(fromIso, kind, open) {
+  const d = dueInfo(fromIso, kind, open); if (!d) return '<span class="muted xs">—</span>';
+  const h = Math.floor(Math.abs(d.left) / 3600000), m = Math.floor(Math.abs(d.left) % 3600000 / 60000);
+  return d.late ? `<span class="late">Late by ${h ? h + ' h ' : ''}${m} min</span>` : `<span class="xs">Reply by ${when(new Date(d.due).toISOString())}<br><span class="muted">${h} h ${m} min left</span></span>`;
+}
+function lateCases() {
+  const n = (D.reports || []).filter(x => x.status === 'open' && (dueInfo(x.created_at, 'report', true) || {}).late).length
+    + (D.care || []).filter(x => x.status === 'new' && (dueInfo(x.created_at, 'care', true) || {}).late).length
+    + (D.threads || []).filter(x => x.unread > 0 && (dueInfo(x.last_at, 'chat', true) || {}).late).length;
+  return n;
+}
+const teamNames = () => `<datalist id="team-names">${[...new Set((D.owners || []).map(o => o.owner))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+const ALERT_LEVEL = { info: 'Information', warning: 'Warning', closure: 'Closure' };
+const CITIES = ['', 'cairo', 'giza', 'luxor', 'aswan', 'alexandria', 'hurghada', 'sharm', 'siwa'];
+const ALERT_CODE = { not_allowed: 'Not allowed: your account is not on the team list.', bad_level: 'Choose a type.', bad_title: 'Title: 3 to 90 characters (Arabic too, if you fill it).', bad_body: 'Message: 3 to 400 characters (Arabic too, if you fill it).', bad_hours: 'Choose how long it shows.', bad_place: 'Place id: lowercase letters, numbers, - or _ (e.g. pyramids).', bad_city: 'Choose a city from the list.', rate_limited: 'Too many alerts in the last hour (30). Wait a little.', not_found: 'Already withdrawn.' };
 const VIEWS = {
+  alerts: () => {
+    const A = D.alerts || [], now = Date.now();
+    const on = a => !a.withdrawn_at && new Date(a.ends_at).getTime() > now;
+    return `<h2 class="h">Alerts for visitors</h2><p class="xs muted">Short notices shown on the app's Home screen (and on a place's page when you give its id), always with the time posted. Use them for closures, road or transport problems and weather warnings. Write only what the team has checked; say where the information comes from in the message.</p>
+    <form id="al-form" class="panel" style="margin-bottom:16px"><div class="grid">
+     <div><label for="al-lv">Type</label><select id="al-lv">${Object.entries(ALERT_LEVEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+     <div><label for="al-h">Show for</label><select id="al-h">${[[3, '3 hours'], [6, '6 hours'], [12, '12 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week'], [720, '30 days']].map(([h, l]) => `<option value="${h}"${h === 24 ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+     <div><label for="al-te">Title in English</label><input id="al-te" maxlength="90" required></div>
+     <div><label for="al-ta">Title in Arabic (optional)</label><input id="al-ta" maxlength="90" dir="rtl"></div>
+     <div><label for="al-be">Message in English</label><textarea id="al-be" rows="3" maxlength="400" required></textarea></div>
+     <div><label for="al-ba">Message in Arabic (optional)</label><textarea id="al-ba" rows="3" maxlength="400" dir="rtl"></textarea></div>
+     <div><label for="al-pl">Place id (optional, e.g. pyramids)</label><input id="al-pl" maxlength="60" autocomplete="off" pattern="[a-z0-9_-]{1,60}"></div>
+     <div><label for="al-ci">City (optional)</label><select id="al-ci">${CITIES.map(c => `<option value="${c}">${c || '— any —'}</option>`).join('')}</select></div></div>
+     <div class="row"><button class="btn" type="submit" id="al-ok">Post alert</button><span class="msg" role="status" id="al-st">${esc(alertMsg)}</span></div></form>` +
+     (A.length ? `<table><tr><th>Posted</th><th>Type</th><th>Title</th><th>Place / city</th><th>Shows until</th><th>State</th><th class="acts"></th></tr>${A.map(a => `<tr><td>${when(a.created_at)}<div class="xs muted">${esc(a.posted_by || '')}</div></td><td>${tag(ALERT_LEVEL[a.level] || a.level)}</td><td><b dir="auto">${esc(a.title_en)}</b><div class="xs" dir="auto">${esc(a.body_en)}</div>${a.title_ar ? `<div class="xs" dir="rtl">${esc(a.title_ar)}</div>` : ''}</td><td>${esc(a.place_key || '—')} / ${esc(a.city || '—')}</td><td>${when(a.ends_at)}</td><td>${a.withdrawn_at ? 'Withdrawn' : on(a) ? '<b>Showing</b>' : 'Ended'}</td><td class="acts">${on(a) ? `<button class="btn sec sm" data-alwd="${a.id}">Withdraw</button>` : ''}</td></tr>`).join('')}</table>` : `<div class="empty">No alerts yet.</div>`);
+  },
   msgs: () => {
     const T = D.threads || [];
     if (chat.open) {
@@ -126,10 +167,10 @@ const VIEWS = {
       <p><button class="btn" id="msg-send" ${chat.busy ? 'disabled' : ''}>Send reply</button> <span id="msg-st" role="status">${esc(chat.msg)}</span></p>`;
     }
     return `<h2 class="h">Visitor messages (${T.length})</h2><p class="xs muted">Visitors write from “Chat with the Yalla team”. New messages also arrive as phone notifications in the ntfy app (without the text). The app tells visitors there is no 24-hour cover yet.</p>` +
-      (T.length ? `<table><tr><th>Last message</th><th>Account</th><th>Topic</th><th>Text</th><th>Unread</th><th class="acts"></th></tr>${T.map(x => `<tr><td>${when(x.last_at)}</td><td>${esc(String(x.thread_ref))}${x.guest ? ' <span class="tag">guest</span>' : ''}</td><td>${tag(TOPIC_NAME[x.last_topic] || x.last_topic)}</td><td><div dir="auto" class="tlast">${esc(x.last_body)}</div></td><td>${x.unread ? `<b>${x.unread}</b>` : '0'}</td><td class="acts"><button class="btn sm" data-msgopen="${esc(x.thread_user)}">Open</button></td></tr>`).join('')}</table>` : '<div class="empty">No visitor messages yet.</div>');
+      (T.length ? `${teamNames()}<table><tr><th>Last message</th><th>Account</th><th>Topic</th><th>Text</th><th>Unread</th><th>Owner</th><th>First reply</th><th class="acts"></th></tr>${T.map(x => `<tr><td>${when(x.last_at)}</td><td>${esc(String(x.thread_ref))}${x.guest ? ' <span class="tag">guest</span>' : ''}</td><td>${tag(TOPIC_NAME[x.last_topic] || x.last_topic)}</td><td><div dir="auto" class="tlast">${esc(x.last_body)}</div></td><td>${x.unread ? `<b>${x.unread}</b>` : '0'}</td><td>${ownerCell('chat', x.thread_user)}</td><td>${dueCell(x.last_at, 'chat', x.unread > 0)}</td><td class="acts"><button class="btn sm" data-msgopen="${esc(x.thread_user)}">Open</button></td></tr>`).join('')}</table>` : '<div class="empty">No visitor messages yet.</div>');
   },
   sos: () => D.sos.length ? `<table><tr><th>When</th><th>Status</th><th>Location</th><th>Language</th><th>Booking</th><th>Seen</th></tr>${D.sos.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('sos_events', x.id, x.status, ['new', 'contacted', 'closed'], 'SOS status')}</td><td>${x.lat ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}">Open map</a> <span class="xs muted">±${x.accuracy_m || '?'} m</span>` : '<span class="muted">No location shared</span>'}</td><td>${esc(x.language)}</td><td class="xs muted">${esc(x.booking_local_id || '—')}</td><td>${x.acknowledged_at ? `<span class="xs muted">${when(x.acknowledged_at)}</span>` : `<button class="btn sm" data-ack="${esc(x.id)}">I’m handling it</button>${x.escalations ? `<div class="xs" style="color:#B42318">re-alerted ${x.escalations}×</div>` : ''}`}</td></tr>`).join('')}</table>` : `<div class="empty">No SOS alerts.</div>`,
-  reports: () => D.reports.length ? `<table><tr><th>Case</th><th>Status</th><th>Problem</th><th>Details</th><th>When</th></tr>${D.reports.map(x => `<tr><td><b>${esc(x.case_no)}</b></td><td>${sel('reports', x.id, x.status, ['open', 'in_progress', 'refunded', 'resolved'], 'Complaint status')}</td><td>${esc(REPORT_TYPES[x.type] || x.type)}</td><td>${esc(x.details) || '<span class="muted">—</span>'}</td><td>${when(x.created_at)}</td></tr>`).join('')}</table>` : `<div class="empty">No complaints.</div>`,
+  reports: () => D.reports.length ? `${teamNames()}<table class="docs"><tr><th>Case</th><th>Status</th><th>Owner</th><th>First reply</th><th>Problem</th><th>Details</th><th>When</th></tr>${D.reports.map(x => `<tr><td><b>${esc(x.case_no)}</b></td><td data-l="Status">${sel('reports', x.id, x.status, ['open', 'in_progress', 'refunded', 'resolved'], 'Complaint status')}</td><td data-l="Owner">${ownerCell('report', x.id)}</td><td data-l="First reply">${dueCell(x.created_at, 'report', x.status === 'open')}</td><td data-l="Problem">${esc(REPORT_TYPES[x.type] || x.type)}</td><td data-l="Details">${esc(x.details) || '<span class="muted">—</span>'}</td><td data-l="When">${when(x.created_at)}</td></tr>`).join('')}</table>` : `<div class="empty">No complaints.</div>`,
   bookings: () => { const cm = Object.fromEntries(D.comms.map(c => [c.booking_id, c]));
     return D.bookings.length ? `<table><tr><th>When booked</th><th>Status</th><th>Service</th><th>Price</th><th>Date</th><th>Commission (not charged)</th></tr>${D.bookings.map(x => `<tr><td>${when(x.created_at)}</td><td>${sel('bookings', x.id, x.status, ['confirmed', 'accepted', 'declined', 'started', 'completed', 'reported', 'cancelled'], 'Booking status')}</td><td><b>${esc(x.title)}</b><div class="xs muted">${esc(x.subtitle)}</div></td><td>${egp(x.total_egp)}</td><td>${x.scheduled_for ? when(x.scheduled_for) : '<span class="muted">now</span>'}</td><td>${cm[x.id] ? `${egp(cm[x.id].commission_egp)} <span class="xs muted">(${Number(cm[x.id].commission_pct)} %)</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</table><p class="xs muted">Commission is recorded for the team only and is never charged: online payments are not set up.</p>` : `<div class="empty">No bookings yet.</div>`; },
   docs: () => {
@@ -162,7 +203,7 @@ const VIEWS = {
       `<h2 class="h">Shown to visitors (${approved.length})</h2>` + (approved.length ? `<table class="docs">${head}${approved.map(t => row(t, `<button class="btn sec sm" data-hidetip="${esc(t.id)}">Hide…</button>`)).join('')}</table>` : '<div class="empty">None yet.</div>') +
       `<h2 class="h">Not approved or hidden</h2>` + (closed.length ? `<table class="docs">${head}${closed.map(t => row(t, '')).join('')}</table>` : '<div class="empty">None yet.</div>');
   },
-  care: () => D.care.length ? `<table><tr><th>Received</th><th>Status</th><th>Hospital</th><th>Treatment</th><th>When</th><th>Contact</th></tr>${D.care.map(x => { const c = x.contact || ''; const ph = c.replace(/[^\d+]/g, ''); const link = c.includes('@') ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : `<a href="tel:${esc(ph)}">${esc(c)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a>`; return `<tr><td>${when(x.created_at)}</td><td>${sel('care_requests', x.id, x.status, ['new', 'contacted', 'quoted', 'booked', 'closed'], 'Care request status')}</td><td>${esc(x.hospital)}</td><td>${esc(x.treatment)}</td><td>${esc(x.preferred_when) || '—'}</td><td>${link}</td></tr>`; }).join('')}</table>` : `<div class="empty">No care requests yet. Visitors send them from Care → Request quote.</div>`,
+  care: () => D.care.length ? `${teamNames()}<table class="docs"><tr><th>Received</th><th>Status</th><th>Owner</th><th>First reply</th><th>Hospital</th><th>Treatment</th><th>When</th><th>Contact</th></tr>${D.care.map(x => { const c = x.contact || ''; const ph = c.replace(/[^\d+]/g, ''); const link = c.includes('@') ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : `<a href="tel:${esc(ph)}">${esc(c)}</a><br><a class="xs" target="_blank" rel="noopener" href="https://wa.me/${esc(ph.replace('+', ''))}">WhatsApp</a>`; return `<tr><td>${when(x.created_at)}</td><td data-l="Status">${sel('care_requests', x.id, x.status, ['new', 'contacted', 'quoted', 'booked', 'closed'], 'Care request status')}</td><td data-l="Owner">${ownerCell('care', x.id)}</td><td data-l="First reply">${dueCell(x.created_at, 'care', x.status === 'new')}</td><td data-l="Hospital">${esc(x.hospital)}</td><td data-l="Treatment">${esc(x.treatment)}</td><td data-l="When">${esc(x.preferred_when) || '—'}</td><td data-l="Contact">${link}</td></tr>`; }).join('')}</table>` : `<div class="empty">No care requests yet. Visitors send them from Care → Request quote.</div>`,
   points: () => {
     const a = pts.acct;
     const form = `<form id="lf" role="search" aria-label="Look up a visitor’s points" class="lookup"><label for="lq">Visitor’s account email or account id (exact)</label><div class="lrow"><input id="lq" type="search" value="${esc(pts.q)}" autocomplete="off" maxlength="320" spellcheck="false" aria-describedby="lq-h"><button class="btn" type="submit">Look up</button></div>
@@ -224,9 +265,9 @@ function render() {
   const rev = D.reviews.length ? (D.reviews.reduce((a, x) => a + x.stars, 0) / D.reviews.length).toFixed(1) : '—';
   const k = (id, label, num, alert) => `<button class="kpi ${alert ? 'alert' : ''}" data-tab="${id}"><span class="l">${label}</span><span class="n">${num}</span></button>`;
   root.innerHTML = `<main><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('tips', 'Tips to check', n.tips)}${k('msgs', 'Unread visitor messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0), (D.threads || []).some(x => x.unread))}${k('reviews', 'Average rating', rev)}</div>
-  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['msgs', 'Messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0)], ['points', 'Loyalty points'], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['msgs', 'Messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0)], ['alerts', 'Alerts for visitors', (D.alerts || []).filter(a => !a.withdrawn_at && new Date(a.ends_at) > new Date()).length], ['points', 'Loyalty points'], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
   <div class="tabs" style="margin-top:0"><input id="fq" placeholder="Filter this table…" aria-label="Filter this table" value="${esc(filterQ)}" class="filter"><button class="tab" id="csv">⬇ CSV</button><button class="tab" id="prt">Print</button><button class="tab ${paused ? 'on' : ''}" id="pz">${paused ? '▶ Resume auto-refresh' : 'Pause auto-refresh'}</button></div>
-  <div id="tv">${VIEWS[tab]()}</div><p class="xs muted" style="margin-top:14px">Keys: R refresh. Updates every 30 seconds unless paused or a form is open. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
+  ${lateCases() ? `<p class="latebar" role="alert">${lateCases()} case${lateCases() > 1 ? 's are' : ' is'} past the reply-by time (complaints, care requests, messages). Assign an owner and reply.</p>` : ''}<div id="tv">${VIEWS[tab]()}</div><p class="xs muted" style="margin-top:14px">Keys: R refresh. Updates every 30 seconds unless paused or a form is open. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
   afterRender();
   const f = document.querySelector('#lp, #rn, #ap-egp'); if (f) f.focus();
 }
@@ -297,8 +338,20 @@ function wire() {
     if ((e.key === 'r' || e.key === 'R') && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !panel) { await load(); render(); toast('Updated'); }
   });
   root.addEventListener('input', e => { if (e.target.id === 'fq') { filterQ = e.target.value; afterRender(); } if (e.target.id === 'lq') pts.q = e.target.value; });
-  root.addEventListener('submit', e => { if (e.target.id === 'lf') { e.preventDefault(); lookup(document.getElementById('lq').value); } });
+  root.addEventListener('submit', async e => {
+    if (e.target.id === 'lf') { e.preventDefault(); lookup(document.getElementById('lq').value); return; }
+    if (e.target.id === 'al-form') {
+      e.preventDefault(); const v = id => (document.getElementById(id) || {}).value || '';
+      const b = document.getElementById('al-ok'); b.disabled = true;
+      const r = await rpcCode('team_post_alert', { p_level: v('al-lv'), p_title_en: v('al-te'), p_body_en: v('al-be'), p_hours: Number(v('al-h')),
+        p_title_ar: v('al-ta') || null, p_body_ar: v('al-ba') || null, p_place: v('al-pl').trim() || null, p_city: v('al-ci') || null });
+      alertMsg = r.startsWith('ok:') ? 'Posted. Visitors see it the next time the app checks (within a few minutes).' : (ALERT_CODE[r] || 'Not posted: ' + r);
+      if (r.startsWith('ok:')) { await load(); render(); } else { b.disabled = false; const st = document.getElementById('al-st'); if (st) st.textContent = alertMsg; }
+    }
+  });
   root.addEventListener('change', async e => {
+    const ow = e.target.closest('[data-owner]');
+    if (ow) { const r = await rpcCode('team_assign_case', { p_kind: ow.dataset.owner, p_ref: ow.dataset.ref, p_owner: ow.value.trim() }); toast(r === 'ok' ? (ow.value.trim() ? 'Owner saved.' : 'Owner removed.') : 'Not saved: ' + r); if (r === 'ok') await load(); return; }
     const pe = e.target.closest('[data-provemail]');
     if (pe) { const v = pe.value.trim().toLowerCase() || null; if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return toast('Check the email address'); const { data: res, error } = await sb.rpc('admin_set_provider_email', { p_provider: pe.dataset.provemail, p_email: v }); toast(error ? error.message : res === 'ok' ? (v ? 'Linked. The provider can now sign in at provider.html (their email must be confirmed)' : 'Unlinked') : res === 'email_in_use' ? 'That email is already linked to another provider' : 'Not saved: ' + res); return; }
     const vf = e.target.closest('[data-verify]');
@@ -326,6 +379,8 @@ function wire() {
   root.addEventListener('click', async e => {
     const a = e.target.closest('[data-ack]');
     if (a) { a.disabled = true; const { data, error } = await sb.rpc('ack_sos', { p_id: a.dataset.ack }); toast(error ? error.message : data === 'ok' ? 'Marked as seen. The visitor’s alert stops escalating.' : 'Not saved: ' + data); if (!error && data === 'ok') { const x = D.sos.find(y => y.id === a.dataset.ack); if (x) { x.acknowledged_at = new Date().toISOString(); x.status = 'contacted'; } render(); } else a.disabled = false; return; }
+    const wd = e.target.closest('[data-alwd]');
+    if (wd) { wd.disabled = true; const r = await rpcCode('team_withdraw_alert', { p_id: Number(wd.dataset.alwd) }); toast(r === 'ok' ? 'Withdrawn. It disappears from the app at its next check.' : (ALERT_CODE[r] || r)); await load(); render(); return; }
     const rg = e.target.closest('[data-range]'); if (rg) { range = +rg.dataset.range; render(); return; }
     if (e.target.id === 'pz') { paused = !paused; render(); return; }
     if (e.target.id === 'prt') { window.print(); return; }

@@ -4,7 +4,7 @@
 const W = window;
 const db = W.__fakeDb;
 db.users = db.users || []; db.loyalty_ledger = db.loyalty_ledger || [];
-const TABLES = ['sos_events', 'reports', 'bookings', 'provider_applications', 'reviews', 'care_requests', 'providers', 'provider_private', 'client_errors', 'provider_documents', 'booking_commissions', 'community_tips'];
+const TABLES = ['sos_events', 'reports', 'bookings', 'provider_applications', 'reviews', 'care_requests', 'providers', 'provider_private', 'client_errors', 'provider_documents', 'booking_commissions', 'community_tips', 'case_owners'];
 for (const t of TABLES) db[t] = db[t] || [];
 const calls = W.__calls || (W.__calls = []);
 const ok = data => Promise.resolve({ data, error: null });
@@ -56,6 +56,25 @@ function rpc(name, a) {
       .sort((a, b) => (a.last_at < b.last_at ? 1 : -1)));
   }
   if (name === 'team_thread') { const ms = db.chat.filter(m => m.thread_user === a.p_user); ms.forEach(m => { if (m.sender === 'visitor') m.read = true; }); return ok(JSON.parse(JSON.stringify(ms))); }
+  // Phase 11 alerts and case owners (rules proven by supabase/tests/phase11_test.sql)
+  db.alerts = db.alerts || [];
+  if (name === 'team_alerts_list') return ok(JSON.parse(JSON.stringify(db.alerts)).reverse());
+  if (name === 'team_post_alert') {
+    const te = String(a.p_title_en || '').trim(), be = String(a.p_body_en || '').trim();
+    if (!['info', 'warning', 'closure'].includes(a.p_level)) return ok('bad_level');
+    if (te.length < 3 || te.length > 90) return ok('bad_title'); if (be.length < 3 || be.length > 400) return ok('bad_body');
+    if (!(a.p_hours >= 1 && a.p_hours <= 720)) return ok('bad_hours'); if (a.p_place && !/^[a-z0-9_-]{1,60}$/.test(a.p_place)) return ok('bad_place');
+    const r = { id: db.alerts.length + 1, level: a.p_level, title_en: te, title_ar: a.p_title_ar, body_en: be, body_ar: a.p_body_ar, place_key: a.p_place, city: a.p_city,
+      created_at: new Date().toISOString(), ends_at: new Date(Date.now() + a.p_hours * 3600000).toISOString(), withdrawn_at: null, posted_by: 'team@example.com' };
+    db.alerts.push(r); return ok('ok:' + r.id);
+  }
+  if (name === 'team_withdraw_alert') { const r = db.alerts.find(x => x.id === a.p_id && !x.withdrawn_at); if (!r) return ok('not_found'); r.withdrawn_at = new Date().toISOString(); return ok('ok'); }
+  if (name === 'team_assign_case') {
+    const o = String(a.p_owner || '').trim(); if (o.length > 40) return ok('bad_owner');
+    db.case_owners = db.case_owners.filter(x => !(x.kind === a.p_kind && x.ref === a.p_ref));
+    if (o) db.case_owners.push({ kind: a.p_kind, ref: a.p_ref, owner: o, set_at: new Date().toISOString() });
+    return ok('ok');
+  }
   if (name === 'team_reply') {
     const b = String(a.p_body || '').trim(); if (!b) return ok('empty'); if (b.length > 1000) return ok('too_long');
     const last = db.chat.filter(m => m.thread_user === a.p_user).pop(); if (!last) return ok('no_thread');

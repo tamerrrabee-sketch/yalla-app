@@ -29,6 +29,7 @@ import { install_trip_1 } from '../views/trip.js';
 import { install_explore_1 } from '../views/explore.js';
 import { install_place_1, install_place_2 } from '../views/place.js';
 import { install_help_1 } from '../views/help.js';
+import { install_alerts_1 } from '../views/alerts.js'; // Phase 11: team alerts, inbox, notifications
 import { install_tools_1 } from '../views/tools.js';
 import { install_before_1, install_before_2 } from '../views/before.js';
 import { install_packing_1, install_packing_2 } from '../views/packing.js';
@@ -160,6 +161,7 @@ V.eat=__lazyView('eat',()=>import('../views/eat.js').then(m=>m.install_eat_1()))
 V.stay=__lazyView('stay',()=>import('../views/stay.js').then(m=>m.install_stay_1()));
 V.care=__lazyView('care',()=>import('../views/care.js').then(m=>m.install_care_1()));
 install_help_1();
+install_alerts_1();
 V.join=__lazyView('join',()=>import('../views/join.js').then(m=>m.install_join_1()));
 V.rate=__lazyView('rate',()=>import('../views/rate.js').then(m=>m.install_rate_1()));
 V.privacy=__lazyView('privacy',()=>import('../views/privacy.js').then(m=>m.install_privacy_1()));
@@ -501,7 +503,7 @@ install_data_1();
 function applyDisp(){const h=document.documentElement;h.classList.toggle('y-hc',!!S.hc);h.classList.toggle('y-rm',!!S.rm);h.classList.toggle('y-er',!!S.er)}applyDisp();
 install_display_1();
 V.keys=__lazyView('keys',()=>import('../views/keys.js').then(m=>m.install_keys_1()));
-const SEARCH_TOOLS=[['saferide','srT'],['fakecall','fcT'],['embassy','ebT'],['plans','plT'],['before','bgT'],['packing','pkT'],['ramadan','rmT'],['metro','mtT'],['transit','gaT'],['shopping','shT'],['passport','ppT'],['journal','jnT'],['meds','mdT'],['excards','ecT'],['alarm','alT'],['ecard','ecardT'],['split','splitT'],['budget','bdT'],['bargain','bgnT'],['nearby','nbT'],['distance','dsT'],['hotelloc','hlocT'],['favs','favT'],['units','unT'],['numbers','numT'],['bigtext','bigT'],['water','waT'],['stats','stT'],['data','dataT'],['display','dispT'],['keys','kbT'],['guides','guidesT'],['visa','qa_visa'],['price','qa_price'],['care','qa_care'],['bookings','bookingsT'],['settings','settings']];
+const SEARCH_TOOLS=[['medplan','md8T'],['inbox','in8T'],['saferide','srT'],['fakecall','fcT'],['embassy','ebT'],['plans','plT'],['before','bgT'],['packing','pkT'],['ramadan','rmT'],['metro','mtT'],['transit','gaT'],['shopping','shT'],['passport','ppT'],['journal','jnT'],['meds','mdT'],['excards','ecT'],['alarm','alT'],['ecard','ecardT'],['split','splitT'],['budget','bdT'],['bargain','bgnT'],['nearby','nbT'],['distance','dsT'],['hotelloc','hlocT'],['favs','favT'],['units','unT'],['numbers','numT'],['bigtext','bigT'],['water','waT'],['stats','stT'],['data','dataT'],['display','dispT'],['keys','kbT'],['guides','guidesT'],['visa','qa_visa'],['price','qa_price'],['care','qa_care'],['bookings','bookingsT'],['settings','settings']];
 function searchResults(q){q=(q||'').toLowerCase().trim();if(!q)return '';const hit=s=>String(s).toLowerCase().includes(q);
  const pl=Object.keys(PLACES).filter(k=>hit(PLACES[k].en+' '+PLACES[k].ar+' '+L(PLACES[k])+' '+L(PLACES[k].area))).map(plRow);
  const tlz=SEARCH_TOOLS.filter(([v,k])=>hit(t(k))).map(([v,k])=>`<button class="list-item" data-act="go" data-v="${v}"><div style="flex:1" class="b">${t(k)}</div></button>`);
@@ -759,7 +761,7 @@ window.addEventListener('unhandledrejection',e=>{if(LIVE.errN++>=5||!window.YC||
 
 // ---------------- v8: real content beyond Cairo ----------------
 Object.assign(PLACES,data_PLACES_1);
-Object.assign(COORDS,{"karnak":[25.7188,32.6573],"luxortemple":[25.6995,32.6391],"kings":[25.7402,32.6014],"hatshepsut":[25.7383,32.6066],"philae":[24.0255,32.8844],"abusimbel":[22.3372,31.6258],"nubia":[24.0786,32.8888],"bibalex":[31.2089,29.9092],"qaitbay":[31.2138,29.8855],"alexmuseum":[31.201,29.9131],"saqqara":[29.8713,31.2165],"rasmohammed":[27.729,34.254],"bluehole":[28.5722,34.5372],"stcatherine":[28.5559,33.9759]});
+Object.assign(COORDS,{"komombo":[24.4521,32.9284],"karnak":[25.7188,32.6573],"luxortemple":[25.6995,32.6391],"kings":[25.7402,32.6014],"hatshepsut":[25.7383,32.6066],"philae":[24.0255,32.8844],"abusimbel":[22.3372,31.6258],"nubia":[24.0786,32.8888],"bibalex":[31.2089,29.9092],"qaitbay":[31.2138,29.8855],"alexmuseum":[31.201,29.9131],"saqqara":[29.8713,31.2165],"rasmohammed":[27.729,34.254],"bluehole":[28.5722,34.5372],"stcatherine":[28.5559,33.9759]});
 HOSP.splice(0,HOSP.length,...data_HOSP_3);
 Object.assign(PLANS,{"pl5":[[["karnak","06:30"],["luxortemple","17:00"]],[["kings","06:30"],["hatshepsut","10:30"]]],"pl6":[[["abusimbel","08:00"]],[["philae","07:30"],["nubia","11:00"]]],"pl7":[[["qaitbay","10:00"],["alexmuseum","12:30"],["bibalex","15:00"]]]});
 const CITY_KEYS=["cairo", "luxor", "aswan", "alex", "sinai"];
@@ -808,6 +810,7 @@ function plansV9(){return topbar(t('plT'))+`<main class="stack"><div class="smal
 V.city=__lazyView('city',()=>import('../views/city.js').then(m=>m.install_city_1()));
 V.ask=__lazyView('ask',()=>import('../views/ask.js').then(m=>m.install_ask_1()));
 V.team=__lazyView('team',()=>import('../views/team.js').then(m=>m.install_team_1()));
+V.medplan=__lazyView('medplan',()=>import('../views/medplan.js').then(m=>m.install_medplan_1()));
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;
  if(a==='x9Ics'){tripIcs();return}
  else if(a==='x9Rem'){S.rem9=!S.rem9;save();if(S.rem9&&window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{}).then(()=>render());render();rem9Tick();return}
@@ -1001,7 +1004,7 @@ document.addEventListener('change',e=>{if(e.target&&/^md-/.test(e.target.id)){S.
 (function(){if(!S.langChosen){const nl=(navigator.language||'en').slice(0,2);if(LANGS[nl]&&nl!==S.lang&&!S.onboarded){S.lang=nl}S.langChosen=true;save()}if(!['en','ar'].includes(S.lang))loadLang(S.lang).then(render).catch(()=>{S.lang='en';render()})})();
 loadTripData();
 window.dispatchEvent(new Event('yalla-app-ready'));
-export { tripIcs9, ask8Bar, safetyHow, src8, ratesInfo, fmtWhen8, CITY_IMG, CITY_KEYS, COORDS, ECAR, FAIR, FOOD, GAR, GG, GUIDES, HOSP, L, LANGS, LIVE, LOCALE, LOGO, LSHORT, NAT, NOTES, NUMS, PHOTOS, PHR, PHRASES, PLACES, PLANS, RATES, RIDES, S, SEARCH_TOOLS, SIGHTS, SIGNS, STAYS, SYM, T3, TM, TZS, UCONV, V, _vBefore, _vBig, _vBudget, _vData, _vDisp, _vPack, _vPlace, _vRam, acctCard, appendMain, badges, bullets, canCancel, cityOf, cityWx, codeOf, conv, daysToRamadan, demoTag, distKm, dshort, eaDigits, egp, embRow, emc, esc, fileSize, fmtWhen, gGuide, goldCard, heroV9, hm, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, isOpen, kmBetween, legChip, loadEmb, loadHijri, loadNearby, loadSun, minWhen, nearRail, nowCard, openBadge, pCard, plRow, placeChips, placeMore, planLink, plansV9, prBar, profHero, prog, qiblaBearing, recentToolsRow, render, save, searchResults, seasonCard, spCta, stLabel, steps, storiesV10, sugRail, sunCard, t, thumbBg, tickerV12, tl, todayCard2, toolsMore, toolsV6, topbar, tripClosed, tripDate, tripExtras, tripHeroV10, tripHijri, trustV9, view, wxIcon };
+export { cairoToUtc, dlFile, toast, go, tripIcs9, ask8Bar, safetyHow, src8, ratesInfo, fmtWhen8, CITY_IMG, CITY_KEYS, COORDS, ECAR, FAIR, FOOD, GAR, GG, GUIDES, HOSP, L, LANGS, LIVE, LOCALE, LOGO, LSHORT, NAT, NOTES, NUMS, PHOTOS, PHR, PHRASES, PLACES, PLANS, RATES, RIDES, S, SEARCH_TOOLS, SIGHTS, SIGNS, STAYS, SYM, T3, TM, TZS, UCONV, V, _vBefore, _vBig, _vBudget, _vData, _vDisp, _vPack, _vPlace, _vRam, acctCard, appendMain, badges, bullets, canCancel, cityOf, cityWx, codeOf, conv, daysToRamadan, demoTag, distKm, dshort, eaDigits, egp, embRow, emc, esc, fileSize, fmtWhen, gGuide, goldCard, heroV9, hm, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, isOpen, kmBetween, legChip, loadEmb, loadHijri, loadNearby, loadSun, minWhen, nearRail, nowCard, openBadge, pCard, plRow, placeChips, placeMore, planLink, plansV9, prBar, profHero, prog, qiblaBearing, recentToolsRow, render, save, searchResults, seasonCard, spCta, stLabel, steps, storiesV10, sugRail, sunCard, t, thumbBg, tickerV12, tl, todayCard2, toolsMore, toolsV6, topbar, tripClosed, tripDate, tripExtras, tripHeroV10, tripHijri, trustV9, view, wxIcon };
 // Lazy screens (Phase 3 step 6, generated by tools/split_web_views.mjs). __lazyAll is declared before the first stub.
 function __lazyView(name,load){let p=null;const start=()=>p||(p=load().then(()=>{if(view.name===name&&V[name]!==stub)render()},e=>{p=null;throw e}));
  const stub=()=>{start().catch(()=>{});return topbar(t('loading'))+'<main class="stack" aria-busy="true"></main>'};__lazyAll.push(start);return stub}

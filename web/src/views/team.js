@@ -19,7 +19,7 @@ const when = iso => { try { return new Date(iso).toLocaleString(undefined, { day
 export function install_team_1() {
   V.team = () => {
     const C = window.YC, on = !!(C && C.enabled && typeof C.chatSend === 'function'), p = view.p;
-    p.topic = p.topic || (p.kind && TOPICS.includes(p.kind) ? p.kind : 'general');
+    p.topic = p.topic || [p.kind, p.id].find(x => TOPICS.includes(x)) || 'general';
     if (on && state.st === 'idle') setTimeout(() => load(), 0);
     if (on && !timer) timer = setInterval(() => { if (view.name === 'team' && !document.hidden) load(true); else { clearInterval(timer); timer = null; } }, 30000);
     const head = `<p class="note8" role="note">${ic('users', 'currentColor', 20)}<span>${t('tc8D')}</span></p>

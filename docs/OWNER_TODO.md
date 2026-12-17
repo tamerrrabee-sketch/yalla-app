@@ -26,3 +26,8 @@ Claude cannot do these: they need your identity, passwords, money or legal signa
 | 11 | **Privacy: who is responsible + a contact email** | Privacy page can say how to ask for data deletion; store forms | Give Claude the legal name (company or person), country and a privacy email to print on the Privacy page (see docs/LEGAL_REVIEW.md) |
 | 12 | **Privacy: how long to keep data + a lawyer's check** | Retention rules in code; launch checklist item | Decide how long bookings, SOS events and rejected providers' documents are kept (error reports already 30 days); have a lawyer check against Egypt's data protection law 151/2020 and GDPR (docs/LEGAL_REVIEW.md) |
 | 13 | Cancellation window (D-022) | Terms and app agree | Terms now say: cancel in the app up to 24 hours before (what the app does). Tell Claude if you prefer "any time before the service starts" |
+
+## Phase 11 additions (17 Dec 2026)
+- **Phone notifications when the app is closed (optional):** needs a web-push key pair stored as a Supabase secret and a small Supabase Edge Function. Claude can prepare the code; you create the key in Supabase yourself (never paste keys in chat).
+- **Team names for case owners:** decide who owns complaints, care requests and chats, and use the same short names in the dashboard.
+- **Who may post alerts:** only team accounts in the `admins` table can; agree that alerts state where the information comes from.

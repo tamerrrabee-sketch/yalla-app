@@ -275,6 +275,30 @@ else {
     const { data, error } = await sb.rpc('my_team_messages');
     return error ? { ok: false } : { ok: true, rows: data || [] };
   };
+  // Phase 11 (D-037, D-039): team alerts (anyone), unread team replies (no read marking), memories backup (full accounts).
+  YC.alerts = async () => {
+    const { data, error } = await sb.rpc('active_alerts');
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.unreadTeam = async () => {
+    if (!YC.user) return { ok: false };
+    const { data, error } = await sb.rpc('my_unread_team');
+    const r = Array.isArray(data) ? data[0] : data;
+    return error || !r ? { ok: false } : { ok: true, n: r.unread || 0, last: r.last_at || null };
+  };
+  YC.memPush = async (visited, favs) => {
+    if (!jbUser()) return { ok: false, code: 'full_account_required' };
+    const { data, error } = await sb.rpc('save_my_memories', { p_visited: visited, p_favs: favs });
+    return error ? { ok: false, code: 'error' } : data === 'ok' ? { ok: true } : { ok: false, code: String(data) };
+  };
+  YC.memPull = async () => {
+    if (!jbUser()) return { ok: false, code: 'full_account_required' };
+    const { data, error } = await sb.rpc('my_memories');
+    if (error) return { ok: false, code: 'error' };
+    const r = Array.isArray(data) ? data[0] : data;
+    return { ok: true, row: r ? { visited: r.visited || [], favs: r.favs || [], at: r.updated_at } : null };
+  };
+  YC.canBackup = () => !!jbUser();
   YC.chatSend = async (body, topic) => {
     const u = await ensureUser(); if (!u) return { ok: false, code: 'sign_in_required' };
     const { data, error } = await sb.rpc('send_team_message', { p_body: body, p_topic: topic || 'general' });
@@ -358,7 +382,7 @@ else {
     const { data, error } = await sb.from('providers').select('*').eq('active', true).order('rating', { ascending: false });
     if (error || !data || !data.length) return;
     window.YallaApp.setGuides(data.map(p => ({ id: p.id, name: p.name, ar: p.name_ar || p.name, f: !!p.female, langs: p.languages || [],
-      rating: Number(p.rating) || 0, n: p.reviews_count || 0, price: p.price_egp, demo: !!p.is_demo,
+      rating: Number(p.rating) || 0, n: p.reviews_count || 0, price: p.price_egp, demo: !!p.is_demo, verified: !!p.verified && !p.is_demo,
       svc: { en: p.service_en, ar: p.service_ar || p.service_en }, bio: { en: p.bio_en || '', ar: p.bio_ar || p.bio_en || '' } })));
   }
 

@@ -30,3 +30,8 @@ input,textarea,select{border-color:#DCD2BF}
 #msg-reply{width:100%;max-width:720px}
 .tlast{max-width:420px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 @media(max-width:600px){.tlast{max-width:none}}
+/* Phase 11: case owners, reply-by times, alerts */
+.own{width:120px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.late{color:var(--sos);font-weight:700}
+.latebar{background:var(--sos-l);color:var(--sos);border:1px solid #F4C7C3;border-radius:10px;padding:10px 12px;font-weight:600;margin:0 0 12px}
+#al-form textarea,#al-form input,#al-form select{width:100%}

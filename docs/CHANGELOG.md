@@ -1,5 +1,16 @@
 # Changelog
 
+## 17 Dec 2026 — Phase 11: alerts, inbox, medical visit planner, owners and reply-by, memories backup (branch `phase-11-more`, sw `yalla-v75`, not live)
+- Team alerts (migration `20261217_04`): the team posts closures, road problems and weather warnings from the dashboard (**Alerts for visitors** tab); the app shows them on Home and on the named place, closures first, always "From the Yalla team · posted …"; they expire on their own (1 h–30 days) or are withdrawn.
+- Case owners and reply-by (migration `20261217_05`): complaints, care requests and team chats get an owner and a 24-hour first-reply target; late cases are highlighted and counted at the top of the dashboard. Complaint wording no longer promises a reply "within 1 hour".
+- Inbox (`inbox` screen, Help and Home): team replies (counted without marking them read, migration `20261217_06`), booking updates and alerts; phone notifications while Yalla is open or in the background (no server push yet — needs a push key, OWNER_TODO).
+- Medical visit planner (`medplan`, from Care): appointments → days arranged around them (leave 90 min early, two rest days after surgery, short step-free visits otherwise), documents checklist, Arabic hospital phrases, appointments calendar file (Cairo time), links to the medical desk, team chat and 123. No medical advice.
+- Back up passport stamps and saved places to a confirmed account (migration `20261217_06`, table `user_memories`); restore adds, never removes. *Delete my data* now also removes memories and case owners.
+- Guides show the Verified shield only when the database marks them verified.
+- Official prices checked Dec 2026 on egymonuments.gov.eg / Ahram: Giza 700 (08:00–16:00), GEM 1,830 (from 1 Nov 2026), Cairo Citadel 550, Karnak 600, Valley of the Kings 750, Philae 550, Abu Simbel 750 (1,200 on 22 Feb / 22 Oct); new places Kom Ombo (450, incl. Crocodile Museum) and Sharm El-Sheikh Museum (200).
+- Security: inline `<style>` elements are now refused on all three pages (`style-src-elem` without `unsafe-inline`; inline style attributes still allowed); dashboard and provider styles moved to `css/admin-base.css`, `css/provider-base.css`.
+- Tests: SQL `phase11_test.sql` (47 TESTS PASSED lines in CI), vitest `phase11.test.ts` + CSP test, browser `tests/phase11_check.py` (incl. no CSP violations), dashboard check extended (alerts, owners, late).
+
 ## 16 Dec 2026 — Phases 4, 6 and 7 live (sw `yalla-v65`)
 Database migrations 04–14 applied to staging (all SQL tests passed there) and production (after snapshot `backup_20261216`). Live: provider services and prices, free time slots, private document upload and team approval, commission fields (not charged), loyalty points, journal cloud backup, moderated community tips, Delete my data, App health dashboard. See PHASE4/6/7 logs and reports.
 
