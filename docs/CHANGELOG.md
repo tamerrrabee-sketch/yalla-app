@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 13: private city-stamp passport (sw yalla-v77)
+- New screen "City stamps" (My Egypt passport): one stamp for each of 20 Egyptian cities (Cairo, Giza, Alexandria, Rosetta, Fayoum, Luxor, Edfu, Kom Ombo, Aswan, Abu Simbel, Hurghada, El Gouna, Marsa Alam, Sharm El Sheikh, Dahab, Saint Catherine, Siwa, Bahariya, Port Said, Ismailia), each with its own ink, shape and drawing, the city name in the visitor's language and Arabic (English on Arabic phones) and the date.
+- Ways to earn a stamp: "Stamp the city I'm in" (location read once, only the city and date kept), stamping a place of that city, or adding it by hand (marked BY HAND). Stamps can be removed. "Save passport image" makes a PNG to keep or share.
+- Private: stays on this phone only; not in the cloud backup. Labelled as a keepsake, not an official travel document.
+- Opened from My Egypt passport (place stamps) and from search. 6 languages. Tests: web/test/phase13.test.ts, tests/phase13_check.py (CI).
+
 ## 17 Dec 2026 — Phase 12: Discover Egypt and photo guides (branch `phase-12-visual`, sw `yalla-v76`)
 - Home: dark **Discover Egypt** band with 8 large photo cards (owner photos): four new guides and four destinations.
 - New guide screens (`story`): **Red Sea reefs**, **Siwa Oasis**, **Nile cruises**, **Egyptian dishes** — full-photo header, key facts, guidance, galleries, Arabic phrases and links to places; 6 languages.

@@ -347,3 +347,32 @@ html.dark .md8a input{background:#132A31}
 html.dark .st12in{color:var(--ink)}html.dark .st12ar{color:#A9D9D2}
 @media(min-width:1024px){.st12h{margin:-28px 0 0;border-radius:28px;min-height:520px;padding:22px 28px 28px}.st12f{margin:0;border-radius:20px}.st12gal{margin:0;padding:0}.st12fig{flex-basis:46%}}
 .wkd.on>.xs{opacity:1!important;color:#fff!important}
+/* Phase 13: private city-stamp passport */
+.cp13c{border-radius:18px;padding:8px;color:#F5ECD9;background:#073F3D repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 2px,transparent 2px 7px);box-shadow:0 10px 26px rgba(7,63,61,.22)}
+.cp13cf{border:1.5px solid #C99A43;border-radius:12px;padding:18px 16px 14px;box-shadow:inset 0 0 0 4px #073F3D,inset 0 0 0 5px rgba(201,154,67,.55);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.cp13e{color:#C99A43;display:grid;place-items:center}
+.cp13t{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em;color:#F5ECD9}
+.cp13d{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:4px 0 0;padding-top:10px;border-top:1px solid rgba(201,154,67,.45)}
+.cp13d dt{font-size:12px;opacity:.85}.cp13d dd{margin:2px 0 0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.cp13p{margin:2px 0 0;font-size:12.5px;line-height:1.5;opacity:.92;display:flex;gap:6px;align-items:flex-start;text-align:start}
+.cp13p svg{flex:none;margin-top:2px}
+.cp13here{display:flex;align-items:center;justify-content:center;gap:8px}
+.cp13empty{line-height:1.5}
+.cp13pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px;border-radius:18px;background:#FBF6EC repeating-radial-gradient(circle at 50% -40%,transparent 0 13px,rgba(201,138,46,.08) 13px 14px);border:1px solid #E9E0CF}
+@media(min-width:600px){.cp13pg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:18px}}
+.cp13st{border:none;background:none;padding:6px;aspect-ratio:1;display:grid;place-items:center;border-radius:14px;color:#56636A;cursor:pointer}
+.cp13st svg{width:100%;height:auto;transform:rotate(var(--rot));display:block}
+.cp13st.sel{outline:2px dashed #8C6620;outline-offset:-2px}
+.cp13st:focus-visible{outline:3px solid #073F3D;outline-offset:-3px}
+.cp13st.new svg{animation:cp13in .42s cubic-bezier(.2,1.5,.4,1)}
+@keyframes cp13in{from{transform:rotate(var(--rot)) scale(1.45);opacity:0}to{transform:rotate(var(--rot)) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.cp13st.new svg{animation:none}}
+.cp13ph{width:86%;aspect-ratio:1;border:1.5px dashed rgba(16,36,43,.28);border-radius:50%;display:grid;place-content:center;gap:3px;text-align:center;padding:8px;font-size:13px;font-weight:600;line-height:1.25;color:#46535A;overflow-wrap:anywhere}
+.cp13ph small{font-size:11px;font-weight:400;color:#56636A}
+.cp13s{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;padding:14px;border-radius:16px;background:#FBF6EC;border:1px solid #E9E0CF;color:#10242B}
+.cp13s h2{margin:0;font-size:18px}.cp13sb{display:flex;flex-direction:column;gap:8px;min-width:0}.cp13sv svg{width:100%;height:auto;display:block}
+.cp13s .muted{color:#56636A}
+html.dark .cp13pg{background-color:#EDE3CC;border-color:#D8CBAE}html.dark .cp13s{background:#EDE3CC;border-color:#D8CBAE}
+.cp13tz{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:none;border-radius:16px;background:#073F3D;color:#F5ECD9;text-align:start;cursor:pointer}
+.cp13tzb{color:#C99A43;display:grid;place-items:center;flex:none}.cp13tzt{display:flex;flex-direction:column;flex:1;min-width:0;font-size:13px}.cp13tzt b{font-size:15px}
+.cp13tzo{flex:none;font-size:13px;font-weight:600;padding:6px 10px;border:1px solid #C99A43;border-radius:999px;color:#F5ECD9}

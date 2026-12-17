@@ -1,6 +1,7 @@
 /* Extracted from index.html by tools/extract_web.py (Phase 3, D-001). Legacy app code, unchanged except: data literals in src/data/, screens in src/views/. */
 import data_T from '../data/T.json';
 import data_T3 from '../data/T3.json';
+import data_CITYPASS from '../data/CITYPASS.json';
 import data_T5 from '../data/T5.json';
 import data_T6 from '../data/T6.json';
 import data_T7 from '../data/T7.json';
@@ -553,7 +554,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(e.key==='t'||e.key==='T')go('tools');else if(e.key==='s'||e.key==='S')go('settings');else if(e.key==='/'){e.preventDefault();go('search');setTimeout(()=>{const i=document.getElementById('srch-q');if(i)i.focus()},50)}});
 
 // ---------------- v6: 100 more features ----------------
-['trips','packCustom','todoCustom','pins','phFav','recentTools'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});['visitedAt','prate','dayNames'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={}});
+['trips','packCustom','todoCustom','pins','phFav','recentTools'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});['visitedAt','prate','dayNames','cityStamps'].forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]={}});
 const appendMain=(h,x)=>{const i=h.lastIndexOf('</main>');return i<0?h+x:h.slice(0,i)+x+h.slice(i)};
 const ARSPEAK=(txt,rate)=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);const vs=speechSynthesis.getVoices();u.voice=vs.find(v=>/^ar-EG/i.test(v.lang))||vs.find(v=>/^ar/i.test(v.lang))||null;u.lang=u.voice?u.voice.lang:'ar-EG';u.rate=rate||.85;speechSynthesis.speak(u)}catch(_){toast(t('noArVoice'))}};
 const fileSize=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
@@ -710,7 +711,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
  case 'xTripDel':S.trips.splice(+d.i,1);save();render();break;
  case 'xRate':S.prate[d.id]=S.prate[d.id]===+d.n?0:+d.n;save();render();break;
  case 'xCopyC':{const c=COORDS[d.id];if(c&&navigator.clipboard)navigator.clipboard.writeText(c.join(', ')).then(()=>toast(t('copied')));break}
- case 'xVisit':if(S.visited.includes(d.id))S.visitedAt[d.id]=Date.now();else delete S.visitedAt[d.id];save();break;
+ case 'xVisit':if(S.visited.includes(d.id)){S.visitedAt[d.id]=Date.now();cityAuto(d.id)}else delete S.visitedAt[d.id];save();break;
  case 'xSafe':{const p=emc();if(p)openOut('https://wa.me/'+p+'?text='+encodeURIComponent(t('imSafeMsg')));else{toast(t('srNeedContact'));go('settings')}break}
  case 'xLocNow':sendLoc(t('srMsgNow'));break;
  case 'xOffline':{const files=[...Object.keys(PHOTOS).flatMap(k=>['photos/'+k+'.webp','photos/'+k+'-t.webp']),...['fr','de','ru','zh'].map(l=>'lang/'+l+'.json'),'icons/og.jpg','icons/qr.png','admin.html'];toast(t('nbLoading'));Promise.all(files.map(f=>fetch(f).then(r=>r.ok?1:0).catch(()=>0))).then(r=>toast(t('offDone',{n:r.reduce((a,b)=>a+b,0)})));break}
@@ -744,7 +745,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el)return;
  if(el.id==='accent'){S.accent=+el.value;save();applyLook()}
  if(el.dataset&&el.dataset.xdisp6){S[el.dataset.xdisp6]=el.checked;save();if(el.dataset.xdisp6==='autoDark'&&!el.checked)render();applyLook()}
  if(el.dataset&&el.dataset.xpin){const v=el.dataset.xpin,i=S.pins.indexOf(v);el.checked?(i<0&&S.pins.push(v)):(i>=0&&S.pins.splice(i,1));save()}
- if(el.dataset&&el.dataset.xchk==='visit'){const k=el.dataset.i;if(el.checked)S.visitedAt[k]=Date.now();else delete S.visitedAt[k];save()}});
+ if(el.dataset&&el.dataset.xchk==='visit'){const k=el.dataset.i;if(el.checked){S.visitedAt[k]=Date.now();cityAuto(k)}else delete S.visitedAt[k];save()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='pin-in')e.preventDefault()});
 
 // ---------------- v7: real provider bookings ----------------
@@ -812,6 +813,9 @@ V.ask=__lazyView('ask',()=>import('../views/ask.js').then(m=>m.install_ask_1()))
 V.team=__lazyView('team',()=>import('../views/team.js').then(m=>m.install_team_1()));
 V.medplan=__lazyView('medplan',()=>import('../views/medplan.js').then(m=>m.install_medplan_1()));
 V.story=__lazyView('story',()=>import('../views/story.js').then(m=>m.install_story_1()));
+// Phase 13: private city stamps (screen "citypass"); stamping a place also stamps its city, on this phone only
+const CITYPASS=data_CITYPASS;V.citypass=__lazyView('citypass',()=>import('../views/citypass.js').then(m=>m.install_citypass_1()));SEARCH_TOOLS.push(['citypass','cpT']);
+function cityAuto(k){const c=CITYPASS.place[k];if(!c||!S.visited.includes(k))return;if(!S.cityStamps||typeof S.cityStamps!=='object')S.cityStamps={};if(S.cityStamps[c])return;S.cityStamps[c]={d:Date.now(),how:'place'};save();const C=CITYPASS.cities.find(x=>x.k===c);setTimeout(()=>toast(t('cpAlso',{c:C.n[S.lang]||C.n.en})),400)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;
  if(a==='x9Ics'){tripIcs();return}
  else if(a==='x9Rem'){S.rem9=!S.rem9;save();if(S.rem9&&window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{}).then(()=>render());render();rem9Tick();return}
@@ -880,7 +884,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
  else if(a==='xSpBuild'){if(!p.cities.length){toast(t('spNeedCity'));return}p.st='busy';p.sure=0;render();window.scrollTo(0,0);setTimeout(()=>{if(view.name!=='planner')return;p.res=planBuild(p.days,p.cities,p.pace);p.st='done';render();window.scrollTo(0,0)},1500)}
  else if(a==='xSpEdit'){p.st=null;render()}
  else if(a==='xSpLoad'){if(!p.sure&&S.itin.some(x=>x.length)){p.sure=1;render();return}S.itin=(p.res||[]).map(d=>d.map(x=>({id:x.id,time:x.time})));if(!S.itin.length)S.itin=[[]];save();toast(t('plDone'));stack=[];view={name:'trip',p:{}};render();window.scrollTo(0,0)}
- else if(a==='xStamp'){const i=S.visited.indexOf(d.id);if(i<0){S.visited.push(d.id);try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(_){}}else S.visited.splice(i,1);save();render()}
+ else if(a==='xStamp'){const i=S.visited.indexOf(d.id);if(i<0){S.visited.push(d.id);cityAuto(d.id);try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(_){}}else S.visited.splice(i,1);save();render()}
  else if(a==='xVoice'){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return;try{const r=new R();r.lang={en:'en-US',ar:'ar-EG',fr:'fr-FR',de:'de-DE',ru:'ru-RU',zh:'zh-CN'}[S.lang]||'en-US';r.interimResults=false;r.maxAlternatives=1;el.classList.add('on');toast(t('vListen'));r.onresult=ev=>{const q=(ev.results[0][0].transcript||'').trim().slice(0,60);if(q)go('explore',{q})};r.onend=()=>el.classList.remove('on');r.onerror=()=>el.classList.remove('on');r.start()}catch(_){}}});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.mnode');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go('city',{id:g.dataset.id})}});
 document.addEventListener('input',e=>{if(e.target.id==='sp-days'){view.p.days=+e.target.value;const l=document.getElementById('sp-dn');if(l)l.textContent=e.target.value}});
@@ -1005,7 +1009,7 @@ document.addEventListener('change',e=>{if(e.target&&/^md-/.test(e.target.id)){S.
 (function(){if(!S.langChosen){const nl=(navigator.language||'en').slice(0,2);if(LANGS[nl]&&nl!==S.lang&&!S.onboarded){S.lang=nl}S.langChosen=true;save()}if(!['en','ar'].includes(S.lang))loadLang(S.lang).then(render).catch(()=>{S.lang='en';render()})})();
 loadTripData();
 window.dispatchEvent(new Event('yalla-app-ready'));
-export { cairoToUtc, dlFile, toast, go, tripIcs9, ask8Bar, safetyHow, src8, ratesInfo, fmtWhen8, CITY_IMG, CITY_KEYS, COORDS, ECAR, FAIR, FOOD, GAR, GG, GUIDES, HOSP, L, LANGS, LIVE, LOCALE, LOGO, LSHORT, NAT, NOTES, NUMS, PHOTOS, PHR, PHRASES, PLACES, PLANS, RATES, RIDES, S, SEARCH_TOOLS, SIGHTS, SIGNS, STAYS, SYM, T3, TM, TZS, UCONV, V, _vBefore, _vBig, _vBudget, _vData, _vDisp, _vPack, _vPlace, _vRam, acctCard, appendMain, badges, bullets, canCancel, cityOf, cityWx, codeOf, conv, daysToRamadan, demoTag, distKm, dshort, eaDigits, egp, embRow, emc, esc, fileSize, fmtWhen, gGuide, goldCard, heroV9, hm, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, isOpen, kmBetween, legChip, loadEmb, loadHijri, loadNearby, loadSun, minWhen, nearRail, nowCard, openBadge, pCard, plRow, placeChips, placeMore, planLink, plansV9, prBar, profHero, prog, qiblaBearing, recentToolsRow, render, save, searchResults, seasonCard, spCta, stLabel, steps, storiesV10, sugRail, sunCard, t, thumbBg, tickerV12, tl, todayCard2, toolsMore, toolsV6, topbar, tripClosed, tripDate, tripExtras, tripHeroV10, tripHijri, trustV9, view, wxIcon };
+export { CITYPASS, cairoToUtc, dlFile, toast, go, tripIcs9, ask8Bar, safetyHow, src8, ratesInfo, fmtWhen8, CITY_IMG, CITY_KEYS, COORDS, ECAR, FAIR, FOOD, GAR, GG, GUIDES, HOSP, L, LANGS, LIVE, LOCALE, LOGO, LSHORT, NAT, NOTES, NUMS, PHOTOS, PHR, PHRASES, PLACES, PLANS, RATES, RIDES, S, SEARCH_TOOLS, SIGHTS, SIGNS, STAYS, SYM, T3, TM, TZS, UCONV, V, _vBefore, _vBig, _vBudget, _vData, _vDisp, _vPack, _vPlace, _vRam, acctCard, appendMain, badges, bullets, canCancel, cityOf, cityWx, codeOf, conv, daysToRamadan, demoTag, distKm, dshort, eaDigits, egp, embRow, emc, esc, fileSize, fmtWhen, gGuide, goldCard, heroV9, hm, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, isOpen, kmBetween, legChip, loadEmb, loadHijri, loadNearby, loadSun, minWhen, nearRail, nowCard, openBadge, pCard, plRow, placeChips, placeMore, planLink, plansV9, prBar, profHero, prog, qiblaBearing, recentToolsRow, render, save, searchResults, seasonCard, spCta, stLabel, steps, storiesV10, sugRail, sunCard, t, thumbBg, tickerV12, tl, todayCard2, toolsMore, toolsV6, topbar, tripClosed, tripDate, tripExtras, tripHeroV10, tripHijri, trustV9, view, wxIcon };
 // Lazy screens (Phase 3 step 6, generated by tools/split_web_views.mjs). __lazyAll is declared before the first stub.
 function __lazyView(name,load){let p=null;const start=()=>p||(p=load().then(()=>{if(view.name===name&&V[name]!==stub)render()},e=>{p=null;throw e}));
  const stub=()=>{start().catch(()=>{});return topbar(t('loading'))+'<main class="stack" aria-busy="true"></main>'};__lazyAll.push(start);return stub}
