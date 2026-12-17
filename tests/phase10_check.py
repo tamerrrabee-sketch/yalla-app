@@ -29,6 +29,7 @@ CONFIRMED = "{ id: 'u1', email: 'v@example.com', is_anonymous: false, email_conf
 GUEST = "{ id: 'g1', is_anonymous: true }"
 
 async def axe(pg, what):
+    [await pg.wait_for_timeout(100) for _ in range(30) if await pg.evaluate("!!document.getElementById('app') && document.getElementById('app').classList.contains('enter')")]  # enter-done: let the screen entrance finish
     await pg.evaluate(AXE)
     v = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>v.id+' '+v.nodes[0].target))")
     check(not v, f'axe {what}: {v}')

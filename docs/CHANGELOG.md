@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 15: 3D icons and app-wide motion (sw yalla-v79)
+- Whole-app scan (16 screens, phone, desktop, dark, Arabic). Fixed: the Inbox icon (bell) was never defined, so its tile was blank; Home shortcuts left one tile alone on a second row on big screens; the trust tiles on Home squeezed their text on phones.
+- 3D icon tiles everywhere icons sit in tiles: glossy, lit from the top, with thickness and a soft shadow; they tilt toward the pointer and press in when tapped. Colours by meaning: coral safety, gold money and ideas, blue getting around, green planning, Nile teal the rest. "Right now" icons get the same finish.
+- Motion: screens slide in with a short stagger (only when the screen changes), tiles pop in, a soft ripple where you press, cards lift under the pointer, the chosen bottom-bar tab pops, the gold ring of the destination circles turns on hover, section markers settle in, buttons press in.
+- All motion is off for visitors who ask for reduced motion. Tests: tests/phase15_check.py (CI); accessibility checks wait for the entrance to finish.
+
 ## Phase 14: cinematic Home hero (sw yalla-v78)
 - Home hero redesigned: the city photo now fills the card (right side on wide screens, top on phones) behind the text, framed by a gold arch of light that draws in once, with a soft sun glow and turning light rays, a slow camera drift, drifting gold dust and a gentle tilt with the mouse.
 - Enhanced hero photos for all five cities: full-resolution originals (1920 px) from Wikimedia Commons, polished for local contrast, warmth on stone and sand, a deeper clear sky and sharper detail; sized 820 px for phones and 1440 px for big screens. Credit line now says "Colours enhanced by Yalla" (6 languages).

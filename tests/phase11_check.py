@@ -38,6 +38,7 @@ CSP_SEEN = {}
 async def axe(pg, what):
     # axe-core itself adds a <style> element while it runs; violations raised during the axe run are the tool's, not the app's
     seen = CSP_SEEN.get(id(pg)); n = len(seen) if seen is not None else 0
+    [await pg.wait_for_timeout(100) for _ in range(30) if await pg.evaluate("!!document.getElementById('app') && document.getElementById('app').classList.contains('enter')")]  # enter-done: let the screen entrance finish
     await pg.evaluate(AXE)
     v = await pg.evaluate("axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}).then(r=>r.violations.map(v=>v.id+' '+v.nodes[0].target))")
     check(not v, f'axe {what}: {v}')

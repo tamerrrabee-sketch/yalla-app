@@ -434,3 +434,70 @@ html.dark .h14{background:radial-gradient(90% 60% at 80% 0%,#0E4E4A 0%,transpare
 @media(min-width:1000px){.h14scrim{background:linear-gradient(90deg,#073F3D 0%,rgba(7,63,61,.86) 16%,rgba(7,63,61,.35) 34%,rgba(7,63,61,0) 52%),linear-gradient(0deg,rgba(7,63,61,.45) 0%,rgba(7,63,61,0) 30%)}[dir=rtl] .h14scrim{background:linear-gradient(270deg,#073F3D 0%,rgba(7,63,61,.86) 16%,rgba(7,63,61,.35) 34%,rgba(7,63,61,0) 52%),linear-gradient(0deg,rgba(7,63,61,.45) 0%,rgba(7,63,61,0) 30%)}.h14 .h8act .btn{padding:0 22px;font-size:15px}}
 @media(min-width:1000px){.h14img{object-position:38% 58%}[dir=rtl] .h14img{object-position:64% 58%}}
 [dir=rtl] .h14rays{transform-origin:32% 32%;background:repeating-conic-gradient(from 0deg at 32% 32%,rgba(255,232,180,.09) 0deg 3deg,rgba(255,232,180,0) 3deg 13deg);-webkit-mask:radial-gradient(circle at 32% 32%,#000 0,rgba(0,0,0,.6) 18%,transparent 46%);mask:radial-gradient(circle at 32% 32%,#000 0,rgba(0,0,0,.6) 18%,transparent 46%)}
+/* Phase 15: 3D icon tiles. Glossy, lit from the top-left, with a visible thickness and a soft ground shadow.
+   Colour family follows the icon's meaning: coral = safety, gold = money and ideas, sky = getting around,
+   palm = planning, Nile teal = everything else. The glyph is always light on the tile. */
+#app .qa>svg:first-child,#app .ask8bar>svg:first-child,#app .trust .tr svg,#app .i3{
+ width:48px!important;height:48px!important;padding:12px!important;border-radius:15px!important;stroke:var(--tg,#fff)!important;color:var(--tg,#fff)!important;stroke-width:2.1;flex:none;
+ background:
+  linear-gradient(180deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.14) 44%,rgba(255,255,255,0) 52%),
+  radial-gradient(120% 90% at 28% 12%,rgba(255,255,255,.35),rgba(255,255,255,0) 46%),
+  linear-gradient(155deg,var(--ta,#1FB3A8) 0%,var(--tb,#0B6B66) 100%)!important;
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -4px 7px rgba(0,0,0,.2),0 3px 0 var(--te,#06504B),0 9px 14px -5px var(--te,#06504B)!important;
+ transform:perspective(260px) rotateX(10deg);transform-origin:50% 100%;
+ transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .3s}
+#app .qa>svg:first-child *,#app .ask8bar>svg:first-child *,#app .trust .tr svg *,#app .i3 *{stroke:var(--tg,#fff)!important}
+#app .ask8bar>svg:first-child,#app .trust .tr svg{width:40px!important;height:40px!important;padding:9px!important;border-radius:13px!important}
+/* colour families */
+[data-i=shield],[data-i=phone],[data-i=flag],[data-i=sound],[data-i=heart],[data-i=doc],[data-i=alert],[data-i=bell],[data-i=pill],[data-i=med]{--ta:#FF8A66;--tb:#D2492A;--te:#9A3014}
+[data-i=tag],[data-i=coin],[data-i=money],[data-i=spark],[data-i=star],[data-i=bulb],[data-i=gift]{--ta:#F7CF7E;--tb:#C9902F;--te:#8E621A;--tg:#10242B}
+[data-i=map],[data-i=plane],[data-i=car],[data-i=metro],[data-i=globe],[data-i=explore],[data-i=sun],[data-i=moon],[data-i=offline],[data-i=pin]{--ta:#6CC0F5;--tb:#2C7DC6;--te:#1B568F}
+[data-i=list],[data-i=cal],[data-i=pack],[data-i=bed],[data-i=home],[data-i=share],[data-i=food],[data-i=guide],[data-i=user],[data-i=users]{--ta:#7FD493;--tb:#2F8E50;--te:#1E6236}
+#app .qa:hover>svg:first-child,#app .ask8bar:hover>svg:first-child,#app .tr:hover svg{transform:perspective(260px) rotateX(0) rotateY(-12deg) translateY(-3px) scale(1.04);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -4px 7px rgba(0,0,0,.2),0 5px 0 var(--te,#06504B),0 16px 20px -6px var(--te,#06504B)!important}
+#app .qa:active>svg:first-child,#app .ask8bar:active>svg:first-child{transform:perspective(260px) rotateX(14deg) translateY(2px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -3px 6px rgba(0,0,0,.24),0 1px 0 var(--te,#06504B),0 4px 8px -4px var(--te,#06504B)!important}
+.qa{gap:10px}
+html.dark #app .qa>svg:first-child,html.dark #app .ask8bar>svg:first-child,html.dark #app .trust .tr svg{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -4px 7px rgba(0,0,0,.25),0 3px 0 var(--te,#06504B),0 10px 18px -6px #000!important}
+/* trust tiles: icon above text so long lines don't squeeze on phones */
+@media(max-width:599px){.trust .tr{flex-direction:column;text-align:center;gap:8px;padding:12px 8px}}
+
+/* Phase 15: motion */
+@property --rr{syntax:'<length>';inherits:false;initial-value:0px}
+.rip{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,currentColor 22%,transparent) 0,color-mix(in srgb,currentColor 22%,transparent) var(--rr),transparent calc(var(--rr) + 1px));animation:yrip .6s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes yrip{from{--rr:0px;opacity:1}to{--rr:var(--d);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ /* staggered entrance on screen change */
+ #app.enter main>*{animation:yRise .55s cubic-bezier(.2,.8,.2,1) both}
+ #app.enter main>*:nth-child(2){animation-delay:.05s}#app.enter main>*:nth-child(3){animation-delay:.1s}#app.enter main>*:nth-child(4){animation-delay:.15s}
+ #app.enter main>*:nth-child(5){animation-delay:.2s}#app.enter main>*:nth-child(6){animation-delay:.25s}#app.enter main>*:nth-child(n+7){animation-delay:.3s}
+ #app.enter .tgrid>*,#app.enter .grid3>*,#app.enter .trust>*{animation:yPop .5s cubic-bezier(.2,1.4,.4,1) both}
+ #app.enter .tgrid>*:nth-child(2),#app.enter .grid3>*:nth-child(2),#app.enter .trust>*:nth-child(2){animation-delay:.06s}
+ #app.enter .tgrid>*:nth-child(3),#app.enter .grid3>*:nth-child(3),#app.enter .trust>*:nth-child(3){animation-delay:.12s}
+ #app.enter .tgrid>*:nth-child(n+4),#app.enter .grid3>*:nth-child(n+4){animation-delay:.18s}
+ #app.enter .stories>*{animation:yPop .5s cubic-bezier(.2,1.4,.4,1) both}
+ #app.enter .stories>*:nth-child(2){animation-delay:.07s}#app.enter .stories>*:nth-child(3){animation-delay:.14s}#app.enter .stories>*:nth-child(4){animation-delay:.21s}#app.enter .stories>*:nth-child(n+5){animation-delay:.28s}
+ /* the gold ring of the destination circles turns slowly on hover */
+ .sbub:hover .sring{animation:ySpinRing 2.4s linear infinite}
+ /* cards lift under the pointer */
+ .pcard,.dsc12c,.ask8bar{transition:transform .35s cubic-bezier(.2,1.2,.4,1),box-shadow .35s}
+ .pcard:hover,.ask8bar:hover{transform:translateY(-3px);box-shadow:0 14px 28px -12px rgba(16,36,43,.35)}
+ .pcard:hover img{scale:1.05}.pcard img{transition:scale .6s cubic-bezier(.2,.7,.2,1)}
+ /* bottom bar: the chosen tab's icon pops */
+ .nav button.on svg{animation:yTab .45s cubic-bezier(.2,1.6,.4,1)}
+ /* gold section markers settle in */
+ #app.enter .sec-title::before{animation:yMark .6s .2s cubic-bezier(.2,1.4,.4,1) both}
+ /* buttons press in */
+ .btn{transition:transform .15s ease,box-shadow .2s,background-color .2s}.btn:active{transform:scale(.97)}
+ /* the tool search glow drifts */
+}
+@keyframes yRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes yPop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+@property --ga{syntax:'<angle>';inherits:false;initial-value:0deg}
+.sring{background:conic-gradient(from var(--ga),#C99A43,#F6E2AE 22%,#C99A43 45%,#8C6620 70%,#C99A43)!important}
+@keyframes ySpinRing{to{--ga:360deg}}
+@keyframes yTab{0%{transform:scale(.7)}60%{transform:scale(1.18) translateY(-2px)}100%{transform:none}}
+@keyframes yMark{from{transform:scale(0) rotate(-90deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){#app .qa>svg:first-child,#app .ask8bar>svg:first-child,#app .trust .tr svg{transition:none}.rip{display:none}}
+/* Phase 15: the Home shortcuts fit one row on big screens; "Right now" icons get the same 3D finish */
+@media(min-width:1024px){body[data-view=home] main .grid3{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}
+.nowic{position:relative;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -3px 5px rgba(0,0,0,.25),0 2px 0 rgba(0,0,0,.28),0 7px 10px -5px rgba(0,0,0,.45);transform:perspective(200px) rotateX(10deg)}
+.nowic::after{content:'';position:absolute;inset:1px 1px 52% 1px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.05));pointer-events:none}
