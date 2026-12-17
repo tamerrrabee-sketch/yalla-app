@@ -232,3 +232,14 @@ html.dark .ask8m.bot{background:#132A31}
 .gmr8>span{flex:1;display:flex;flex-direction:column;gap:2px}.gmr8>span>span{font-size:12.5px;color:var(--muted)}
 .gmr8>svg:last-child{color:var(--muted)}
 html.dark .gmr8{background:#132A31}
+/* Trip reminders */
+.rem9{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff}
+html.dark .rem9{background:#132A31}
+.rem9h{display:flex;align-items:center;gap:8px}.rem9h svg{color:var(--nile)}html.dark .rem9h svg{color:var(--desert)}
+.rem9a{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.rem9a .pill{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.rem9a .pill.on{background:var(--nile)!important;color:#fff!important;border-color:var(--nile)!important}
+.rem9a .pill[disabled]{opacity:.5;cursor:not-allowed}
+.rem9 p{margin:4px 0 0;line-height:1.45}
+.linkbtn{background:none;border:none;padding:0;color:var(--nile);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+html.dark .linkbtn{color:var(--desert)}

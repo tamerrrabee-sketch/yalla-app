@@ -95,3 +95,9 @@ Logged in `docs/ITERATIONS.md`: visual redesign layers (hero, photo cards, city 
 - **Google Maps ratings**: every place page links to "Ratings and reviews on Google Maps" (labelled: ratings come from Google users, not from Yalla) plus a Google Maps pin link. No Google API key or cost; showing Google's star numbers inside Yalla would need a Places API key with billing.
 - Prepared (not applied): `supabase/migrations/20261217_01_owner_admin.sql` adds the owner's email to the team admins (+ rollback). Needs the browser to run.
 - Checks: vitest 280/280, smoke 6 languages (incl. Ask Yalla), lazy 69 screens, axe 0 (96 app + Ask Yalla light/dark/Arabic + 37 team + 48 provider), golden re-recorded (ask, help, home, place, tools).
+
+## 17 Dec 2026 — Trip reminders (branch phase-9-reminders, sw yalla-v73, awaiting go-live)
+- My Trip "Trip reminders" card: **Add all stops to my calendar** (one .ics, exact Cairo times converted to UTC, place, coordinates, hours, fee, alarm 30 min before) works with Yalla closed; **In-app reminders** (30 min before a stop, 1 h before a place closes) only while Yalla is open, once each, 8 s message + phone notification if allowed. Without an arrival date the calendar button is disabled and links to trip details.
+- The older calendar export (time-zone tag some calendars ignore, stops without a valid time) now uses the same generator.
+- Not added: offline OpenStreetMap tiles (bulk download is against their usage policy); offline photos already exist in Travel tools.
+- Checks: vitest 282/282 (`reminders.test.ts`), smoke, lazy, axe 0, golden re-recorded (My Trip only), browser test of the calendar download and an in-app reminder.

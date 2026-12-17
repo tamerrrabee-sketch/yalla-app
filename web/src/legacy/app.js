@@ -128,7 +128,7 @@ function loadTripData(){if(!S.profile.arrive)return;const ck='yalla-fc',now=Date
   if(h)use(h);else fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/EG').then(r=>r.json()).then(list=>{try{localStorage.setItem(hk,JSON.stringify(list))}catch(_){}use(list)}).catch(()=>{})})}
 const conv=n=>{const c=S.currency;if(c==='EGP')return '';const v=n*RATES[c];return '≈ '+SYM[c]+(v<10?v.toFixed(2):Math.round(v));};
 const demoTag=()=>`<span class="tag demo">${t('demo')}</span>`;
-function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+function toast(msg,ms=2400){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 function go(name,p={},push=true){if(push)stack.push(view);view={name,p};render();window.scrollTo(0,0)}
 function back(){view=stack.pop()||{name:'home',p:{}};render()}
 function setLang(l){if(!LANGS[l])l='en';loadLang(l).then(()=>{S.lang=l;save();render()}).catch(()=>toast(t('error')))}
@@ -471,7 +471,7 @@ function bargainCalc(){const a=+(document.getElementById('bg-ask')||{}).value||0
 
 // trip extras
 V.tripprint=__lazyView('tripprint',()=>import('../views/tripprint.js').then(m=>m.install_tripprint_1()));
-function tripIcs(){const a=S.profile.arrive;if(!a){toast(t('bgNoDate'));go('ob1');return}const f=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const ev=[];S.itin.forEach((day,i)=>{const d=tripDate(i).replace(/-/g,'');day.forEach((x,j)=>{if(!PLACES[x.id])return;ev.push(['BEGIN:VEVENT','UID:trip-'+i+'-'+j+'-'+x.id+'@yalla','DTSTAMP:'+f(new Date()),'DTSTART;TZID=Africa/Cairo:'+d+'T'+x.time.replace(':','')+'00','DURATION:PT2H','SUMMARY:'+L(PLACES[x.id]).replace(/[,;\\]/g,' '),'LOCATION:'+(COORDS[x.id]?COORDS[x.id].join('\\,'):''),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Yalla','END:VALARM','END:VEVENT'].join('\r\n'))})});dlFile('yalla-trip.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Yalla//EN',...ev,'END:VCALENDAR'].join('\r\n'))}
+function tripIcs(){if(!S.profile.arrive){toast(t('bgNoDate'));go('ob1');return}const ics=tripIcs9();if(!ics){toast(t('rem9Empty'));return}dlFile('yalla-trip.ics','text/calendar',ics);toast(t('rem9IcsDone'))}
 
 // places: saved, recent, distance, hotel, nearby
 const plRow=k=>`<button class="list-item" data-act="place" data-id="${k}"><div class="thumb" style="${thumbBg(k,PLACES[k].color,1)}"></div><div style="flex:1"><div class="b">${L(PLACES[k])}</div><div class="xs muted">${L(PLACES[k].area)}${openBadge(k)}</div></div></button>`;
@@ -575,12 +575,33 @@ const _go6=go;go=function(n,p,push){if(SEARCH_TOOLS.some(x=>x[0]===n)||n==='g'){
 // my trip extras
 const fullTripFees=()=>S.itin.flat().reduce((a,x)=>a+((PLACES[x.id]||{}).entry||0),0);
 function dayKmOf(items){let k=0;for(let i=1;i<items.length;i++){const v=kmBetween(items[i-1].id,items[i].id);if(v<1e8)k+=v}return k}
+// ===== Phase 9: trip reminders =====
+// Calendar reminders (.ics) work with Yalla closed; in-app reminders only while Yalla is open. The card says so.
+function cairoOffsetMin(d){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName').value;const m=p.match(/GMT([+-])(\d+)(?::(\d+))?/);return m?(m[1]==='-'?-1:1)*(+m[2]*60+ +(m[3]||0)):120}catch(_){return 120}}
+function tripDayDate(i){const a=S.profile&&S.profile.arrive;if(!a)return null;const d=new Date(a+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10)}
+function cairoToUtc(ymd,hm){const g=new Date(ymd+'T'+hm+':00Z');return new Date(g.getTime()-cairoOffsetMin(g)*60000)}
+function closeMin(k){const m=String((PLACES[k]||{}).hours||'').match(/(\d\d):(\d\d)\D+(\d\d):(\d\d)/);return m?+m[3]*60+ +m[4]:null}
+function tripIcs9(){const f=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),esc9=x=>String(x||'').replace(/[\\,;]/g,' ').replace(/\n/g,' ');const L9=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Yalla//Trip//EN','CALSCALE:GREGORIAN'];let n=0;
+ S.itin.forEach((day,i)=>{const ymd=tripDayDate(i);if(!ymd)return;day.filter(a=>PLACES[a.id]&&/^\d\d:\d\d$/.test(a.time||'')).forEach(a=>{const p=PLACES[a.id],st=cairoToUtc(ymd,a.time),en=new Date(st.getTime()+90*60000),c=COORDS[a.id];n++;
+  L9.push('BEGIN:VEVENT','UID:'+ymd+'-'+a.id+'-'+a.time.replace(':','')+'@yalla','DTSTAMP:'+f(new Date()),'DTSTART:'+f(st),'DTEND:'+f(en),'SUMMARY:'+esc9(L(p)),'LOCATION:'+esc9(p.en+', Egypt'),...(c?['GEO:'+c[0]+';'+c[1]]:[]),'DESCRIPTION:'+esc9(t('rem9IcsD',{h:p.hours||'–',f:p.entry?egp(p.entry):'–'})),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:'+esc9(L(p)),'END:VALARM','END:VEVENT')})});
+ L9.push('END:VCALENDAR');return n?L9.join('\r\n'):null}
+function rem9Card(){const has=!!(S.profile&&S.profile.arrive),on=!!S.rem9,perm=window.Notification?Notification.permission:'unsupported';
+ return `<div class="rem9"><div class="rem9h">${ic('clock','currentColor',18)}<b>${t('rem9T')}</b></div>
+ ${has?'':`<p class="xs">${t('rem9NoDate')} <button class="linkbtn" data-act="go" data-v="ob1">${t('rem9SetDate')}</button></p>`}
+ <div class="rem9a"><button class="pill" data-act="x9Ics"${has?'':' disabled'}>${ic('cal','currentColor',15)} ${t('rem9Cal')}</button><button class="pill${on?' on':''}" data-act="x9Rem" aria-pressed="${on}">${ic('clock','currentColor',15)} ${t(on?'rem9On':'rem9Off')}</button></div>
+ <p class="xs muted">${t('rem9D')}${on&&perm==='denied'?' '+t('rem9Denied'):''}${on&&perm==='unsupported'?' '+t('rem9NoNotif'):''}</p></div>`}
+function rem9Tick(){if(!S.rem9)return;const n=cairoNow(),now=n.h*60+n.m,today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});const idx=S.itin.findIndex((_,i)=>tripDayDate(i)===today);if(idx<0)return;
+ S.rem9log=S.rem9log||{};const say=(key,msg)=>{if(S.rem9log[key])return;S.rem9log[key]=1;save();toast(msg,8000);try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Yalla',{body:msg,icon:'icons/icon-192.png',tag:key})}catch(_){}};
+ S.itin[idx].forEach(a=>{const p=PLACES[a.id];if(!p||!/^\d\d:\d\d$/.test(a.time||''))return;const st=+a.time.slice(0,2)*60+ +a.time.slice(3),cl=closeMin(a.id);
+  if(st-now<=30&&st-now>=0)say(today+a.id+'s',t('rem9Soon',{p:L(p),t:a.time}));
+  if(cl!=null&&now>=st&&cl-now<=60&&cl-now>0)say(today+a.id+'c',t('rem9Close',{p:L(p),m:cl-now}))})}
+setInterval(rem9Tick,60000);setTimeout(rem9Tick,4000);
 function tripClosed(d,a){if(!PLACES[a.id]||!/^\d\d:\d\d$/.test(a.time||''))return '';const m=String(PLACES[a.id].hours||'').match(/(\d\d):(\d\d)\D+(\d\d):(\d\d)/);if(!m)return '';const c=+a.time.slice(0,2)*60+ +a.time.slice(3),o=+m[1]*60+ +m[2],e=+m[3]*60+ +m[4];const open=e>o?(c>=o&&c<e):(c>=o||c<e);return open?'':` · <b style="color:#B91C1C">${t('closedAt')}</b>`}
 function freeGaps(items){const out=[];const s=items.filter(x=>/^\d\d:\d\d$/.test(x.time)).slice().sort((a,b)=>a.time.localeCompare(b.time));for(let i=1;i<s.length;i++){const a=+s[i-1].time.slice(0,2)*60+ +s[i-1].time.slice(3)+120,b=+s[i].time.slice(0,2)*60+ +s[i].time.slice(3);if(b-a>=180){const from=s[i-1].id,used=new Set(S.itin.flat().map(x=>x.id));const near=SIGHTS().filter(k=>!used.has(k)).sort((x,y)=>kmBetween(from,x)-kmBetween(from,y))[0];out.push({a:String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0'),b:s[i].time,near})}}return out}
 function tripExtras(d){const items=S.itin[d]||[],fees=items.reduce((a,x)=>a+((PLACES[x.id]||{}).entry||0),0),km=dayKmOf(items),dt=tripDate(d),f=dt&&LIVE.fc&&LIVE.fc[dt];
  return `<div class="row wrap" style="gap:6px;margin-top:10px">${LIVE.undo?`<button class="pill" data-act="xUndo">↶ ${t('undo')}</button>`:''}<button class="pill" data-act="go" data-v="daymap">${ic('map','currentColor',14)} ${t('dayMap')}</button><button class="pill" data-act="xShareLink">${ic('share','currentColor',14)} ${t('shareLink')}</button><button class="pill" data-act="go" data-v="planqr">QR</button><button class="pill" data-act="go" data-v="trips">${t('tripsT')}</button></div>
  <input id="day-name" data-d="${d}" maxlength="40" placeholder="${t('dayName')}" value="${esc(S.dayNames[d]||'')}" style="margin-top:10px;height:40px">
- <div class="row wrap small muted" style="gap:14px;margin-top:8px"><span>${t('tripStops',{n:items.length})}</span>${fees?`<span>${t('dayFees')}: <b class="ltr">${egp(fees)}</b></span>`:''}${km?`<span>${t('dayKm')}: <b class="ltr">${km.toFixed(1)} km</b></span>`:''}<span>${t('tripTotals')}: <b class="ltr">${egp(fullTripFees())}</b></span></div><p class="est8">${src8('est',esc(t('est8T')))}<span>${t('est8D')}</span></p>
+ <div class="row wrap small muted" style="gap:14px;margin-top:8px"><span>${t('tripStops',{n:items.length})}</span>${fees?`<span>${t('dayFees')}: <b class="ltr">${egp(fees)}</b></span>`:''}${km?`<span>${t('dayKm')}: <b class="ltr">${km.toFixed(1)} km</b></span>`:''}<span>${t('tripTotals')}: <b class="ltr">${egp(fullTripFees())}</b></span></div><p class="est8">${src8('est',esc(t('est8T')))}<span>${t('est8D')}</span></p>${rem9Card()}
  ${f&&f[0]>=35?`<div class="warn" style="margin-top:8px">${t('hotDay')}</div>`:''}${freeGaps(items).map(g=>`<div class="info" style="margin-top:8px">${t('freeTime',{a:'<span class="ltr">'+g.a+'</span>',b:'<span class="ltr">'+g.b+'</span>'})}${g.near?` · <a href="#" data-act="place" data-id="${g.near}">${t('freeTry',{p:L(PLACES[g.near])})}</a>`:''}</div>`).join('')}`}
 V.daymap=__lazyView('daymap',()=>import('../views/daymap.js').then(m=>m.install_daymap_1()));
 function drawDayMap(){const el=document.getElementById('dmap'),LF=window.L;if(!el||!LF||el._done)return;el._done=1;const m=LF.map(el,{scrollWheelZoom:false}).setView([30.04,31.24],11);LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(m);
@@ -787,7 +808,9 @@ function plansV9(){return topbar(t('plT'))+`<main class="stack"><div class="smal
 V.city=__lazyView('city',()=>import('../views/city.js').then(m=>m.install_city_1()));
 V.ask=__lazyView('ask',()=>import('../views/ask.js').then(m=>m.install_ask_1()));
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;
- if(a==='xCity')go('city',{id:d.id});else if(a==='x8Map')go('explore',{mode:'map'});else if(a==='xCityExp')go('explore',{city:d.id});else if(a==='xCityMap')go('explore',{city:d.id,mode:'map'})});
+ if(a==='x9Ics'){tripIcs();return}
+ else if(a==='x9Rem'){S.rem9=!S.rem9;save();if(S.rem9&&window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{}).then(()=>render());render();rem9Tick();return}
+ else if(a==='xCity')go('city',{id:d.id});else if(a==='x8Map')go('explore',{mode:'map'});else if(a==='xCityExp')go('explore',{city:d.id});else if(a==='xCityMap')go('explore',{city:d.id,mode:'map'})});
 document.addEventListener('submit',e=>{if(e.target.matches&&e.target.matches('form[data-hq]')){e.preventDefault();const q=((document.getElementById('hq')||{}).value||'').trim().slice(0,60);go('explore',q?{q}:{})}});
 
 // ---------------- v10: stories, week weather, rates, trip summary, reveal ----------------
@@ -977,7 +1000,7 @@ document.addEventListener('change',e=>{if(e.target&&/^md-/.test(e.target.id)){S.
 (function(){if(!S.langChosen){const nl=(navigator.language||'en').slice(0,2);if(LANGS[nl]&&nl!==S.lang&&!S.onboarded){S.lang=nl}S.langChosen=true;save()}if(!['en','ar'].includes(S.lang))loadLang(S.lang).then(render).catch(()=>{S.lang='en';render()})})();
 loadTripData();
 window.dispatchEvent(new Event('yalla-app-ready'));
-export { ask8Bar, safetyHow, src8, ratesInfo, fmtWhen8, CITY_IMG, CITY_KEYS, COORDS, ECAR, FAIR, FOOD, GAR, GG, GUIDES, HOSP, L, LANGS, LIVE, LOCALE, LOGO, LSHORT, NAT, NOTES, NUMS, PHOTOS, PHR, PHRASES, PLACES, PLANS, RATES, RIDES, S, SEARCH_TOOLS, SIGHTS, SIGNS, STAYS, SYM, T3, TM, TZS, UCONV, V, _vBefore, _vBig, _vBudget, _vData, _vDisp, _vPack, _vPlace, _vRam, acctCard, appendMain, badges, bullets, canCancel, cityOf, cityWx, codeOf, conv, daysToRamadan, demoTag, distKm, dshort, eaDigits, egp, embRow, emc, esc, fileSize, fmtWhen, gGuide, goldCard, heroV9, hm, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, isOpen, kmBetween, legChip, loadEmb, loadHijri, loadNearby, loadSun, minWhen, nearRail, nowCard, openBadge, pCard, plRow, placeChips, placeMore, planLink, plansV9, prBar, profHero, prog, qiblaBearing, recentToolsRow, render, save, searchResults, seasonCard, spCta, stLabel, steps, storiesV10, sugRail, sunCard, t, thumbBg, tickerV12, tl, todayCard2, toolsMore, toolsV6, topbar, tripClosed, tripDate, tripExtras, tripHeroV10, tripHijri, trustV9, view, wxIcon };
+export { tripIcs9, ask8Bar, safetyHow, src8, ratesInfo, fmtWhen8, CITY_IMG, CITY_KEYS, COORDS, ECAR, FAIR, FOOD, GAR, GG, GUIDES, HOSP, L, LANGS, LIVE, LOCALE, LOGO, LSHORT, NAT, NOTES, NUMS, PHOTOS, PHR, PHRASES, PLACES, PLANS, RATES, RIDES, S, SEARCH_TOOLS, SIGHTS, SIGNS, STAYS, SYM, T3, TM, TZS, UCONV, V, _vBefore, _vBig, _vBudget, _vData, _vDisp, _vPack, _vPlace, _vRam, acctCard, appendMain, badges, bullets, canCancel, cityOf, cityWx, codeOf, conv, daysToRamadan, demoTag, distKm, dshort, eaDigits, egp, embRow, emc, esc, fileSize, fmtWhen, gGuide, goldCard, heroV9, hm, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, isOpen, kmBetween, legChip, loadEmb, loadHijri, loadNearby, loadSun, minWhen, nearRail, nowCard, openBadge, pCard, plRow, placeChips, placeMore, planLink, plansV9, prBar, profHero, prog, qiblaBearing, recentToolsRow, render, save, searchResults, seasonCard, spCta, stLabel, steps, storiesV10, sugRail, sunCard, t, thumbBg, tickerV12, tl, todayCard2, toolsMore, toolsV6, topbar, tripClosed, tripDate, tripExtras, tripHeroV10, tripHijri, trustV9, view, wxIcon };
 // Lazy screens (Phase 3 step 6, generated by tools/split_web_views.mjs). __lazyAll is declared before the first stub.
 function __lazyView(name,load){let p=null;const start=()=>p||(p=load().then(()=>{if(view.name===name&&V[name]!==stub)render()},e=>{p=null;throw e}));
  const stub=()=>{start().catch(()=>{});return topbar(t('loading'))+'<main class="stack" aria-busy="true"></main>'};__lazyAll.push(start);return stub}
