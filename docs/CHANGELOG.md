@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 8 premium design (sw yalla-v82, branch phase-8-premium-design)
+- Desktop: dark Nile side menu with gold highlight, wordmark and skyline; top bar with search, weather, saved, inbox, profile.
+- Home: "Your Egypt. Your way.", travel themes, destination cards, Ask Yalla card with an original lantern mascot, honest trust band.
+- Explore: photo hero with search, themes filtering real places, desktop filter panel and map card, top destinations.
+- Destination pages (Luxor fullest): new hero, section tabs, About, gallery, map card, plan panel, things to do (information only), food, tips, ratings note, more destinations. 3 new Unsplash photos.
+- Tests: tests/premium8_check.py (CI). Report: docs/PHASE8_PREMIUM_REPORT.md.
+
 ## Phase 17: visual and menu audit fixes (sw yalla-v81)
 - UX audit of menus and graphics (375/1280 px, light, dark, Arabic). Fixed: microphone in the Home search invisible in dark mode; photo credit on the Home hero cut off (it must show "Colours enhanced by Yalla"); the hero's gold arch crossed the pyramids on desktop (now fades out below the curve); "1 stops" now reads "1 stop" (singular forms in all languages); removing a city stamp now asks first (tap again, button names the city); photo credit link made a proper tap size.
 - Motion now uses only movement and fade: the press ripple scales a circle instead of redrawing a gradient; the headline shimmer and the turning ring on destination circles were removed.

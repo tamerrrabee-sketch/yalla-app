@@ -24,6 +24,9 @@ Fetched through the Unsplash API (MCP connector); each download was registered w
 | own-felucca, own-felucca2 | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Feluccas, Aswan (cruise guide, Aswan card) |
 | own-alex, own-giza, own-luxor | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | Destination cards: Alexandria, Cairo & Giza, Luxor |
 | own-cruise, own-dishes | Yalla team (owner-provided) | owner upload, rights confirmed by owner 17 Dec 2026 | **Illustrations** (look AI-made): always captioned "Illustration, not a photo of a real scene" |
+| luxorsunset(-hero, -hero-s) | Valentin Karisch | Unsplash License — https://unsplash.com/photos/s7y0nJm-qOU (downloaded via the Unsplash API, download registered); hero copy colour/tone polished by Yalla | Destination page Luxor (acquired 18 Dec 2026) |
+| balloons | Wendy Morris | Unsplash License — https://unsplash.com/photos/P_yRfaxvrbc (downloaded via the Unsplash API, download registered) | Destination page Luxor (acquired 18 Dec 2026) |
+| memnon | Jean Carlo Emer | Unsplash License — https://unsplash.com/photos/zqKGH9cHz_s (downloaded via the Unsplash API, download registered) | Destination page Luxor (acquired 18 Dec 2026) |
 | pyramids-hero(-s) | Ricardo Liberato | CC BY-SA 2.0 (Wikimedia Commons, 1920 px original) — modified: colour/tone polish by Yalla, shared under CC BY-SA 2.0 | Home hero (Cairo & Giza). Credit says "Colours enhanced by Yalla" |
 | karnak-hero(-s) | Diego Delso | CC BY-SA 4.0 (Wikimedia Commons) — modified: cropped, colour/tone polish by Yalla, shared under CC BY-SA 4.0 | Home hero (Luxor) |
 | philae-hero(-s) | Marc Ryckaert | CC BY 3.0 (Wikimedia Commons) — modified: colour/tone polish by Yalla | Home hero (Aswan) |

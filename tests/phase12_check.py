@@ -54,7 +54,7 @@ async def main():
                 if len(sys.argv) > 1: await pg.screenshot(path=f'{sys.argv[1]}/story-{sid}-{lang}-{width}-{theme}.png', full_page=True)
             await pg.evaluate("YallaApp.go('home',{})"); await pg.wait_for_timeout(500)
             await pg.click('.dsc12c[data-id="alex"]'); await pg.wait_for_timeout(700)
-            check(await pg.locator('.chero').count() == 1, f'{tag}: city card opens Alexandria')
+            check(await pg.locator('.cd8h, .chero').count() == 1, f'{tag}: city card opens Alexandria')
             # keyboard: cards are focusable buttons with a visible focus style
             await pg.evaluate("YallaApp.go('home',{})"); await pg.wait_for_timeout(500)
             await pg.focus('.dsc12c[data-id="siwa"]')

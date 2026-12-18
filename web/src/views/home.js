@@ -1,11 +1,12 @@
 /* Screen "home": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
 import { L, LIVE, LOGO, LSHORT, PLACES, S, V, esc, heroV9, homeExtras, homeExtras2, homeExtras3, homeV9, ic, installCard, nowCard, spCta, storiesV10, t, thumbBg, tickerV12, trustV9 } from '../legacy/app.js';
-import { discoverBand } from './discover.js'; // Phase 12: Discover Egypt photo cards
+import { discoverBand } from './discover.js';
+import { askCard, destCards, themeTiles, trustBand } from './premium8.js'; // Phase 8 premium design // Phase 12: Discover Egypt photo cards
 import { alertsHome, inboxBar, inboxCount } from './alerts.js';
 export function install_home_1(){
 V.home=()=>{const P=S.profile;const today=(S.itin[0]||[]);const qa=[['plane','qa_arrival','arrival'],['car','qa_move','move'],['guide','qa_guides','guides'],['tag','qa_price','price'],['doc','qa_visa','visa'],['food','qa_eat','eat'],['bed','qa_stay','stay'],['heart','qa_care','care'],['bulb','qa_tips','help']];
  return `<div class="top"><img src="${LOGO}" alt="Yalla" style="height:38px;width:auto"><div style="flex:1"></div><button class="iconbtn" data-act="go" data-v="settings" aria-label="${t('settings')}">${ic('gear')}</button><button class="lang" data-act="lang">${ic('globe','currentColor',16)} ${LSHORT[S.lang]||'EN'}</button></div>
- <main>${heroV9()}${alertsHome()}${storiesV10()}${discoverBand()}${inboxCount()?inboxBar():''}${trustV9()}${tickerV12()}${nowCard()}
+ <main>${heroV9()}${themeTiles()}${alertsHome()}${destCards()}${discoverBand()}${inboxCount()?inboxBar():''}${askCard()}${trustBand()}${tickerV12()}${nowCard()}
  ${LIVE.max==null?'':LIVE.max>=35?`<div class="warn" style="margin-top:10px;display:flex;gap:10px">${ic('sun','#8A2E0A',22)}<div><b>${t('heatT')} · ${t('wxToday')} <span class="ltr">${LIVE.max}°C</span></b><br>${t('heatTip')}${LIVE.temp!=null?` <span class="muted">· ${t('liveTemp')} <span class="ltr">${LIVE.temp}°C</span></span>`:''}</div></div>`:`<div class="info" style="margin-top:10px;display:flex;gap:10px;align-items:center">${ic('sun','#0A4F4D',22)}<div><b>${t('wxGiza')}${LIVE.temp!=null?` · ${t('wxNow')} <span class="ltr">${LIVE.temp}°C</span>`:''}</b><br>${t('wxRange')} <span class="ltr">${LIVE.min}–${LIVE.max}°C</span> · ${t(LIVE.max>=28?'wxWarm':LIVE.max>=20?'wxMild':'wxCool')}</div></div>`}
  <div class="grid3" style="margin-top:14px">${qa.map(([i,k,v])=>`<button class="qa" data-act="go" data-v="${v}">${ic(i,'#0E6E6B')}${t(k)}</button>`).join('')}</div>
  ${homeV9()}${homeExtras3()}${homeExtras2()}${homeExtras()}<div class="row between"><div class="sec-title">${t('today')}</div><button class="pill" data-act="nav" data-v="trip">${t('seeTrip')}</button></div>
