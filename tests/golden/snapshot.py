@@ -34,6 +34,8 @@ INIT = """
 
 def normalise(html):
     html = re.sub(r'blob:[^"\')\s]+', 'blob:X', html)
+    # the hero's decorative dust canvas sizes itself to the rendered hero, which depends on installed fonts
+    html = re.sub(r'(<canvas class="h14dust"[^>]*?) width="\d+" height="\d+"', r'\1', html)
     # reveal-on-scroll adds class "in" via IntersectionObserver: timing-dependent, not output
     html = re.sub(r'class="([^"]*\brv\b[^"]*)"',
                   lambda m: 'class="' + ' '.join(c for c in m.group(1).split() if c != 'in') + '"', html)
