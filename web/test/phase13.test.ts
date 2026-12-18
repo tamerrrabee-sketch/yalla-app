@@ -63,6 +63,9 @@ describe('passport screen', () => {
     expect(a.api.state().cityStamps.aswan.how).toBe('hand');
     (document.querySelector('[data-act="cpSel"][data-id="aswan"]') as HTMLElement).click(); await settle();
     (document.querySelector('[data-act="cpDel"]') as HTMLElement).click(); await settle();
+    expect(a.api.state().cityStamps.aswan).toBeDefined(); // first tap only asks
+    expect(a.html()).toContain(a.api.t('cpRemoveQ', { c: 'Aswan' }));
+    (document.querySelector('[data-act="cpDel"]') as HTMLElement).click(); await settle();
     expect(a.api.state().cityStamps.aswan).toBeUndefined();
   });
   test('stamping a place stamps its city once', async () => {
@@ -76,5 +79,10 @@ describe('passport screen', () => {
     const a = await boot({ lang });
     a.api.go('citypass', {}); await settle(40);
     expect(a.html()).toContain(a.api.t('cpBook'));
+  });
+  test('one stop reads in the singular', async () => {
+    const a = await boot({});
+    expect(a.api.t('nStops', { n: 1 })).toBe('1 stop');
+    expect(a.api.t('nStops', { n: 2 })).toBe('2 stops');
   });
 });

@@ -94,7 +94,7 @@ function sheet(k) {
   return `<section class="cp13s" aria-labelledby="cp13s-h"><div class="cp13sv">${stampSvg(c, rec || null, 's' + k)}</div><div class="cp13sb">
     <h2 id="cp13s-h" class="b">${xe(nm(c))}</h2>
     ${rec ? `<div class="small">${t('cpOn', { d: xe(ddmmyy(rec.d)) })}<br><span class="muted">${t('cpHow_' + (rec.how || 'hand'))}</span></div>
-      <div class="row wrap" style="gap:8px"><button class="btn sec" data-act="cpDel" data-id="${k}">${t('cpRemove')}</button><button class="btn sec" data-act="cpSel" data-id="">${t('cpClose')}</button></div>`
+      <div class="row wrap" style="gap:8px"><button class="btn sec${view.p.del === k ? ' danger' : ''}" data-act="cpDel" data-id="${k}">${view.p.del === k ? t('cpRemoveQ', { c: xe(nm(c)) }) : t('cpRemove')}</button><button class="btn sec" data-act="cpSel" data-id="">${t('cpClose')}</button></div>`
     : `<div class="small muted">${t('cpHandD')}</div><div class="row wrap" style="gap:8px"><button class="btn" data-act="cpHand" data-id="${k}">${t('cpHand')}</button><button class="btn sec" data-act="cpSel" data-id="">${t('cpClose')}</button></div>`}
   </div></section>`;
 }
@@ -177,9 +177,9 @@ export function install_citypass_1() {
     if (!el || view.name !== 'citypass') return;
     const a = el.dataset.act, k = el.dataset.id || '';
     if (a === 'cpHere') hereStamp();
-    else if (a === 'cpSel') { view.p.sel = view.p.sel === k ? '' : k; render(); if (view.p.sel) setTimeout(() => { const s = document.querySelector('.cp13s'); s && s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); }
+    else if (a === 'cpSel') { view.p.del = ''; view.p.sel = view.p.sel === k ? '' : k; render(); if (view.p.sel) setTimeout(() => { const s = document.querySelector('.cp13s'); s && s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); }
     else if (a === 'cpHand') { if (addStamp(k, 'hand')) { view.p.fresh = k; toast(t('cpGot', { c: nm(C(k)) })); } view.p.sel = ''; render(); }
-    else if (a === 'cpDel') { delete stamps()[k]; save(); view.p.sel = ''; toast(t('cpRemoved')); render(); }
+    else if (a === 'cpDel') { if (view.p.del !== k) { view.p.del = k; render(); return; } delete stamps()[k]; save(); view.p.sel = ''; view.p.del = ''; toast(t('cpRemoved')); render(); }
     else if (a === 'cpImg') saveImage();
     else if (a === 'cpFill') { fillAll(); view.p.fill = 0; toast(t('cpFilled')); render(); }
     else if (a === 'cpFillNo') { view.p.fill = 0; render(); }

@@ -421,14 +421,12 @@ html.dark .h14{background:radial-gradient(90% 60% at 80% 0%,#0E4E4A 0%,transpare
  .h14sun{animation:h14breathe 7s ease-in-out infinite alternate}
  .h14rays{animation:h14turn 90s linear infinite}
  .h14arch path{stroke-dasharray:1;stroke-dashoffset:1;animation:h14draw 1.8s .2s cubic-bezier(.6,0,.2,1) forwards}
- .h14h span{animation:h14shine 2.6s .9s cubic-bezier(.4,0,.2,1) 1 both}
 }
 @media(prefers-reduced-motion:reduce){.h14 *{transition:none!important}}
 @keyframes h14drift{from{scale:1.06}to{scale:1.14}}
 @keyframes h14breathe{from{opacity:.72;scale:.94}to{opacity:1;scale:1.06}}
 @keyframes h14turn{to{rotate:360deg}}
 @keyframes h14draw{to{stroke-dashoffset:0}}
-@keyframes h14shine{from{background-position:100% 0}to{background-position:0 0}}
 .h14{padding:0!important}
 .h14 .h8act .btn{white-space:nowrap;font-size:14.5px;padding:0 12px}
 @media(min-width:1000px){.h14scrim{background:linear-gradient(90deg,#073F3D 0%,rgba(7,63,61,.86) 16%,rgba(7,63,61,.35) 34%,rgba(7,63,61,0) 52%),linear-gradient(0deg,rgba(7,63,61,.45) 0%,rgba(7,63,61,0) 30%)}[dir=rtl] .h14scrim{background:linear-gradient(270deg,#073F3D 0%,rgba(7,63,61,.86) 16%,rgba(7,63,61,.35) 34%,rgba(7,63,61,0) 52%),linear-gradient(0deg,rgba(7,63,61,.45) 0%,rgba(7,63,61,0) 30%)}.h14 .h8act .btn{padding:0 22px;font-size:15px}}
@@ -461,9 +459,9 @@ html.dark #app .qa>svg:first-child,html.dark #app .ask8bar>svg:first-child,html.
 @media(max-width:599px){.trust .tr{flex-direction:column;text-align:center;gap:8px;padding:12px 8px}}
 
 /* Phase 15: motion */
-@property --rr{syntax:'<length>';inherits:false;initial-value:0px}
-.rip{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,currentColor 22%,transparent) 0,color-mix(in srgb,currentColor 22%,transparent) var(--rr),transparent calc(var(--rr) + 1px));animation:yrip .6s cubic-bezier(.2,.7,.2,1) forwards}
-@keyframes yrip{from{--rr:0px;opacity:1}to{--rr:var(--d);opacity:0}}
+.rip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:5}
+.rip::after{content:'';position:absolute;left:var(--x);top:var(--y);width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:yrip .6s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes yrip{to{transform:scale(1);opacity:0}}
 @media(prefers-reduced-motion:no-preference){
  /* staggered entrance on screen change */
  #app.enter main>*{animation:yRise .55s cubic-bezier(.2,.8,.2,1) both}
@@ -476,7 +474,6 @@ html.dark #app .qa>svg:first-child,html.dark #app .ask8bar>svg:first-child,html.
  #app.enter .stories>*{animation:yPop .5s cubic-bezier(.2,1.4,.4,1) both}
  #app.enter .stories>*:nth-child(2){animation-delay:.07s}#app.enter .stories>*:nth-child(3){animation-delay:.14s}#app.enter .stories>*:nth-child(4){animation-delay:.21s}#app.enter .stories>*:nth-child(n+5){animation-delay:.28s}
  /* the gold ring of the destination circles turns slowly on hover */
- .sbub:hover .sring{animation:ySpinRing 2.4s linear infinite}
  /* cards lift under the pointer */
  .pcard,.dsc12c,.ask8bar{transition:transform .35s cubic-bezier(.2,1.2,.4,1),box-shadow .35s}
  .pcard:hover,.ask8bar:hover{transform:translateY(-3px);box-shadow:0 14px 28px -12px rgba(16,36,43,.35)}
@@ -491,9 +488,7 @@ html.dark #app .qa>svg:first-child,html.dark #app .ask8bar>svg:first-child,html.
 }
 @keyframes yRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes yPop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
-@property --ga{syntax:'<angle>';inherits:false;initial-value:0deg}
-.sring{background:conic-gradient(from var(--ga),#C99A43,#F6E2AE 22%,#C99A43 45%,#8C6620 70%,#C99A43)!important}
-@keyframes ySpinRing{to{--ga:360deg}}
+
 @keyframes yTab{0%{transform:scale(.7)}60%{transform:scale(1.18) translateY(-2px)}100%{transform:none}}
 @keyframes yMark{from{transform:scale(0) rotate(-90deg)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){#app .qa>svg:first-child,#app .ask8bar>svg:first-child,#app .trust .tr svg{transition:none}.rip{display:none}}
@@ -501,3 +496,12 @@ html.dark #app .qa>svg:first-child,html.dark #app .ask8bar>svg:first-child,html.
 @media(min-width:1024px){body[data-view=home] main .grid3{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}
 .nowic{position:relative;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -3px 5px rgba(0,0,0,.25),0 2px 0 rgba(0,0,0,.28),0 7px 10px -5px rgba(0,0,0,.45);transform:perspective(200px) rotateX(10deg)}
 .nowic::after{content:'';position:absolute;inset:1px 1px 52% 1px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.05));pointer-events:none}
+
+/* Phase 17: audit fixes */
+html.dark .hxmic svg,html.dark .hxmic svg *{stroke:#BFEDE6!important}
+.h14 .h8cr{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.45}
+.h14arch{-webkit-mask:linear-gradient(180deg,#000 0%,#000 38%,transparent 78%);mask:linear-gradient(180deg,#000 0%,#000 38%,transparent 78%)}
+.linkbtn{min-height:24px;display:inline-flex;align-items:center}
+.credit{padding-block:5px;display:inline-block}
+.btn.sec.danger{border-color:#B42318!important;color:#B42318!important}
+html.dark .btn.sec.danger{border-color:#FDA29B!important;color:#FDA29B!important}

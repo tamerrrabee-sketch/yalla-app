@@ -1,5 +1,9 @@
 # Changelog
 
+## Phase 17: visual and menu audit fixes (sw yalla-v81)
+- UX audit of menus and graphics (375/1280 px, light, dark, Arabic). Fixed: microphone in the Home search invisible in dark mode; photo credit on the Home hero cut off (it must show "Colours enhanced by Yalla"); the hero's gold arch crossed the pyramids on desktop (now fades out below the curve); "1 stops" now reads "1 stop" (singular forms in all languages); removing a city stamp now asks first (tap again, button names the city); photo credit link made a proper tap size.
+- Motion now uses only movement and fade: the press ripple scales a circle instead of redrawing a gradient; the headline shimmer and the turning ring on destination circles were removed.
+
 ## Phase 16: fill-my-passport link (sw yalla-v80)
 - Personal link `#fill-passport=<name>` (optional profile fields: nat, pur, who, bud, int, days, arr, acc; each checked against the allowed values) opens City stamps with a confirmation. On "Fill my passport" it adds all 20 city stamps (marked BY HAND, as no location confirmed them), marks every sight as visited and puts the name on the passport. Nothing changes until the visitor confirms; everything stays on the phone. 6 languages. Test: tests/phase16_check.py (CI).
 - Requested by the owner, who has visited all the cities. Reviews were not added on his behalf: ratings come only from the visitor in the app (D-047).
