@@ -137,7 +137,9 @@ describe('My tips', () => {
     a = await boot({ lang });
     (window as any).YC = fakeYC(user);
     a.api.go('mytips');
-    await settle();
+    // the screen loads on first use: wait until it has rendered (slow CI machines need longer)
+    for (let i = 0; i < 200 && (!document.querySelector('main') || document.querySelector('main[aria-busy="true"]')); i++) await new Promise(r => setTimeout(r, 10));
+    await settle(20);
   }
 
   test('lists own tips with status and the team reason', async () => {
