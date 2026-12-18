@@ -721,3 +721,30 @@ html.dark .cd8tips li{background:#16242D;border-color:#2A3B44}
 @media(max-width:999px){.cd8side{grid-template-columns:1fr}}
 @media(min-width:600px) and (max-width:999px){.cd8side{grid-template-columns:1fr 1fr}}
 @media(min-width:1024px){.cd8ht .lang{display:none!important}}
+
+/* ===== Phase 8b: premium photo header on the secondary screens ===== */
+body[data-view=eat] main::before,body[data-view=stay] main::before,body[data-view=move] main::before,body[data-view=price] main::before,body[data-view=packing] main::before,body[data-view=budget] main::before,body[data-view=nearby] main::before,body[data-view=phrases] main::before{content:none!important;display:none!important}
+.pg8{position:relative;overflow:hidden;isolation:isolate;border-radius:24px;min-height:150px;display:flex;align-items:flex-end;background:#073F3D;margin:2px 0 4px;box-shadow:0 10px 28px -18px rgba(7,40,38,.55)}
+.pg8>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;z-index:-2}
+.pg8s{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,40,38,.05) 0%,rgba(7,40,38,.30) 45%,rgba(7,40,38,.86) 100%)}
+.pg8t{margin:0;padding:18px 18px 30px;color:#FAF8F3;font-family:var(--font-display),Georgia,serif;font-weight:600;font-size:clamp(24px,6.4vw,40px);line-height:1.08;letter-spacing:-.01em;max-width:22ch;text-wrap:balance;filter:drop-shadow(0 2px 10px rgba(0,0,0,.35))}
+[dir=rtl] .pg8t{font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:700}
+.pg8t::before{content:'';display:block;width:34px;height:3px;border-radius:2px;background:#C99A43;margin-bottom:10px}
+.pg8c{position:absolute;inset-inline-end:12px;bottom:8px;font-size:11px;line-height:1.2;color:rgba(250,248,243,.86);max-width:70%;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1000px){.pg8{min-height:230px;border-radius:26px}.pg8t{padding:28px 34px 38px}.pg8c{inset-inline-end:18px;bottom:12px}}
+/* Travel tools: the search becomes a calm field under the photo header */
+body[data-view=tools] .tsearch{background:var(--surf,#fff)!important;color:var(--ink,#10242B);border:1px solid rgba(16,36,43,.12);box-shadow:none;padding:12px 14px;border-radius:16px}
+body[data-view=tools] .tsearch .tsk,body[data-view=tools] .tsearch .spglow{display:none}
+body[data-view=tools] .tsearch .tsbox{background:transparent;box-shadow:none;padding:0}
+body[data-view=tools] main .tsearch{background:#fff!important;background-color:#fff!important;background-image:none!important}
+body[data-view=tools] main .tsearch .tsbox,body[data-view=tools] main .tsearch .tsbox span{color:#5A6670!important;background:transparent!important}
+html.dark body[data-view=tools] main .tsearch .tsbox span{color:#B9C3C9!important}
+.pg8t{padding-bottom:36px}
+@media(min-width:1000px){.pg8t{padding-bottom:42px}}
+/* Bookings empty state: calm sand note instead of the gold ticket */
+.bkempty .tkt{background:#F3EADB!important;color:#10242B!important;border:1px solid rgba(201,154,67,.45);border-radius:16px;animation:none}
+.bkempty .tkt::before,.bkempty .tkt::after{display:none!important}
+.bkempty .tkt span{color:#8C6620}
+html.dark .bkempty .tkt{background:#1D2A30!important;color:#FAF8F3!important}
+html.dark .bkempty .tkt span{color:#E2C182}
+html.dark body[data-view=tools] main .tsearch{background:#16242D!important;background-color:#16242D!important;border-color:rgba(255,255,255,.12)}

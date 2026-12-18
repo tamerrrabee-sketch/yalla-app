@@ -37,3 +37,6 @@ Owner upload of 17 Dec 2026 (49 images): 33 are other companies' app designs, us
 
 Pipeline: `tools/photo_pipeline.py` → 900 px WebP + AVIF and a 160 px square thumbnail, self-hosted (no hotlinks), lazy-loaded.
 Not used: Unsplash+ (paid), Adobe Stock (paid licence), Higgsfield/AI generation (paid; and never for documentary photos).
+
+## Phase 8b page headers (existing photos, new places they appear)
+Help aswanfelucca · Travel tools gem · My bookings felucca · Guides luxortemple · Passport abusimbel · Ask Yalla nubia · Phrasebook coptic · Saved places siwa · Search citadel · Ready-made plans saqqara · Eat nileview · Stay hurghada · Getting around own-felucca · Fair prices khan · Packing whitedesert · Budget pyramids · Nearby azhar. Credit (photographer + licence) is printed on each header. Owner illustrations (ill: true) are not used.

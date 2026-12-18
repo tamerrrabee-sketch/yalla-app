@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 8b premium design on every screen (sw yalla-v83, branch phase-8b-premium-all)
+- 17 secondary screens get the same photo header as Explore and the destination pages: Help, Travel tools, My bookings, Guides, My Egypt passport, Ask Yalla, Phrasebook, Saved places, Search, Ready-made plans, Eat, Stay, Getting around, Fair prices, Packing, Budget, Nearby.
+- Each header: a licensed photo already in the app, a short line in Fraunces with the gold rule, and the photographer and licence on the photo. 17 new lines in 6 languages.
+- Travel tools search is now a calm white field; the empty My bookings note is a sand card instead of a gold ticket. The older plain photo strips on 8 screens are replaced.
+- No illustration is used as a photo; no new photos, no data or database change.
+- Tests: tests/premium8b_check.py (17 screens, 360/390/1366, en/ar/zh, light/dark, axe) added to CI; 102 reference screens re-recorded; hero parallax timing ignored in reference screens.
+
 ## Phase 8 premium design (sw yalla-v82, branch phase-8-premium-design)
 - Desktop: dark Nile side menu with gold highlight, wordmark and skyline; top bar with search, weather, saved, inbox, profile.
 - Home: "Your Egypt. Your way.", travel themes, destination cards, Ask Yalla card with an original lantern mascot, honest trust band.
