@@ -12,3 +12,6 @@
 | 7 Launch readiness (no-account parts built on `phase-7-launch` 15 Dec, not live; see PHASE7_REPORT.md; staging/production apply waits for OWNER_TODO 10, stores for owner accounts) | Go live commercially | Play Store signed build, iOS (Capacitor) build, legal pages, monitoring & on-call, load test, pen test, support rota | Launch checklist signed | Apple dev $99/yr, Google Play $25 one-off |
 
 Each phase follows: inspect dependencies → plan → risks → small tasks → automated tests → review → document defects → **owner acceptance** before the next phase.
+
+| 8 Premium design (done, live: v82 18 Dec, 8b v83 18 Dec) | Premium look on every screen | Side menu, Home, Explore, destination pages, photo headers on 17 screens | Owner approval | $0 |
+| 9 Production & business readiness (audit done 18 Dec; see PHASE9_READINESS_REPORT.md) | Safe to take real customers and money | Backups + restore test, MFA, branch protection, provider pilot, Paymob on staging, support rota, legal entity + privacy licence | Owner action plan items P1–P3 done; pilot with 8 real providers | ~$25–35/month + one-off legal and store fees |

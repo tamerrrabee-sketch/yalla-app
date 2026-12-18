@@ -39,3 +39,5 @@ Not measured here: Core Web Vitals on a real phone network (needs the live previ
 - Release needs owner approval (app only, no database change).
 - Hotels on destination pages: left out until there is real data.
 - More golden-hour photos for Aswan, Alexandria and Sinai pages (same free sources).
+
+**Follow-up (18 Dec 2026):** Phase 8b (v83) gave the 17 remaining secondary screens the same photo header; tests `tests/premium8b_check.py`. The ZIP snapshot manifest (`_snapshot/SNAPSHOT_MANIFEST.md`, outside the repository) describes v82 / `88ba4f1`; the live version is now v83 / `4001202`.

@@ -1,5 +1,7 @@
 # Phase 8 master plan — production readiness & visual transformation
 
+> **18 Dec 2026:** Phase 8 is complete and live: premium design v82 (owner-approved snapshot `88ba4f1`) and Phase 8b v83 (all secondary screens). Stage 3 blockers (admin MFA, branch protection, backups) are still open and move to Phase 9 (`docs/PHASE9_OWNER_ACTION_PLAN.md`).
+
 Order follows the Phase 8 brief. Nothing reaches production without the owner's explicit approval.
 
 | Stage | Content | State (16 Dec) | Cost |

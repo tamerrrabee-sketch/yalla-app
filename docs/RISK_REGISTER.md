@@ -1,5 +1,7 @@
 # Risk register — Phase 8 (16 Dec 2026)
 
+> **18 Dec 2026:** the current prioritised risk list is in `docs/PHASE9_SECURITY_AUDIT.md` (C-01 … L-02). Rows below are kept for history.
+
 | ID | Risk | Likelihood | Impact | Mitigation / owner |
 |---|---|---|---|---|
 | R-01 | No database backups until secrets are added | Medium | High | Owner adds `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` (OWNER_TODO) |

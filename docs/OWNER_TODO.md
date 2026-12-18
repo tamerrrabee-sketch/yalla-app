@@ -1,5 +1,7 @@
 # What only the owner (Tamer) can do
 
+> **18 Dec 2026:** the current, prioritised list with costs and exact steps is `docs/PHASE9_OWNER_ACTION_PLAN.md`. Item 10 below is done (migrations are applied). This file is kept for history.
+
 Claude cannot do these: they need your identity, passwords, money or legal signature.
 
 **Updated 16 Dec 2026:** item 10 is no longer needed — Phases 4, 6 and 7 were applied to staging and production and are live (version `yalla-v65`). **Earlier list, 15 Dec 2026.** Every part of Phases 3–7 that needs no account of yours is built and tested (Phase 3 is live; Phases 4, 6 and 7 wait on branches — see docs/PHASE7_REPORT.md). Nothing more can be built until you do at least one of the items below. In order of what unblocks the most:

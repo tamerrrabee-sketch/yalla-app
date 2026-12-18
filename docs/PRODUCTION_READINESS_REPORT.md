@@ -1,5 +1,7 @@
 # Production readiness report — Phase 8 (17 Dec 2026)
 
+> **Superseded on 18 Dec 2026 by `docs/PHASE9_READINESS_REPORT.md`** (live version yalla-v83, migrations 01–14 and 17_02–17_06 in production). Kept for history.
+
 **Verdict: ready as a free travel-information app; not ready for paid bookings or emergency response.**
 
 | Area | State | Notes |

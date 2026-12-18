@@ -1,5 +1,9 @@
 # Changelog
 
+## Phase 9 audit and plan (18 Dec 2026, documents only, nothing deployed)
+- New: `PHASE9_READINESS_REPORT.md`, `PHASE9_OWNER_ACTION_PLAN.md`, `PHASE9_SECURITY_AUDIT.md`, `PHASE9_MARKETPLACE_AND_PAYMENTS.md`, `PHASE9_SUPPORT_AND_LEGAL.md`.
+- Reconciled: `FEATURE_STATUS_MATRIX.md` rewritten with built / tested / deployed / database / real use / blocked columns; migration, production-readiness, owner to-do, roadmap, Phase 8 plan, risk register and performance report updated to the 18 Dec evidence (v83, 19 migrations).
+
 ## Phase 8b premium design on every screen (sw yalla-v83, branch phase-8b-premium-all)
 - 17 secondary screens get the same photo header as Explore and the destination pages: Help, Travel tools, My bookings, Guides, My Egypt passport, Ask Yalla, Phrasebook, Saved places, Search, Ready-made plans, Eat, Stay, Getting around, Fair prices, Packing, Budget, Nearby.
 - Each header: a licensed photo already in the app, a short line in Fraunces with the gold rule, and the photographer and licence on the photo. 17 new lines in 6 languages.
