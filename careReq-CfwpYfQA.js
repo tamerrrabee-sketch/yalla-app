@@ -1,0 +1,6 @@
+import{V as l,H as t,v as s,a as r,t as a,L as e,e as i}from"./index-Csp-w3sM.js";function p(){l.careReq=()=>{const c=t[s.p.i]||{};return r(a("crT"))+`<main class="stack"><div class="card"><div class="b">${e(c)}</div><div class="xs muted">${e(c.area||{})} · ${c.acc?`${i(c.acc)} · <a href="${c.src}" target="_blank" rel="noopener">${a("accSrc")}</a>`:a("hospVet")}</div></div>
+ <label class="f">${a("crWhat")}<textarea id="cr-what" placeholder="${a("crWhatPh")}"></textarea></label>
+ <label class="f">${a("crWhen")}<input id="cr-when" placeholder="${a("crWhenPh")}"></label>
+ <label class="f">${a("crContact")}<input id="cr-contact" dir="ltr" placeholder="+49 151 2345678 · name@email.com" autocomplete="email"></label>
+ <label class="check"><input type="checkbox" id="cr-visa"> <span>${a("crVisa")}</span></label><label class="check"><input type="checkbox" id="cr-comp"> <span>${a("crComp")}</span></label><label class="check"><input type="checkbox" id="cr-ok"> <span>${a("crOk")}</span></label>
+ <button class="btn" data-act="careSend">${a("crSend")}</button><div class="xs muted">${a("noAdvice")} <a href="#" data-act="go" data-v="privacy">${a("privT")}</a></div></main>`}}export{p as install_careReq_1};

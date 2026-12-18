@@ -1,0 +1,1 @@
+import{V as a,a as s,t,E as n,I as o}from"./index-Csp-w3sM.js";function c(){a.whatsnew=()=>s(t("wnT"))+`<main class="stack"><div class="card">${n(o("wnL"))}</div><button class="btn" data-act="go" data-v="tools">${t("toolsT")}</button></main>`}export{c as install_whatsnew_1};

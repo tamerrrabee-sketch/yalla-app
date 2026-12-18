@@ -1,0 +1,1 @@
+import{V as s,a as t,t as a,E as c,I as i}from"./index-Csp-w3sM.js";function o(){s.shopping=()=>t(a("shT"))+`<main class="stack"><div class="card">${c(i("shL"))}</div><button class="btn sec" data-act="go" data-v="price">${a("shCheck")}</button></main>`}export{o as install_shopping_1};

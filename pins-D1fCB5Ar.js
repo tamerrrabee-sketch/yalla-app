@@ -1,0 +1,1 @@
+import{V as n,a as p,t as a,aj as c,S as l}from"./index-Csp-w3sM.js";function e(){n.pins=()=>p(a("pinsT"))+`<main class="stack"><div class="small muted">${a("pinsD")}</div>${c.map(([s,i])=>`<label class="check"><input type="checkbox" data-xpin="${s}" ${l.pins.includes(s)?"checked":""}> <span>${a(i)}</span></label>`).join("")}</main>`}export{e as install_pins_1};

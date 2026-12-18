@@ -1,0 +1,1 @@
+import{V as e,a as c,t as s,e as r,v as a,a3 as t}from"./index-Csp-w3sM.js";function h(){e.search=()=>c(s("srchT"))+`<main class="stack"><input id="srch-q" type="search" placeholder="${s("srchPh")}" value="${r(a.p.q||"")}" autocomplete="off"><div id="srch-res">${t(a.p.q)}</div></main>`}export{h as install_search_1};

@@ -1,0 +1,399 @@
+// Yalla cloud layer: Supabase (free tier) for accounts, bookings, reports, SOS and the provider list.
+// The app works fully offline without it: everything is saved on the phone first, then synced.
+// Failed writes wait in an outbox and are retried when the phone is back online.
+const cfg = window.YALLA_CONFIG || {};
+const YC = { enabled: false, user: null, ready: false };
+window.YC = YC;
+
+const OUTBOX = 'yalla-outbox';
+const emit = () => window.dispatchEvent(new Event('yalla-cloud'));
+const appReady = () => new Promise(res => (window.YallaApp ? res() : window.addEventListener('yalla-app-ready', res, { once: true })));
+const toast = m => window.YallaApp && window.YallaApp.toast(m);
+const ar = () => window.YallaApp && window.YallaApp.state().lang === 'ar';
+const S0 = () => window.YallaApp.state();
+const msgT = k => (window.YallaApp && window.YallaApp.t ? window.YallaApp.t(k) : k);
+
+// Everything below is a no-op until the Supabase URL and anon key are set in config.js
+const noop = async () => ({ ok: false, msg: 'Cloud sync is not set up yet.' });
+// Free times + services of one provider for the checkout (Phase 4). null = no cloud here (not set up, or it failed to load).
+let sbReady; const sbP = new Promise(r => { sbReady = r; });
+YC.freeTimes = async pid => {
+  const sb = await Promise.race([sbP, new Promise(r => setTimeout(() => r(null), 8000))]);
+  if (!sb) return null;
+  const [sl, sv] = await Promise.all([
+    sb.rpc('list_free_slots', { p_provider_id: pid, p_days: 60 }),
+    sb.from('provider_services').select('id,title_en,title_ar,duration_min,price_egp,sort').eq('provider_id', pid).eq('active', true).order('sort')
+  ]);
+  if (sl.error || sv.error) throw sl.error || sv.error;
+  return { slots: sl.data || [], services: sv.data || [] };
+};
+Object.assign(YC, { renewCode: async () => null, logError: () => {}, saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
+
+if (!(cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-'))) sbReady(null);
+else {
+  const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.120.0');
+  const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'yalla-auth' }
+  });
+  YC.sb = sb;
+  YC.enabled = true;
+  sbReady(sb);
+
+  const outbox = {
+    read() { try { return JSON.parse(localStorage.getItem(OUTBOX) || '[]'); } catch (_) { return []; } },
+    write(a) { try { localStorage.setItem(OUTBOX, JSON.stringify(a)); } catch (_) {} },
+    push(job) { const a = this.read(); a.push(job); this.write(a); }
+  };
+
+  // Bot protection (free Cloudflare Turnstile): an invisible check gives a one-time token for each sign-in.
+  let tsLoad = null;
+  function captcha() {
+    if (!cfg.turnstileSiteKey) return Promise.resolve(undefined);
+    tsLoad = tsLoad || new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+    return tsLoad.then(() => new Promise(res => {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9999';
+      document.body.appendChild(box);
+      const done = t => { setTimeout(() => box.remove(), 0); res(t); };
+      window.turnstile.render(box, { sitekey: cfg.turnstileSiteKey, size: 'flexible', appearance: 'interaction-only',
+        callback: done, 'error-callback': () => done(undefined), 'timeout-callback': () => done(undefined) });
+    })).catch(() => undefined);
+  }
+  YC.captcha = captcha;
+
+  // Make sure there is a user: a free anonymous guest account until the visitor signs up.
+  // Single flight: SOS, a booking and start-up can all ask at once; only one guest account is ever created.
+  let userJob = null;
+  function ensureUser() {
+    userJob = userJob || (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data.session) { YC.user = data.session.user; return YC.user; }
+      const captchaToken = await captcha();
+      const r = await sb.auth.signInAnonymously({ options: { captchaToken } }).catch(e => ({ error: e }));
+      if (!r.error && r.data && r.data.user) YC.user = r.data.user;
+      return YC.user;
+    })().finally(() => { userJob = null; });
+    return userJob;
+  }
+  // First visit only: the bot check (about 1.4 MB from Cloudflare) waits until the first screen has loaded.
+  // SOS and bookings do not wait for this; they call ensureUser() themselves.
+  async function afterFirstPaint() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) return;
+    await new Promise(r => {
+      const go = () => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 3000 }) : r()), 1500);
+      if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+    });
+  }
+
+  // ---- writers (each returns quickly; the work continues in the background) ----
+  // Bookings are created by the server: it sets the price from the provider record and makes the start code.
+  // The same request id (client_ref) sent twice returns the first booking, so retries never double-book.
+  // Phase 4: a guide booking needs a free time the provider opened; the server checks it again and refuses a taken one.
+  const SLOT_GONE = ['slot_required', 'slot_unavailable', 'slot_full', 'slot_too_short', 'service_required', 'service_unavailable'];
+  const FINAL = ['demo_provider', 'provider_unavailable', 'bad_client_ref', ...SLOT_GONE];
+  async function insertBooking(b) {
+    const { data, error } = await sb.rpc('create_booking', { p_client_ref: b.id, p_provider_id: b.pid,
+      p_scheduled_for: b.when || null, p_visitor_name: ((S0().profile.name || '').trim().split(/\s+/)[0] || '').slice(0, 80) || null,
+      p_meeting_point: (b.meet || '').slice(0, 200) || null, p_service_id: b.serviceId || null, p_slot_id: b.slotId || null });
+    if (error) { if (FINAL.some(k => (error.message || '').includes(k))) return { final: error.message }; throw error; }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('no booking returned');
+    let code = row.start_code;
+    if (!code && !b.code) code = (await sb.rpc('renew_start_code', { p_booking: row.booking_id })).data || '';
+    return { id: row.booking_id, code, total: row.total_egp };
+  }
+  async function insertReport(r, cloudBookingId) {
+    const { error } = await sb.from('reports').insert({ case_no: r.id, type: r.type, details: r.text || '', booking_id: cloudBookingId || null });
+    if (error) throw error;
+  }
+  async function insertSOS(pos, booking) {
+    const { error } = await sb.from('sos_events').insert({
+      lat: pos ? pos.coords.latitude : null, lng: pos ? pos.coords.longitude : null,
+      accuracy_m: pos ? Math.round(pos.coords.accuracy) : null, booking_local_id: booking ? booking.id : null,
+      language: ar() ? 'ar' : 'en'
+    });
+    if (error) throw error;
+  }
+
+  async function run(job) {
+    if (!(await ensureUser())) throw new Error('no user');
+    const S = window.YallaApp.state();
+    if (job.t === 'booking') {
+      const b = S.bookings.find(x => x.id === job.id); if (!b || b.cloudId || !b.pid) return;   // rides are not sent to providers yet
+      const res = await insertBooking(b);
+      if (res.final) { b.status = 'cancelled'; b.syncErr = res.final; window.YallaApp.save(); toast(msgT(SLOT_GONE.some(k => res.final.includes(k)) ? 'ckGone' : 'bookFail')); window.YallaApp.render && window.YallaApp.render(); return; }
+      b.cloudId = res.id; if (res.code) b.code = res.code; if (Number.isFinite(res.total)) b.total = res.total;
+      window.YallaApp.save(); window.YallaApp.render && window.YallaApp.render();
+    } else if (job.t === 'report') {
+      const r = S.reports.find(x => x.id === job.id); if (!r || r.synced) return;
+      const b = r.booking ? S.bookings.find(x => x.id === r.booking) : null;
+      await insertReport(r, b && b.cloudId); r.synced = true; window.YallaApp.save();
+    } else if (job.t === 'sos') {
+      await insertSOS(job.pos ? { coords: job.pos } : null, job.booking ? { id: job.booking } : null);
+    } else if (job.t === 'cancel') {
+      const b = S.bookings.find(x => x.id === job.id); if (!b || !b.cloudId) return;
+      const { data, error } = await sb.rpc('cancel_booking', { p_booking: b.cloudId });
+      if (error) throw error;
+      if (data !== 'ok') { await pullBookings(); return; }   // already started: the server's status wins
+    } else if (job.t === 'review') {
+      // only for the visitor's own completed booking, once (checked by the server)
+      if (!job.data.booking_id) return;
+      const { error } = await sb.rpc('submit_review', { p_booking: job.data.booking_id, p_stars: job.data.stars, p_comment: job.data.comment || null });
+      if (error) throw error;
+    } else if (job.t === 'care') {
+      const { error } = await sb.from('care_requests').insert(job.data);
+      if (error) throw error;
+    } else if (job.t === 'apply') {
+      const { error } = await sb.from('provider_applications').insert(job.data);
+      if (error) throw error;
+    } else if (job.t === 'profile') {
+      const { error } = await sb.from('profiles').upsert({ id: YC.user.id, ...job.data });
+      if (error) throw error;
+    }
+  }
+  async function enqueue(job) {
+    try { await run(job); emit(); return true; }
+    catch (e) { outbox.push(job); return false; }
+  }
+  async function flush() {
+    const jobs = outbox.read(); if (!jobs.length || !navigator.onLine) return;
+    outbox.write([]);
+    for (const j of jobs) { try { await run(j); } catch (_) { outbox.push(j); } }
+    emit();
+  }
+
+  YC.saveBooking = b => enqueue({ t: 'booking', id: b.id });
+  YC.saveReport = r => enqueue({ t: 'report', id: r.id });
+  YC.saveApplication = a => enqueue({ t: 'apply', data: a });
+  YC.saveCare = r => enqueue({ t: 'care', data: r });
+  YC.cancelBooking = b => enqueue({ t: 'cancel', id: b.id });
+  YC.saveReview = r => enqueue({ t: 'review', data: r });
+  // A fresh start code for the visitor's own open booking (new phone, or after too many wrong tries)
+  YC.renewCode = async b => { if (!b.cloudId) return null; const { data, error } = await sb.rpc('renew_start_code', { p_booking: b.cloudId }); return error ? null : data; };
+  YC.saveProfile = (p, lang) => enqueue({ t: 'profile', data: { name: p.name || null, nationality: p.nationality, purpose: p.purpose,
+    travel_party: p.who, budget: p.budget, step_free: !!p.access, language: lang } });
+  YC.sendSOS = booking => new Promise(resolve => {
+    const send = pos => { YC.lastSosLoc = !!pos; return enqueue({ t: 'sos', booking: booking ? booking.id : null,
+      pos: pos ? { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy } : null }).then(resolve); };
+    if (!navigator.geolocation) return send(null);
+    navigator.geolocation.getCurrentPosition(send, () => send(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  });
+
+  // ---- accounts ----
+  const msg = (en, arb) => (ar() ? arb : en);
+  YC.signUp = async (email, password) => {
+    if (!email || (password || '').length < 6) return { ok: false, msg: msg('Enter an email and a password of 6+ characters.', 'اكتب الإيميل وكلمة سر ٦ حروف أو أكثر.') };
+    // A guest keeps all their bookings: the guest account is upgraded in place.
+    const u = await ensureUser();
+    // After the confirmation email, come back to the app itself (not the bare github.io address)
+    const emailRedirectTo = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const r = u && u.is_anonymous ? await sb.auth.updateUser({ email, password }, { emailRedirectTo })
+      : await sb.auth.signUp({ email, password, options: { emailRedirectTo, captchaToken: await captcha() } });
+    if (r.error) return { ok: false, msg: r.error.message };
+    return { ok: true, msg: msg('Check your email to confirm your account.', 'افتح إيميلك وأكّد الحساب.') };
+  };
+  YC.signIn = async (email, password) => {
+    const r = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: await captcha() } });
+    if (r.error) return { ok: false, msg: r.error.message };
+    await pullBookings();
+    return { ok: true, msg: msg('Signed in.', 'تم تسجيل الدخول.') };
+  };
+  YC.signOut = async () => { await sb.auth.signOut(); YC.user = null; await ensureUser(); emit(); };
+
+  // ---- journal backup (Phase 6, table journal_entries: own rows only, confirmed non-guest accounts; D-019) ----
+  // Each returns { ok, ... }; the database refuses guests and unconfirmed accounts whatever the app sends.
+  const jbUser = () => { const u = YC.user; return u && !u.is_anonymous && u.email_confirmed_at ? u : null; };
+  YC.journalPush = async entries => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const rows = entries.map(e => ({ user_id: u.id, day_index: e.day, body: e.body }));
+    if (!rows.length) return { ok: true, n: 0 };
+    const { error } = await sb.from('journal_entries').upsert(rows, { onConflict: 'user_id,day_index' });
+    return error ? { ok: false } : { ok: true, n: rows.length };
+  };
+  YC.journalPull = async () => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.from('journal_entries').select('day_index,body,updated_at').eq('user_id', u.id).order('day_index');
+    return error ? { ok: false } : { ok: true, rows: (data || []).map(r => ({ day: r.day_index, body: r.body })) };
+  };
+  YC.journalDelete = async () => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { error } = await sb.from('journal_entries').delete().eq('user_id', u.id);
+    return error ? { ok: false } : { ok: true };
+  };
+
+  // ---- community tips (Phase 6, migration 12, D-020): approved tips for everyone (no author), own tips for the author ----
+  YC.tipsFor = async place => {
+    const { data, error } = await sb.rpc('list_tips', { p_place: place, p_lang: null, p_limit: 20 });
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.tipSubmit = async (body, lang, place) => {
+    if (!jbUser()) return { ok: false, code: 'sign_in_required' };
+    const { data, error } = await sb.rpc('submit_tip', { p_body: body, p_lang: lang, p_place: place || null });
+    if (error) return { ok: false, code: 'error' };
+    const s = String(data || '');
+    return s.startsWith('ok:') ? { ok: true, id: Number(s.slice(3)) } : { ok: false, code: s };
+  };
+  YC.myTips = async () => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.from('community_tips').select('id,place_id,lang,body,status,review_note,created_at')
+      .eq('user_id', u.id).order('created_at', { ascending: false }).limit(100);
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.tipDelete = async id => {
+    if (!jbUser()) return { ok: false };
+    const { data, error } = await sb.rpc('delete_my_tip', { p_id: id });
+    return { ok: !error && data === 'ok' };
+  };
+
+  // ---- Yalla's own place ratings (Phase 10, migration 20261217_02, D-035): summary from 3+ ratings, own rating ----
+  YC.canRate = () => !!jbUser();
+  YC.ratingSummary = async place => {
+    const { data, error } = await sb.rpc('place_rating_summary', { p_place: place });
+    if (error) return { ok: false };
+    const r = (data || [])[0];
+    return { ok: true, n: r ? r.n : 0, avg: r ? Number(r.avg_stars) : null };
+  };
+  YC.myRating = async place => {
+    const u = jbUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.from('place_ratings').select('stars').eq('user_id', u.id).eq('place_id', place).maybeSingle();
+    return error ? { ok: false } : { ok: true, stars: data ? data.stars : 0 };
+  };
+  YC.rate = async (place, stars) => {
+    if (!jbUser()) return { ok: false, code: 'sign_in_required' };
+    const { data, error } = stars ? await sb.rpc('rate_place', { p_place: place, p_stars: stars }) : await sb.rpc('remove_my_rating', { p_place: place });
+    return error ? { ok: false, code: 'error' } : { ok: data === 'ok', code: data };
+  };
+
+  // ---- chat with the Yalla team (Phase 10, migration 20261217_03, D-036): guests may write; one thread per account ----
+  YC.chatList = async () => {
+    const u = await ensureUser(); if (!u) return { ok: false };
+    const { data, error } = await sb.rpc('my_team_messages');
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  // Phase 11 (D-037, D-039): team alerts (anyone), unread team replies (no read marking), memories backup (full accounts).
+  YC.alerts = async () => {
+    const { data, error } = await sb.rpc('active_alerts');
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.unreadTeam = async () => {
+    if (!YC.user) return { ok: false };
+    const { data, error } = await sb.rpc('my_unread_team');
+    const r = Array.isArray(data) ? data[0] : data;
+    return error || !r ? { ok: false } : { ok: true, n: r.unread || 0, last: r.last_at || null };
+  };
+  YC.memPush = async (visited, favs) => {
+    if (!jbUser()) return { ok: false, code: 'full_account_required' };
+    const { data, error } = await sb.rpc('save_my_memories', { p_visited: visited, p_favs: favs });
+    return error ? { ok: false, code: 'error' } : data === 'ok' ? { ok: true } : { ok: false, code: String(data) };
+  };
+  YC.memPull = async () => {
+    if (!jbUser()) return { ok: false, code: 'full_account_required' };
+    const { data, error } = await sb.rpc('my_memories');
+    if (error) return { ok: false, code: 'error' };
+    const r = Array.isArray(data) ? data[0] : data;
+    return { ok: true, row: r ? { visited: r.visited || [], favs: r.favs || [], at: r.updated_at } : null };
+  };
+  YC.canBackup = () => !!jbUser();
+  YC.chatSend = async (body, topic) => {
+    const u = await ensureUser(); if (!u) return { ok: false, code: 'sign_in_required' };
+    const { data, error } = await sb.rpc('send_team_message', { p_body: body, p_topic: topic || 'general' });
+    if (error) return { ok: false, code: 'error' };
+    const s = String(data || '');
+    return s.startsWith('ok:') ? { ok: true, id: Number(s.slice(3)) } : { ok: false, code: s };
+  };
+
+  // ---- loyalty points (Phase 6, migration 10, D-018): read only. Balance from my_loyalty(), own ledger rows (RLS). ----
+  // created_by is not read (it can hold a team member's email).
+  YC.myPoints = async () => {
+    const u = YC.user; if (!u) return { ok: false };
+    const [a, b] = await Promise.all([
+      sb.rpc('my_loyalty'),
+      sb.from('loyalty_ledger').select('id,points,reason,note,booking_id,created_at').eq('user_id', u.id).order('created_at', { ascending: false }).limit(100),
+    ]);
+    if (a.error || b.error) return { ok: false };
+    const s = (Array.isArray(a.data) ? a.data[0] : a.data) || {};
+    return { ok: true, sum: { balance: Number(s.balance) || 0, earned: Number(s.earned) || 0 }, rows: b.data || [] };
+  };
+
+  // ---- delete my data in the database (Phase 7, migration 14, D-023). Own rows only; the server decides what is
+  // deleted, anonymised or refused. The sign-in account is kept. Nothing on the phone is touched here. ----
+  YC.myDataSummary = async () => {
+    if (!YC.user) return { ok: false };
+    const { data, error } = await sb.rpc('my_data_summary');
+    if (error || !data || data.result !== 'ok') return { ok: false };
+    return { ok: true, sum: data };
+  };
+  YC.deleteMyData = async word => {
+    if (!YC.user) return { ok: false };
+    // queued items not yet sent from this phone would arrive after the deletion: send them first, or stop
+    await flush();
+    if (outbox.read().length) return { ok: false, code: 'pending' };
+    const { data, error } = await sb.rpc('delete_my_data', { p_confirm: word });
+    if (error || !data) return { ok: false };
+    if (data.result === 'ok') return { ok: true, done: data };
+    return { ok: false, code: data.result, blockers: Array.isArray(data.blockers) ? data.blockers : [] };
+  };
+
+  // Bookings made on another phone appear here after sign-in.
+  // Apply a booking row from the database (status changes made by the provider or the team).
+  function applyRow(row) {
+    const S = window.YallaApp.state();
+    let b = S.bookings.find(x => x.cloudId === row.id || (row.local_id && x.id === row.local_id));
+    if (!b) {
+      b = { id: row.local_id || ('c' + row.id), cloudId: row.id, kind: row.kind, ride: row.ride, pid: row.provider_id, title: row.title, sub: row.subtitle,
+        total: row.total_egp, code: '', status: row.status, when: row.scheduled_for || '', meet: row.meeting_point || '' };
+      S.bookings.push(b); return true;
+    }
+    const prev = b.status; let changed = false;
+    if (!b.cloudId) { b.cloudId = row.id; changed = true; }
+    // the phone's own "reported" mark stays; everything else follows the database
+    if (row.status !== prev && !(prev === 'reported' && row.status !== 'cancelled')) { b.status = row.status; changed = true; }
+    if ((row.provider_note || '') !== (b.pnote || '')) { b.pnote = row.provider_note || ''; changed = true; }
+    if (changed && b.status !== prev) window.dispatchEvent(new CustomEvent('yalla-booking-status', { detail: { b, prev } }));
+    return changed;
+  }
+  async function pullBookings() {
+    const { data, error } = await sb.from('bookings').select('*').order('created_at');
+    if (error || !data) return;
+    let ch = false; for (const row of data) ch = applyRow(row) || ch;
+    if (ch) { window.YallaApp.save(); emit(); }
+  }
+  YC.pullBookings = pullBookings;
+  let liveCh = null;
+  function liveBookings() {
+    if (!YC.user || liveCh) return;
+    liveCh = sb.channel('my-bookings-' + YC.user.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bookings', filter: 'user_id=eq.' + YC.user.id },
+      p => { if (p.new && applyRow(p.new)) { window.YallaApp.save(); emit(); } }).subscribe();
+  }
+  // backup when live updates are not available: check open bookings every minute
+  setInterval(() => {
+    const S = window.YallaApp && window.YallaApp.state();
+    if (S && navigator.onLine && !document.hidden && S.bookings.some(b => b.cloudId && ['confirmed', 'accepted', 'started'].includes(b.status))) pullBookings().catch(() => {});
+  }, 60000);
+  YC.logError = (msg, src, view) => { sb.from('client_errors').insert({ msg, src, view: view || null, version: (window.YALLA_VERSION || '').slice(0, 40) || null, ua: navigator.userAgent.slice(0, 300) }).then(() => {}, () => {}); };
+
+  // Verified providers come from the database (falls back to the built-in list offline).
+  async function loadProviders() {
+    const { data, error } = await sb.from('providers').select('*').eq('active', true).order('rating', { ascending: false });
+    if (error || !data || !data.length) return;
+    window.YallaApp.setGuides(data.map(p => ({ id: p.id, name: p.name, ar: p.name_ar || p.name, f: !!p.female, langs: p.languages || [],
+      rating: Number(p.rating) || 0, n: p.reviews_count || 0, price: p.price_egp, demo: !!p.is_demo, verified: !!p.verified && !p.is_demo,
+      svc: { en: p.service_en, ar: p.service_ar || p.service_en }, bio: { en: p.bio_en || '', ar: p.bio_ar || p.bio_en || '' } })));
+  }
+
+  sb.auth.onAuthStateChange((_e, session) => { const old = YC.user && YC.user.id; YC.user = session ? session.user : null; if (YC.user && YC.user.id !== old) { if (liveCh) { sb.removeChannel(liveCh); liveCh = null; } liveBookings(); } emit(); });
+  window.addEventListener('online', flush);
+
+  await appReady();
+  await afterFirstPaint();
+  await ensureUser();
+  YC.ready = true; emit();
+  loadProviders().catch(() => {});
+  flush().catch(() => {}).then(() => pullBookings()).catch(() => {});
+  liveBookings();
+}

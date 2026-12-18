@@ -1,0 +1,1 @@
+import{V as a,a as s,t,E as r,I as c}from"./index-Csp-w3sM.js";function l(){a.terms=()=>s(t("termsT"))+`<main class="stack"><div class="card">${r(c("termsL"))}</div><button class="btn sec" data-act="go" data-v="privacy">${t("privT")}</button></main>`}export{l as install_terms_1};
