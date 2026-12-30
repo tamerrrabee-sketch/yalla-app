@@ -861,3 +861,20 @@ main.cd8{container:cd8page/inline-size}
 }
 
 .sos-hint{white-space:nowrap;text-align:center}
+
+/* Dec 2026 visitor requests: restaurants by meal and cuisine, real ride and hotel links, official exchange, visit purpose, profile photo */
+.eat9 .seg{max-width:420px}
+.e9menu,.x9list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.e9menu li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #E8DFCF}
+.e9menu li:last-child{border-bottom:0}
+.e9menu b{white-space:nowrap}
+.e9menu small{grid-column:2;text-align:end;color:#5B5348;font-size:12px}
+.x9list li{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:#F6EFE2}
+.r9btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr));gap:8px}
+.r9 .pill,.vs9row .pill,.vs9chips .pill{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit;height:auto;min-height:36px;white-space:normal}
+.r9 .pill{align-self:flex-start}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.vs9row{display:grid;gap:6px}
+.vs9bar{margin-top:12px}
+img.pav9{object-fit:cover;border-radius:50%;padding:0}
+#ph9-file:focus-visible+label{outline:3px solid #C99A43;outline-offset:2px}

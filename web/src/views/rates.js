@@ -1,7 +1,14 @@
 /* Screen "rates": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; loaded on first use (lazy, step 6); app.js calls each install function at the statement's original place. */
-import { LOCALE, RATES, S, SYM, V, t, topbar, view, ratesInfo, src8, fmtWhen8 } from '../legacy/app.js';
+import { LIVE, LOCALE, RATES, S, SYM, V, esc, ic, t, topbar, view, ratesInfo, src8, fmtWhen8 } from '../legacy/app.js';
+/* Where to change money officially (added Dec 2026): banks, Central Bank-licensed exchange companies and the Cairo Airport
+   counters, plus a Google Maps search for banks and exchange offices around the visitor (or Cairo when location is off).
+   No addresses are bundled: shops open and close, and the map shows what is there today. */
+const fxNear=()=>{const p=LIVE.pos;return p&&isFinite(p[0])&&isFinite(p[1])?`https://www.google.com/maps/search/bank+currency+exchange/@${(+p[0]).toFixed(4)},${(+p[1]).toFixed(4)},15z`:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('bank currency exchange Cairo Egypt')};
+const fxWhere=()=>`<section class="card stack x9" aria-labelledby="x9h"><h2 id="x9h" class="sec-title" style="margin:0">${t('x9T')}</h2><p class="small" style="margin:0;line-height:1.5">${t('x9D')}</p>
+ <ul class="x9list">${[['x9Bank','x9BankD'],['x9Co','x9CoD'],['x9Apt','x9AptD']].map(([a,b])=>`<li><b>${t(a)}</b><span class="small">${t(b)}</span></li>`).join('')}</ul>
+ <a class="btn" id="x9-near" href="${esc(fxNear())}" target="_blank" rel="noopener">${ic('pin','currentColor',18)} ${t('x9Near')}</a><div class="xs muted">${t('x9NearD',{c:t('city_cairo')})}</div><div class="xs muted">${t('x9Src')}</div></section>`;
 export function install_rates_1(){
 V.rates=()=>{let at=null;try{at=(JSON.parse(localStorage.getItem('yalla-rates')||'null')||{}).at}catch(_){}const amt=view.p.amt===undefined?1000:view.p.amt===''?'':Math.max(0,+view.p.amt||0),FL={USD:'🇺🇸',EUR:'🇪🇺',GBP:'🇬🇧',SAR:'🇸🇦',AED:'🇦🇪',KWD:'🇰🇼',CNY:'🇨🇳',JPY:'🇯🇵',INR:'🇮🇳',RUB:'🇷🇺',TRY:'🇹🇷',CHF:'🇨🇭',CAD:'🇨🇦',AUD:'🇦🇺'};
  return topbar(t('ratesT'))+`<main class="stack"><div class="cvh"><label class="xs up" for="cv-amt">${t('cvAmt')}</label><div class="cvin"><span>EGP</span><input id="cv-amt" type="number" inputmode="decimal" min="0" value="${amt}"></div><div class="xs" style="opacity:.85">${(()=>{const ri=ratesInfo();return ri.kind==='off'?src8('off',t('src8FxOff')):src8(ri.kind,t(ri.kind==='stale'?'src8FxStale':'src8Fx',{t:fmtWhen8(ri.pub)}))})()}</div></div>
- <div class="cvgrid">${Object.keys(RATES).filter(k=>k!=='EGP').sort((a,b)=>(b===S.currency)-(a===S.currency)).map(k=>`<div class="cvc${k===S.currency?' on':''}"><span class="cvf">${FL[k]||'💱'}</span><span class="xs b">${k}</span><b class="ltr" data-cv="${k}">${SYM[k]||''}${(amt*RATES[k]).toLocaleString('en-US',{maximumFractionDigits:amt*RATES[k]<100?2:0})}</b></div>`).join('')}</div></main>`};
+ <div class="cvgrid">${Object.keys(RATES).filter(k=>k!=='EGP').sort((a,b)=>(b===S.currency)-(a===S.currency)).map(k=>`<div class="cvc${k===S.currency?' on':''}"><span class="cvf">${FL[k]||'💱'}</span><span class="xs b">${k}</span><b class="ltr" data-cv="${k}">${SYM[k]||''}${(amt*RATES[k]).toLocaleString('en-US',{maximumFractionDigits:amt*RATES[k]<100?2:0})}</b></div>`).join('')}</div>${fxWhere()}</main>`};
 }

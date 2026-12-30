@@ -1,5 +1,14 @@
 # Changelog
 
+## Visitor requests (30 Dec 2026, sw yalla-v85 with a new build hash, branch feat/visitor-requests)
+- Restaurants: every city has a restaurants view (also from each city page) with breakfast / lunch / dinner and 7 cuisines; "Find" opens Google Maps with the city, meal and cuisine filled in (real places, menus and hours). A dated EGP price table per meal (December 2026 price guides). The bundled list stays labelled as sample data.
+- Getting around: "Book a real ride" opens Uber with the destination set, Careem (start screen; Careem publishes no link that sets a destination) and Google Maps directions. Prices and payment stay in those apps.
+- Stay: Google Hotels (compares the same hotel across booking sites), Airbnb and Booking.com open with city, dates and guests. Yalla takes no fee; no in-app price finder is claimed.
+- Currency: "Where to change money officially": banks, Central Bank-licensed exchange companies, Cairo Airport counters, and a Google Maps search around the visitor.
+- Visit purpose: after the start questions, medical visitors get specialties and hospitals that treat international patients (accreditation as published, no medical advice); study visitors get the official Study in Egypt portal, subjects and universities. A card on Home leads there.
+- Settings: "About your trip" button renamed "Change my trip"; profile photo kept on the phone only (256 px JPEG, never uploaded).
+- 97 new texts in 6 languages; web/test/visitor-requests.test.ts. No database change.
+
 ## Phase 9 audit and plan (18 Dec 2026, documents only, nothing deployed)
 - New: `PHASE9_READINESS_REPORT.md`, `PHASE9_OWNER_ACTION_PLAN.md`, `PHASE9_SECURITY_AUDIT.md`, `PHASE9_MARKETPLACE_AND_PAYMENTS.md`, `PHASE9_SUPPORT_AND_LEGAL.md`.
 - Reconciled: `FEATURE_STATUS_MATRIX.md` rewritten with built / tested / deployed / database / real use / blocked columns; migration, production-readiness, owner to-do, roadmap, Phase 8 plan, risk register and performance report updated to the 18 Dec evidence (v83, 19 migrations).

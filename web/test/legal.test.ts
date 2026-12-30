@@ -34,6 +34,10 @@ const HOSTS: Record<string, ['auto' | 'tap' | 'own', string?]> = {
   'www.openstreetmap.org': ['tap'], 'maps.google.com': ['tap'], 'www.google.com': ['tap'], 'maps.apple.com': ['tap'],
   'translate.google.com': ['tap'], 'wa.me': ['tap'], 'www.mota.gov.eg': ['tap'], 'visa2egypt.gov.eg': ['tap'],
   'www.egypttoday.com': ['tap'],
+  // Dec 2026 visitor requests: links the visitor opens (rides, hotel price comparison, hospitals, universities)
+  'm.uber.com': ['tap'], 'www.careem.com': ['tap'], 'www.airbnb.com': ['tap'], 'www.booking.com': ['tap'],
+  'daralfouad.org': ['tap'], 'study-in-egypt.gov.eg': ['tap'], 'cu.edu.eg': ['tap'], 'www.asu.edu.eg': ['tap'],
+  'alexu.edu.eg': ['tap'], 'www.azhar.edu.eg': ['tap'], 'www.aucegypt.edu': ['tap'], 'www.guc.edu.eg': ['tap'], 'www.bue.edu.eg': ['tap'],
 };
 
 const apps: Record<string, App> = {};
