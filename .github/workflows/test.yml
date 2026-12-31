@@ -46,6 +46,7 @@ jobs:
           python tests/golden/snapshot.py check
           python tests/lazy_check.py
           python tests/journey_check.py
+          python tests/redesign_check.py
           python tests/provider_check.py
           python tests/admin_check.py
           python tests/phase10_check.py

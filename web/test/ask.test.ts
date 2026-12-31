@@ -1,5 +1,5 @@
 // Ask Yalla answers only from app data: emergencies first, places with hours/fees, honest "no answer" otherwise.
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { boot, settle, type App } from './boot';
 
 let a: App, answer: (q: string) => string, topic: (q: string) => string | undefined;
@@ -86,7 +86,7 @@ describe('Ask Yalla', () => {
   test('whole-word matching: hotel is not hot, tipsy words and plan names do not misfire', () => {
     expect(topic('Is it going to rain tomorrow?')).toBe('weather');
     expect(topic('Is it hot in Aswan?')).toBe('weather');
-    expect(topic('Where is my hotel?')).toBeUndefined();
+    expect(topic('Where is my hotel?')).toBe('stay');
     expect(topic('Strain my back')).toBeUndefined();
     expect(topic('Is the metro open?')).toBe('metro');
     expect(topic('天气怎么样')).toBe('weather');
@@ -110,5 +110,88 @@ describe('Ask Yalla', () => {
     expect(h).toContain(a.api.t('ask8None'));
     expect(h).toContain('data-act="x8Find"');
     expect(h).toContain('data-v="team"');
+  });
+
+  const localized = [
+    { lang: 'en', greeting: 'Hello', eat: ['Where can I eat?', 'Find restaurants near Karnak', 'How much is dinner?'], stay: ['Where to stay?', 'Can I book a hotel near the pyramids?', 'Hotel prices'], urgent: 'urgent', eatCopy: 'Bundled examples are sample data.', stayCopy: 'Yalla does not book hotels' },
+    { lang: 'ar', greeting: 'أهلاً', eat: ['فين مطاعم كويسة؟', 'عايز آكل', 'بكام الغداء؟', 'بالمطعم'], stay: ['عايز فندق', 'ممكن أحجز إقامة؟', 'أسعار الفنادق', 'بالفندق'], urgent: 'طوارئ', eatCopy: 'الأمثلة المرفقة بيانات تجريبية.', stayCopy: 'يلا لا تحجز الفنادق' },
+    { lang: 'fr', greeting: 'Bonjour', eat: ['Où manger ?', 'Des restaurants à Louxor', 'Combien coûte le dîner ?'], stay: ['Où dormir ?', 'Réserver un hôtel', 'Prix des hébergements'], urgent: 'urgence', eatCopy: 'Les exemples inclus sont des données de démonstration.', stayCopy: 'Yalla ne réserve pas d’hôtels' },
+    { lang: 'de', greeting: 'Hallo', eat: ['Wo kann ich essen?', 'Restaurants in Kairo', 'Wie viel kostet das Frühstück?'], stay: ['Eine Unterkunft finden', 'Ein Hotel buchen', 'Hotelpreise'], urgent: 'Notfall', eatCopy: 'Die enthaltenen Beispiele sind Demodaten.', stayCopy: 'Yalla bucht keine Hotels' },
+    { lang: 'ru', greeting: 'Привет', eat: ['Где поесть?', 'Найти рестораны', 'Сколько стоит ужин?'], stay: ['Где остановиться?', 'Можно забронировать отель?', 'Цены гостиниц'], urgent: 'помогите', eatCopy: 'Встроенные примеры — демонстрационные данные.', stayCopy: 'Yalla не бронирует отели' },
+    { lang: 'zh', greeting: '你好', eat: ['哪里可以吃饭', '找餐厅', '晚餐多少钱'], stay: ['住哪里', '可以预订酒店吗', '住宿价格'], urgent: '紧急', eatCopy: '内置示例仅为演示数据。', stayCopy: 'Yalla 不预订酒店' },
+  ];
+  test.each(localized)('$lang: dining and lodging replies are localized, honest internal links', async row => {
+    await setLang(row.lang);
+    try {
+      for (const [route, qs, copy] of [['eat', row.eat, row.eatCopy], ['stay', row.stay, row.stayCopy]] as const) {
+        for (const q of qs) {
+          expect(topic(q), q).toBe(route);
+          const h = answer(q);
+          expect(h, q).toContain(`data-act="go" data-v="${route}"`);
+          expect(h, q).toContain(a.api.t(route === 'eat' ? 'eatT' : 'stayT'));
+          expect(h, q).toContain(copy);
+          expect(h, q).toContain(a.api.t('ask9Who'));
+          expect(h, q).not.toContain(a.api.t('ask8None'));
+          expect(h, q).not.toMatch(/href=|data-act="checkout"|data-v="guides"|data-v="price"/);
+        }
+      }
+    } finally { await setLang('en'); }
+  });
+  test.each(localized)('$lang: greetings do not hide dining/lodging questions or urgent calls', async row => {
+    await setLang(row.lang);
+    try {
+      expect(answer(row.greeting)).toContain(a.api.t('ask9Hi'));
+      for (const [route, q] of [['eat', row.eat[0]], ['stay', row.stay[0]]] as const) {
+        expect(answer(`${row.greeting}, ${q}`)).toContain(`data-v="${route}"`);
+        const urgentQ = `${row.greeting}, ${q} ${row.urgent}`;
+        expect(topic(urgentQ)).toBe('sos');
+        const h = answer(urgentQ);
+        expect(h).toContain('href="tel:122"');
+        expect(h).toContain('href="tel:123"');
+        expect(h).not.toContain(`data-v="${route}"`);
+      }
+      // Emergency recognition remains independent of the app's selected language.
+      await setLang('en');
+      expect(answer(`${row.stay[0]} ${row.urgent}`)).toContain('href="tel:122"');
+    } finally { await setLang('en'); }
+  });
+  test('new words respect boundaries and leave other topics unchanged', () => {
+    expect(topic('Restaurants')).toBe('eat');
+    expect(topic('Stay')).toBe('stay');
+    for (const q of ['defeat', 'cheating', 'foodie', 'nonhotel', 'ghostel', 'staycation']) {
+      expect(topic(q), q).toBeUndefined();
+    }
+    for (const [q, expected] of [
+      ['weather at my hotel', 'weather'], ['exchange currency at a hotel', 'rates'],
+      ['hospital near a restaurant', 'care'], ['visa for a hotel stay', 'visa'],
+      ['train to a hotel', 'rail'], ['metro near a restaurant', 'metro'],
+      ['translate restaurant into Arabic', 'phrases'], ['plan a day trip with lunch', 'plan'],
+      ['taxi fare', 'price'], ['book a guide', 'guide'],
+    ]) expect(topic(q), q).toBe(expected);
+  });
+  test.each(['eat', 'stay'])('%s: the reply action opens the existing destination screen', async route => {
+    a.api.go('ask', {}); await settle();
+    const log = document.querySelector('.ask8log')!;
+    log.insertAdjacentHTML('beforeend', answer(route === 'eat' ? 'Find restaurants' : 'Find hotels'));
+    (log.querySelector(`[data-act="go"][data-v="${route}"]`) as HTMLButtonElement).click();
+    await settle();
+    expect(document.querySelector(`main.${route}9`)).not.toBeNull();
+    expect(document.getElementById(route === 'eat' ? 'e9-find' : 's9-google')).not.toBeNull();
+    a.api.go('ask', {}); await settle();
+  });
+  test('answering and submitting new topics sends no request and keeps input on the phone', async () => {
+    a.api.go('ask', {}); await settle();
+    const calls = vi.mocked(fetch).mock.calls.length;
+    for (const q of ['restaurant prices', 'book a hotel']) {
+      answer(q);
+      const input = document.getElementById('ask8-q') as HTMLInputElement;
+      input.value = q;
+      document.getElementById('ask8-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await settle();
+      expect(input.value).toBe('');
+      expect(document.querySelector('.ask8log')!.textContent).toContain(q);
+    }
+    expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
+    expect(document.querySelectorAll('.ask8log .ask8m')).toHaveLength(4);
   });
 });

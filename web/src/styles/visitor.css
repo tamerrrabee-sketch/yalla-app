@@ -1,0 +1,159 @@
+/* Visitor journey refresh. The original tokens and backend/PWA layers remain the source of truth. */
+:root{--field-ink:#153733;--field-gold:#d8ae60;--field-paper:#fbf8f0;--field-deep:#112d2b;--field-line:#e0dcd0;--field-soft:#f0e9dc}
+html.dark{--field-ink:#ecf1ed;--field-paper:#172929;--field-line:#36504d;--field-soft:#233837}
+.nav .nav-short-label{display:none}
+.nav>button>span{min-width:0}
+@media(max-width:1023px){
+ .nav.nav-field{grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding-inline:4px}
+ .nav>button[data-v]{min-width:0;line-height:1.15;font-size:clamp(.60rem,2.55vw,.72rem)!important;padding-inline:2px;text-align:center;overflow-wrap:break-word}
+ .nav .nav-wide-label{display:none}
+ .nav .nav-short-label{display:block}
+ .nav .sos-fab{width:clamp(46px,14vw,58px)!important;height:clamp(46px,14vw,58px)!important}
+ .nav .sos-hint{font-size:.58rem;white-space:normal;text-align:center}
+ .nav>button[data-v] svg{flex:none;width:20px;height:20px}
+}
+@media(min-width:1024px){
+ body:not([data-view=welcome]):not([data-view=ob1]):not([data-view=ob2]):not([data-view=ob3]) #app{padding-inline-start:224px}
+ .nav{width:224px!important;background:var(--field-paper)!important;border-inline-end:1px solid var(--field-line)!important;box-shadow:none!important;padding-inline:14px!important}
+ html.dark .nav{background:#172929!important}
+ .nav .nav-word,.nav .nav-word b{color:var(--field-ink)}
+ .nav .nav-word small{color:#76511a}
+ html.dark .nav .nav-word small{color:#ebc784}
+ .nav>button:not(.nav-logo):not(.nav-lang),.nav .nav-extra button{color:var(--field-ink)!important;border-radius:12px!important;min-height:44px;height:auto;padding-block:8px;overflow-wrap:break-word}
+ .nav>button:not(.nav-logo):not(.nav-lang):hover,.nav .nav-extra button:hover{background:var(--field-soft)!important;color:var(--field-ink)!important}
+ .nav>button.on:not(.nav-logo):not(.nav-lang),.nav .nav-extra button.on:not(.x){background:#eaddbf!important;color:#213b34!important;box-shadow:none}
+ html.dark .nav>button.on:not(.nav-logo):not(.nav-lang),html.dark .nav .nav-extra button.on:not(.x){background:#dec48a!important}
+ .nav .nav-extra{border-top:1px solid var(--field-line)!important}
+ .nav .nav-lang{color:var(--field-ink)!important;border-color:var(--field-line);margin-inline-start:0}
+ .nav .nav-art{color:#a66d29;opacity:.48}
+ .nav .sos-hint{color:#8f2c14!important}
+ html.dark .nav .sos-hint{color:#ffc5b2!important}
+ .nav :focus-visible{outline-color:#a35d27!important}
+ html.dark .nav :focus-visible{outline-color:#f0cd86!important}
+}
+.yalla-home-top img{width:auto;height:34px}
+.yalla-home .h14{border-radius:24px;box-shadow:0 20px 45px -30px #163b33;margin-block-start:1px;background:#112e2a;isolation:isolate}
+.yalla-home .h14ph{position:absolute;inset:0;height:78%;width:100%;margin:0}
+.yalla-home .h14img{object-position:center 28%;scale:1.02}
+.yalla-home .h14scrim{background:linear-gradient(180deg,#112e2a85 0%,transparent 18%,#112e2a05 27%,#112e2aa8 44%,#112e2a 66%)}
+.yalla-home .h14sun,.yalla-home .h14rays{opacity:.25}
+.yalla-home .h14arch{top:4%;height:72%;opacity:.58}
+.yalla-home .h14body{margin:0;padding:clamp(172px,49vw,265px) clamp(17px,4.8vw,34px) 18px;width:100%;min-height:0;gap:11px}
+.yalla-home .h14body .h8top{top:14px;inset-inline:17px;gap:8px;align-items:flex-start}
+.yalla-home .h8g{width:fit-content;max-width:100%;background:#102c2ae8;border:1px solid #d8ae6077;color:#f6e0b7;border-radius:30px;padding:5px 10px;line-height:1.25;overflow-wrap:break-word}
+.yalla-home .h14h{font-size:clamp(2.05rem,9.3vw,3.3rem);line-height:1.04;max-width:14ch;text-wrap:balance;filter:none}
+.yalla-home .h14h span{color:#fdf8eb;background:none;-webkit-text-fill-color:currentColor}
+html[dir=rtl] .yalla-home .h14h{max-width:17ch;line-height:1.18}
+.yalla-home .h14sub{color:#f6ede2;line-height:1.38;font-size:clamp(.88rem,3.6vw,1.04rem);max-width:39ch;margin:0}
+.yalla-home .h14 .h8cr{color:#d6e3db;font-size:.68rem;margin:0}
+.yalla-home .h14q{border-radius:13px!important;box-shadow:0 4px 14px #102c2a60!important;min-width:0}
+.yalla-home .h14q input{min-width:0}
+.yalla-home .h14q:focus-within{box-shadow:0 0 0 3px #f1cd85!important}
+@media(max-width:359px){
+ .yalla-home .h14q{padding-inline:7px!important;gap:5px!important}
+ .yalla-home .h14q button{width:42px!important;min-width:42px!important;padding-inline:0!important}
+}
+.yalla-home .h14 .h8act{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.yalla-home .h14 .h8act .btn{min-width:0;height:auto;min-height:46px;font-size:clamp(.78rem,2.8vw,.94rem);white-space:normal;padding:8px 9px;line-height:1.25;box-shadow:none}
+.yalla-home .h14 .h8act .btn svg{flex:none}
+.yalla-home .h14 .h8act .h8ghost{background:#102c2a;border-color:#75968d;color:#fff}
+.yalla-home .h14 .h8act .btn.gold{background:#f1d18d;color:#153733}
+.yalla-trip-note{display:flex;border-block-end:1px solid var(--field-line);margin-block:8px 0;padding:9px 0;justify-content:flex-start;color:var(--field-ink)}
+.yalla-trip-note .h8ctx{display:flex;gap:8px;margin:0;min-width:0;color:inherit;line-height:1.35;font-size:.82rem;align-items:center}
+.yalla-trip-note .h8ctx svg{flex:none;color:#916223}
+html.dark .yalla-trip-note .h8ctx svg{color:#e9bd70}
+.yalla-trip-note .h8ctx br{display:none}
+.yalla-trip-note .h8ctx b{margin-inline-start:.35em}
+@media(min-width:760px){
+ .yalla-home .h14{min-height:460px}
+ .yalla-home .h14ph{height:100%}
+ .yalla-home .h14img{object-position:center 50%}
+ .yalla-home .h14scrim{background:linear-gradient(90deg,#112e2a 0%,#112e2aed 21%,#112e2ac2 44%,#112e2a10 74%),linear-gradient(0deg,#112e2a80,transparent 41%)}
+ html[dir=rtl] .yalla-home .h14scrim{background:linear-gradient(270deg,#112e2a 0%,#112e2aed 21%,#112e2ac2 44%,#112e2a10 74%),linear-gradient(0deg,#112e2a80,transparent 41%)}
+ .yalla-home .h14arch{top:9%;height:84%}
+ .yalla-home .h14body{width:min(62%,36rem);min-height:460px;padding:34px 20px 30px;padding-inline-start:clamp(27px,4vw,54px);gap:14px}
+ .yalla-home .h14body .h8top{position:static}
+ .yalla-home .h14h{font-size:clamp(2.8rem,5.65vw,5.1rem);max-width:13ch}
+ .yalla-home .h14sub{font-size:clamp(.99rem,1.3vw,1.16rem)}
+ .yalla-home .h14 .h8act{grid-template-columns:repeat(2,minmax(0,12rem));justify-content:start}
+}
+@media(min-width:1024px){body[data-view=home] #app>main.yalla-home{padding-block-start:70px!important}}
+.yalla-home .home-shortcuts{margin-block:21px 28px}
+.yalla-home .home-quick-grid{gap:7px}
+.yalla-home .home-quick{border-radius:12px;min-height:62px;padding:8px 10px;background:var(--field-paper);color:var(--field-ink);grid-template-columns:auto minmax(0,1fr) auto;align-items:center;text-align:start}
+.yalla-home .home-quick:hover,.yalla-home .home-quick:focus-visible{border-color:#a16925}
+.yalla-home .home-quick-icon{border-radius:9px;inline-size:35px;block-size:35px}
+.yalla-home .home-quick small{line-height:1.25}
+.yalla-home .yalla-quick-arrow{color:#76511a;display:grid;place-items:center}
+html.dark .yalla-home .yalla-quick-arrow{color:#ebc784}
+html[dir=rtl] .yalla-quick-arrow svg{transform:rotate(180deg)}
+.yalla-destinations{margin-block:28px 24px}
+.yalla-destinations .dc8{padding-inline:2px;scroll-padding-inline:2px}
+.yalla-destinations .dc8c{border-radius:15px}
+.yalla-destinations .dc8g{background:linear-gradient(0deg,#102b29 0%,#102b29d0 20%,#102b2943 52%,transparent 81%)}
+@media(max-width:759px){.yalla-destinations .dc8{grid-auto-columns:min(75%,315px)}}
+.yalla-home .ask8c{border-radius:15px}
+.yalla-home .yalla-services,.yalla-home .yalla-today{margin-top:15px;background:var(--field-paper);border-color:var(--field-line);border-radius:14px;color:var(--field-ink)}
+.yalla-home .travel-disclosure>summary>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.yalla-home .travel-disclosure>summary small{font-weight:500;line-height:1.3;color:var(--muted)}
+.yalla-home .yalla-services-grid{margin-block:3px 14px}
+.yalla-home .yalla-weather{margin-top:10px;display:flex;gap:10px}
+.yalla-home .yalla-weather svg{flex:none}
+
+/* Tool catalog: a search-first screen with a visual lead and the same native disclosures. */
+.tl9.yalla-tools .pg8{height:118px;min-height:118px;max-height:none;border-radius:15px;margin:0;display:flex;align-items:flex-end}
+.tl9.yalla-tools .pg8 .pg8t{font-size:clamp(.95rem,2.8vw,1.35rem);max-width:75%;line-height:1.14;text-wrap:balance}
+.tl9.yalla-tools .tl9s{box-shadow:0 10px 25px -22px #32423c;border-color:var(--field-line);border-radius:13px}
+.yalla-tools-lead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px;color:var(--field-ink)}
+.yalla-tools-lead h2{margin:0;font-size:1.05rem}
+.yalla-tools-lead small{color:var(--muted)}
+.tl9.yalla-tools{gap:12px}
+.tl9.yalla-tools .tl9qb{min-height:56px;border-radius:12px;background:var(--field-paper);color:var(--field-ink);border-color:var(--field-line);padding:8px 10px;font-size:.89rem;line-height:1.22}
+.tl9.yalla-tools .tl9qb svg{color:#8a551c}
+html.dark .tl9.yalla-tools .tl9qb svg{color:#efc77d}
+.tl9.yalla-tools .tl9qb:hover,.tl9.yalla-tools .tl9d summary:hover{background:var(--field-soft)}
+.tl9.yalla-tools .tl9d{border-radius:12px}
+.tl9.yalla-tools .tl9d summary{min-height:49px}
+.tl9.yalla-tools .tl9allh{margin-block:6px 0}
+.tl9.yalla-tools .tl9help{min-height:44px;border-radius:10px}
+.tl9.yalla-tools .tl9bookmarks{padding:8px 12px;border:1px solid var(--field-line);border-radius:12px;background:var(--field-paper);color:var(--field-ink)}
+.tl9.yalla-tools .tl9bookmarks summary{min-height:32px;cursor:pointer;font-weight:700}
+.tl9.yalla-tools .tl9bookmarks .tl9row{margin-block:8px 4px}
+.tl9.yalla-tools.tl9on .yalla-tools-lead,.tl9.yalla-tools.tl9on .pg8{display:none}
+
+/* Explore filters stay inline at desktop and use one native disclosure on small screens. */
+.ex8 .ex8h{border-radius:19px;box-shadow:0 18px 30px -26px #253e36}
+.ex8 .ex8f>details{min-width:0}
+.ex8 .ex8f>details>summary{align-items:center;gap:8px;min-height:44px;padding:7px 12px;border:1px solid var(--field-line);border-radius:11px;background:var(--field-paper);color:var(--field-ink);cursor:pointer;font-weight:700}
+.ex8 .ex8f>details .scroll-x{margin-block:8px 5px!important}
+.ex8 .ex8f>details .ex8g:first-of-type{margin-block-start:7px}
+@media(min-width:1024px){.ex8 .ex8f>details>summary{display:none}.ex8 .ex8f>details{display:block}}
+:where(.yalla-home,.yalla-tools,.ex8) :is(button,summary,a):focus-visible{outline:3px solid #926021;outline-offset:2px}
+html.dark :where(.yalla-home,.yalla-tools,.ex8) :is(button,summary,a):focus-visible{outline-color:#edc983}
+@media(prefers-reduced-motion:reduce){.yalla-home *, .yalla-tools *, .ex8 *{scroll-behavior:auto!important}}
+
+/* Ask's sticky input must not sit on top of the reply that scrollIntoView just revealed. */
+.ask8log .ask8m{scroll-margin-block-end:88px}
+@media(max-width:1023px){.ask8log .ask8m{scroll-margin-block-end:calc(172px + env(safe-area-inset-bottom))}}
+
+/* First visit shares the journal's photo, contrast and typography without a rotating background. */
+.wel.yalla-wel{background:#112d2b;gap:clamp(12px,2.8vw,24px);padding-block:20px!important}
+.yalla-wel .yalla-wel-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:57% center;z-index:-2}
+.wel.yalla-wel .hxg{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#112d2b28 0%,#112d2b30 18%,#112d2bbb 30%,#112d2bc2 65%,#112d2bf2 100%)!important}
+.yalla-wel .wlogo{align-self:start;max-width:130px;max-height:52px;padding:6px 10px;background:#fff9eb;border-radius:12px}
+.yalla-wel .welc{align-items:flex-start;text-align:start;max-width:42rem}
+.yalla-wel .hxk{margin:0;color:#ffe2a2;font-weight:700;letter-spacing:.08em}
+.yalla-wel .welc h1{margin:2px 0 0;font-size:clamp(2rem,9vw,4.65rem);line-height:1.06;text-wrap:balance}
+.yalla-wel .yalla-wel-sub{color:#fff7e6;max-width:36ch;margin:5px 0 0;line-height:1.45}
+.yalla-wel .wcard{border-radius:12px;color:#fff;background:#153633e8;border-color:#aaad8d77}
+.yalla-wel .wcard svg{flex:none}
+.yalla-wel .yalla-wel-credit{margin:0;color:#e0e9e0;font-size:.7rem;line-height:1.3}
+.yalla-wel .yalla-wel-credit a{color:inherit;text-decoration:underline}
+@media(min-width:1024px){
+ body[data-view=welcome] main.yalla-wel{padding:30px min(6vw,100px)!important}
+ .wel.yalla-wel .hxg{background:linear-gradient(90deg,#112d2bf7 0%,#112d2bc9 36%,#112d2b26 90%),linear-gradient(0deg,#112d2bb0,transparent 40%)!important}
+ html[dir=rtl] .wel.yalla-wel .hxg{background:linear-gradient(270deg,#112d2bf7 0%,#112d2bc9 36%,#112d2b26 90%),linear-gradient(0deg,#112d2bb0,transparent 40%)!important}
+ .yalla-wel .wcards{max-width:58rem}
+ .yalla-wel .welc{margin-top:clamp(85px,26vh,290px)}
+ .yalla-wel>.stack{justify-content:flex-start}
+}

@@ -1,7 +1,8 @@
 """Phase 14 browser checks: the cinematic Home hero (enhanced photo, light effects, credit, reduced motion)."""
 import asyncio, sys
 from playwright.async_api import async_playwright
-BASE = 'http://localhost:8765/'
+import os
+BASE = os.environ.get('BASE', 'http://localhost:8765/')
 FAILS = []
 def check(ok, msg):
     if not ok: FAILS.append(msg)

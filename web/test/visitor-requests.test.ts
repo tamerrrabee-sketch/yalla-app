@@ -92,12 +92,13 @@ describe('visit purpose', () => {
     await settle();
     expect(a.html()).toContain('data-v="visit"');
   });
-  test('Home offers the visit card only for medical and study visits', async () => {
+  test('Home highlights medical and study visits and puts Visit in Trip services for other visitors', async () => {
     for (const [p, on] of [['medical', true], ['study', true], ['ancient', false]] as const) {
       const a = await boot({ lang: 'en', profile: { ...base, purpose: p } });
       a.api.go('home', {});
       await settle();
-      expect(a.html().includes('data-v="visit"'), p).toBe(on);
+      expect(!!document.querySelector('.vs9bar[data-v="visit"]'), p).toBe(on);
+      expect(!!document.querySelector('[data-home-more] [data-v="visit"]'), p).toBe(!on);
     }
   });
 });

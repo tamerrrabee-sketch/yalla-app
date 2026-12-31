@@ -10,7 +10,8 @@ import asyncio, sys
 from datetime import datetime, timedelta, timezone
 from playwright.async_api import async_playwright
 
-BASE = 'http://localhost:8765/'
+import os
+BASE = os.environ.get('BASE', 'http://localhost:8765/')
 AXE = open('web/node_modules/axe-core/axe.min.js').read()
 FAILS = []
 def check(ok, what):

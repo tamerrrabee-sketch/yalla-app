@@ -10,4 +10,5 @@ import './styles/lang-sheet.css';
 import './styles/market.css';
 import './styles/brand8.css';
 import './styles/journey.css';
+import './styles/visitor.css';
 import './legacy/app.js';

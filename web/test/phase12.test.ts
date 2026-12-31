@@ -46,6 +46,8 @@ describe('Discover band and guide screens', () => {
     for (const lang of LANGS) {
       const a = await boot({ lang });
       a.api.go('story', { id }); await settle(40);
+      // the guide screen loads on first use: under a busy test runner the chunk can take longer than 40 ticks
+      for (let i = 0; i < 400 && a.html().includes('aria-busy="true"'); i++) await settle(5);
       const h = a.html();
       const st: any = (STORIES as any)[id];
       expect(h).toContain(st.title[lang]);

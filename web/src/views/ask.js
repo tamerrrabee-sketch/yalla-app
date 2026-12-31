@@ -18,6 +18,8 @@ const TOPICS = [
   ['guide', { en: ['guide*', 'tour*', 'driver*', 'book', 'booking*'], ar: ['مرشد', 'جايد', 'سواق', 'حجز', 'احجز'], fr: ['guide*', 'réserv*', 'reserv*', 'chauffeur*', 'visite guidée'], de: ['führer*', 'reiseführer*', 'buchen', 'buchung*', 'fahrer*', 'tour*'], ru: ['гид*', 'водител*', 'брон*', 'экскурси*'], zh: ['导游', '司机', '预订', '订票'] }],
   ['phrases', { en: ['say', 'arabic', 'phrase*', 'translat*'], ar: ['اقول', 'عباره', 'ترجم*'], fr: ['dire', 'phrase*', 'arabe', 'tradui*'], de: ['sagen', 'arabisch', 'übersetz*', 'satz'], ru: ['сказать', 'фраз*', 'арабск*', 'перев*'], zh: ['怎么说', '阿拉伯语', '翻译'] }],
   ['plan', { en: ['plan', 'plans', 'itinerar*', 'day trip', 'what to do', 'schedule'], ar: ['خطه', 'برنامج', 'اعمل ايه'], fr: ['itinéraire*', 'itineraire*', 'programme', 'que faire'], de: ['reiseplan*', 'plan', 'planen', 'was tun', 'tagesausflug*'], ru: ['маршрут*', 'план*', 'что делать'], zh: ['行程', '计划', '攻略'] }],
+  ['eat', { en: ['restaurant*', 'food', 'eat', 'eating', 'breakfast', 'lunch', 'dinner', 'where to dine'], ar: ['مطعم', 'مطاعم', 'اكل', 'اكلات', 'فطار', 'افطار', 'غدا', 'غداء', 'عشاء'], fr: ['restaurant*', 'manger', 'repas', 'petit déjeuner', 'déjeuner', 'dîner', 'diner'], de: ['restaurant*', 'essen', 'frühstück*', 'mittagessen', 'abendessen'], ru: ['ресторан*', 'кафе', 'еда', 'еду', 'поесть', 'завтрак*', 'обед*', 'ужин*'], zh: ['餐厅', '餐馆', '饭店', '吃饭', '美食', '早餐', '午餐', '晚餐'] }],
+  ['stay', { en: ['hotel*', 'hostel*', 'accommodation*', 'lodging', 'stay', 'stays'], ar: ['فندق', 'فنادق', 'اقامه', 'سكن', 'نزل', 'ابيت'], fr: ['hôtel*', 'hotel*', 'hébergement*', 'logement*', 'où dormir', 'ou dormir'], de: ['hotel*', 'hostel*', 'unterkunft*', 'unterkünfte', 'übernacht*'], ru: ['отел*', 'гостиниц*', 'хостел*', 'жиль*', 'проживан*', 'где остановиться', 'где ночевать'], zh: ['酒店', '旅馆', '住宿', '民宿', '住哪里', '住哪儿'] }],
 ];
 // Greetings and thanks (all six languages, whatever the app language): a greeting alone gets a friendly start,
 // a greeting before a question is dropped and the question is answered.
@@ -60,7 +62,15 @@ function langs(q) {
 }
 // Emergency words count in every language, whatever the app language: safety never depends on a setting.
 const ALL = ['en', 'ar', 'fr', 'de', 'ru', 'zh'];
-const topicOf = q => { const ls = langs(q); return (TOPICS.find(([k, by]) => (k === 'sos' ? ALL : ls).some(l => by[l] && hits(q, by[l]))) || [])[0]; };
+const topicOf = q => {
+  const ls = langs(q), matches = ([k, by]) => (k === 'sos' ? ALL : ls).some(l => by[l] && hits(q, by[l]));
+  const topic = (TOPICS.find(matches) || [])[0];
+  // Hotel/restaurant prices and reservations use their search screens, not taxi fares or guide bookings.
+  // All other existing topic priorities (especially safety and transport) remain unchanged.
+  return topic === 'price' || topic === 'guide'
+    ? (TOPICS.find(entry => (entry[0] === 'eat' || entry[0] === 'stay') && matches(entry)) || [topic])[0]
+    : topic;
+};
 // Strip greetings/thanks/filler from the front. Returns { kind: 'greet'|'thanks'|null, rest }.
 function social(q) {
   let toks = tokens(q), kind = null;
@@ -99,6 +109,16 @@ const goBtn = (v, label) => `<button class="pill" data-act="go" data-v="${v}">${
 const who = () => `<div class="xs muted ask9who">${t('ask9Who')}</div>`;   // every reply says it is the app guide, not staff
 const staffLine = () => `<p class="xs muted">${t('ask9Staff')}</p><div class="ask8a">${goBtn('team', t('tc8T'))}</div>`;
 
+// Ask-only copy: navigation inside the app, not a live search, availability check or booking.
+const SEARCH_REPLY = {
+  en: ['Open Restaurants to choose a city, meal and cuisine, then search on Google Maps. Bundled examples are sample data.', 'Open Stay to compare hotels on external sites. Yalla does not book hotels or show live hotel prices here.'],
+  ar: ['افتح المطاعم لاختيار المدينة والوجبة ونوع المطبخ، ثم ابحث على خرائط Google. الأمثلة المرفقة بيانات تجريبية.', 'افتح الإقامة لمقارنة الفنادق على مواقع خارجية. يلا لا تحجز الفنادق ولا تعرض أسعار الفنادق المباشرة هنا.'],
+  fr: ['Ouvrez Restaurants pour choisir une ville, un repas et une cuisine, puis chercher sur Google Maps. Les exemples inclus sont des données de démonstration.', 'Ouvrez Hébergement pour comparer les hôtels sur des sites externes. Yalla ne réserve pas d’hôtels et n’affiche pas de prix hôteliers en direct ici.'],
+  de: ['Öffnen Sie Restaurants, wählen Sie Stadt, Mahlzeit und Küche und suchen Sie dann auf Google Maps. Die enthaltenen Beispiele sind Demodaten.', 'Öffnen Sie Unterkünfte, um Hotels auf externen Seiten zu vergleichen. Yalla bucht keine Hotels und zeigt hier keine aktuellen Hotelpreise.'],
+  ru: ['Откройте Рестораны, выберите город, приём пищи и кухню, затем ищите на Google Maps. Встроенные примеры — демонстрационные данные.', 'Откройте Проживание для сравнения отелей на внешних сайтах. Yalla не бронирует отели и не показывает здесь цены отелей в реальном времени.'],
+  zh: ['打开餐厅页面，选择城市、餐次和菜系，然后在 Google 地图上搜索。内置示例仅为演示数据。', '打开住宿页面，在外部网站比较酒店。Yalla 不预订酒店，也不在这里显示实时酒店价格。'],
+};
+
 function answer(q) {
   const so = social(q);
   if (so.kind && !so.rest) return who() + (so.kind === 'greet'
@@ -110,8 +130,10 @@ function answerTopic(q) {
   const topic = topicOf(q);
   if (topic === 'sos') return `<p>${t('ask8Sos')}</p><div class="ask8a"><a class="pill sos8" href="tel:122">${ic('phone', 'currentColor', 14)} 122</a><a class="pill sos8" href="tel:123">${ic('phone', 'currentColor', 14)} 123</a><a class="pill sos8" href="tel:126">${ic('phone', 'currentColor', 14)} 126</a>${goBtn('help', t('helpT'))}</div>`;
   const places = findPlaces(q);
-  if (places.length && topic !== 'rates' && topic !== 'visa' && topic !== 'rail') return `<p>${t(places.length > 1 ? 'ask8Places' : 'ask8Place')}</p>` + places.map(placeAnswer).join('');
+  if (places.length && !['rates', 'visa', 'rail', 'eat', 'stay'].includes(topic)) return `<p>${t(places.length > 1 ? 'ask8Places' : 'ask8Place')}</p>` + places.map(placeAnswer).join('');
   switch (topic) {
+    case 'eat':
+    case 'stay': return `<p>${esc((SEARCH_REPLY[S.lang] || SEARCH_REPLY.en)[topic === 'eat' ? 0 : 1])}</p><div class="ask8a">${goBtn(topic, t(topic === 'eat' ? 'eatT' : 'stayT'))}</div>`;
     case 'care': return `<p>${t('ask8Care')}</p><div class="ask8a">${goBtn('care', t('qa_care'))}${goBtn('nearby', t('ask8Near'))}${goBtn('team', t('tc8T'))}</div>`;
     case 'visa': return `<p>${t('ask8Visa')}</p><div class="ask8a">${goBtn('visa', t('qa_visa'))}</div>`;
     case 'price': return `<p>${t('ask8Price')}</p><div class="ask8a">${goBtn('price', t('qa_price'))}${goBtn('bargain', t('ask8Bargain'))}</div>`;

@@ -4,7 +4,8 @@ screen; no Content Security Policy violations from the app. Run with the built a
 import asyncio, sys
 from playwright.async_api import async_playwright
 
-BASE = 'http://localhost:8765/'
+import os
+BASE = os.environ.get('BASE', 'http://localhost:8765/')
 AXE = open('web/node_modules/axe-core/axe.min.js').read()
 FAILS = []; N = [0]
 def check(ok, what):

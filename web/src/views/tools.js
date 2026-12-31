@@ -2,6 +2,7 @@
    Compact header, tool-only search, four quick-start shortcuts, pinned and recent tools, then every existing tool in
    expandable categories. The tool list is still built by the same group functions as before (base groups +
    toolsMore() + toolsV6()), so every tool that existed stays reachable and new tools added there appear automatically. */
+import { visitorCopy as copy } from './visitor-ui.js';
 import { S, SEARCH_TOOLS, V, esc, ic, loadSun, save, sunCard, t, todayCard2, toolsMore, toolsV6, topbar, view } from '../legacy/app.js';
 
 // Extra search words, so a visitor finds a tool by what they want rather than its exact name.
@@ -79,25 +80,26 @@ export function install_tools_1() {
     cats.forEach(([, , bs]) => bs.forEach(b => { const k = keyOf(b); if (!index.has(k)) index.set(k, b); }));
     const open = Array.isArray(S.tl9Cats) ? S.tl9Cats : [];
     const total = cats.reduce((n, [, , bs]) => n + bs.length, 0);
-    const pins = (S.pins || []).map(k => chip(k, index)).filter(Boolean);
-    const recent = (S.recentTools || []).slice(0, 4).map(k => chip(k, index)).filter(Boolean);
+    const pinKeys = [...new Set(S.pins || [])];
+    const pins = pinKeys.map(k => chip(k, index)).filter(Boolean);
+    const recent = [...new Set(S.recentTools || [])].filter(k => !pinKeys.includes(k)).map(k => chip(k, index)).filter(Boolean).slice(0, 4);
     const q = String(view.p.q || '');
     if (q || keep) Promise.resolve().then(() => {   // runs right after render() puts the new screen in place
       const i = document.getElementById('tl9-q'); if (!i) return;
       if (keep) { i.focus({ preventScroll: true }); try { i.setSelectionRange(keep[1], keep[2]); } catch (_) {} }
       if (i.value) applyFilter();
     });
-    return topbar(t('toolsT')) + `<main class="stack tl9">
+    return topbar(t('toolsT')) + `<main class="stack tl9 yalla-tools">
 <div class="tl9s" role="search"><label for="tl9-q" class="sr-only">${t('tl9Search')}</label>${ic('search', 'currentColor', 20)}<input id="tl9-q" type="search" autocomplete="off" placeholder="${t('tl9SearchPh')}" value="${esc(q)}" aria-describedby="tl9-st"></div>
 <p id="tl9-st" class="tl9st" role="status" aria-live="polite"></p>
 <div class="tl9none" hidden><p></p><button class="btn sec sm" data-act="go" data-v="search">${t('tl9Places')}</button></div>
 <section class="tl9top" aria-label="${t('tl9Quick')}">
  <div class="tl9q">${QUICK.map(([v, i, k]) => `<button class="tl9qb" data-act="go" data-v="${v}"${index.has(v) ? '' : ' data-only-here="1"'} data-k="${esc(norm(t(k) + ' ' + (KW[v] || '')))}">${ic(i, 'currentColor', 22)}<span>${t(k)}</span></button>`).join('')}</div>
  <button class="tl9help" data-act="nav" data-v="help">${ic('phone', 'currentColor', 18)}<span>${t('tl9Help')}</span></button>
- <div class="tl9row"><div class="tl9h"><h2>${t('tl9Pinned')}</h2><button class="linkbtn" data-act="go" data-v="pins">${t('tl9PinEdit')}</button></div>${pins.length ? `<div class="tl9chips">${pins.join('')}</div>` : `<p class="small muted">${t('tl9PinHint')}</p>`}</div>
+ <details class="tl9bookmarks" data-tool-bookmarks${pins.length || recent.length ? ' open' : ''}><summary>${copy('bookmarks')}</summary><div class="tl9row"><div class="tl9h"><h2>${t('tl9Pinned')}</h2><button class="linkbtn" data-act="go" data-v="pins">${t('tl9PinEdit')}</button></div>${pins.length ? `<div class="tl9chips">${pins.join('')}</div>` : `<p class="small muted">${t('tl9PinHint')}</p>`}</div>
  ${recent.length ? `<div class="tl9row"><div class="tl9h"><h2>${t('tl9Recent')}</h2></div><div class="tl9chips">${recent.join('')}</div></div>` : ''}
-</section>
-<div class="tl9h tl9allh"><h2>${t('tl9All')}</h2><span class="small muted">${t('tl9Count', { n: total })}</span></div>
+ </details></section>
+<div class="tl9h tl9allh yalla-tools-lead"><div><h2>${t('tl9All')}</h2><small>${copy('toolsSub')}</small></div><span class="small muted">${t('tl9Count', { n: total })}</span></div>
 <div class="tl9cats">${cats.map(([id, title, bs]) => `<details class="tl9d" data-cat="${esc(id)}"${open.includes(id) ? ' open' : ''}><summary><span>${esc(title)}</span><span class="tl9n">${bs.length}</span></summary><div class="tgrid">${bs.map(tagButton).join('')}</div></details>`).join('')}</div>
 <section class="tl9today" aria-label="${t('tl9Today')}">${todayCard2()}${sunCard()}</section>
 </main>`;
