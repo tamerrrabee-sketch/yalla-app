@@ -9,7 +9,8 @@ FAILS, N = [], [0]
 def check(ok, msg):
     if not ok: FAILS.append(msg)
 STATE = "sessionStorage.setItem('yalla-splash','1');localStorage.setItem('yalla-demo-v1', JSON.stringify({lang:'%s',theme:'%s',langChosen:true,onboarded:true,currency:'EUR',bookings:[],reports:[],visa:{},depart:{},care:{step:0,hospital:null},itin:[[{id:'pyramids',time:'08:00'}]],profile:{name:'Test',nationality:'DE',purpose:'ancient',who:'solo',budget:'mid',access:false,arrive:'',days:3,interests:['history']}}))"
-SCREENS = ['help','tools','bookings','guides','passport','ask','phrases','favs','search','plans','eat','stay','move','price','packing','budget','nearby']
+# Jan 2027: 'help' became the More menu with a compact title (no photo banner)
+SCREENS = ['tools','bookings','guides','passport','ask','phrases','favs','search','plans','eat','stay','move','price','packing','budget','nearby']
 async def settle(pg):
     for _ in range(30):
         if not await pg.evaluate("!!document.getElementById('app') && document.getElementById('app').classList.contains('enter')"): break

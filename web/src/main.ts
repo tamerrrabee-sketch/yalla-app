@@ -11,4 +11,5 @@ import './styles/market.css';
 import './styles/brand8.css';
 import './styles/journey.css';
 import './styles/visitor.css';
+import './styles/redesign9.css';
 import './legacy/app.js';

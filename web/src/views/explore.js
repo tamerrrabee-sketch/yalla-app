@@ -1,5 +1,5 @@
 /* Screen "explore": moved out of legacy/app.js by tools/split_web_views.mjs (Phase 3 step 5). Code unchanged; app.js calls each install function at the statement's original place. */
-import { CITY_KEYS, L, LIVE, PLACES, V, distKm, esc, ic, isOpen, pCard, t, topbar, view } from '../legacy/app.js';
+import { CITY_IMG, CITY_KEYS, L, LIVE, PLACES, S, V, distKm, esc, ic, isOpen, pCard, t, topbar, view } from '../legacy/app.js';
 import { visitorCopy as copy } from './visitor-ui.js';
 import { ARR8, destCards, themeOf, themeTiles } from './premium8.js'; // Phase 8 premium design
 const normalizePlace = value => String(value || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
@@ -19,9 +19,9 @@ export function install_explore_1(){
 V.explore=()=>{const mode=view.p.mode||'list',cat=view.p.cat||'all',acc=!!view.p.acc;const q=normalizePlace(view.p.q).trim().split(/\s+/).filter(Boolean);const TH=view.p.theme?themeOf(view.p.theme):null;const keys=Object.keys(PLACES).filter(k=>(!TH||TH.places.includes(k))&&(cat==='all'||PLACES[k].cat===cat)&&(!acc||PLACES[k].access)&&(!view.p.city||(PLACES[k].city||'cairo')===view.p.city)&&(!view.p.open||isOpen(k))&&(!view.p.free||!PLACES[k].entry)&&q.every(word=>normalizePlace([PLACES[k].en,PLACES[k].ar,L(PLACES[k]),L(PLACES[k].area),t('city_'+(PLACES[k].city||'cairo'))].join(' ')).includes(word)));if(view.p.near&&LIVE.pos)keys.sort((a,b)=>(distKm(a)??1e9)-(distKm(b)??1e9));if(view.p.az)keys.sort((a,b)=>L(PLACES[a]).localeCompare(L(PLACES[b])));
  const anyF=!!(TH||view.p.city||view.p.q||view.p.open||view.p.free||view.p.acc||(view.p.cat&&view.p.cat!=='all')||mode==='map');
  return topbar(t('exploreT'),{noBack:true})+`<main class="ex8">
- <section class="ex8h"><img src="photos/pyramids-hero-s.webp" srcset="photos/pyramids-hero-s.webp 820w, photos/pyramids-hero.webp 1440w" sizes="(min-width:1000px) 70vw, 100vw" alt="" fetchpriority="high" width="1440" height="960"><span class="ex8hs" aria-hidden="true"></span>
-  <div class="ex8hb"><p class="ex8k">${t('ex8K')}</p><h2 class="ex8t">${t('d8ExT')}</h2><p class="ex8s">${t('ex8S')}</p>
-  <div class="ex8sb">${ic('search','#56636A',20)}<input id="xq" type="search" placeholder="${t('searchPlace')}" value="${esc(view.p.q||'')}" aria-label="${t('searchPlace')}" class="ex8q"></div></div></section>
+ <section class="ex9h" aria-labelledby="ex9t"><h2 class="ex9t" id="ex9t">${t('d8ExT')}</h2><p class="ex9s">${t('ex8S')}</p>
+  <div class="ex9c" role="group" aria-label="${t('ex8Reg')}">${[['', 'pyramids', t('allCities')], ...CITY_KEYS.map(c => [c, CITY_IMG[c], t('city_' + c)])].map(([c, img, label]) => `<button class="ex9ct ${(view.p.city || '') === c ? 'on' : ''}" data-act="exp" data-k="city" data-v="${c}" aria-pressed="${(view.p.city || '') === c}"><span class="ex9cp"><img src="photos/${img}-t.webp" alt="" loading="lazy" decoding="async" width="160" height="107"></span><span>${label}</span></button>`).join('')}</div>
+  <div class="ex8sb ex9sb">${ic('search','#56636A',20)}<input id="xq" type="search" placeholder="${t('searchPlace')}" value="${esc(view.p.q||'')}" aria-label="${t('searchPlace')}" class="ex8q"></div></section>
  ${themeTiles(view.p.theme||'')}
  ${TH?`<div class="ex8th"><div><h2>${t(TH.i)}</h2><p>${t('ex8ThN',{n:keys.length})}</p></div><div class="row" style="gap:8px">${TH.guide?`<button class="btn sm" data-act="go" data-v="story" data-id="${TH.guide}">${t('ex8Guide')} ${ARR8}</button>`:''}<button class="pill" data-act="exp" data-k="theme" data-v="">✕ ${t('exClear')}</button></div></div>`:''}
  <div class="ex8l"><aside class="ex8f" aria-label="${t('ex8F')}"><h2 class="ex8fh">${ic('list','currentColor',18)} ${t('ex8F')}</h2><details data-explore-filters${desktopFilters() || view.p.filtersOpen ? ' open' : ''}><summary>${copy('filter')}</summary>

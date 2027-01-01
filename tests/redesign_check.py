@@ -71,9 +71,10 @@ with sync_playwright() as p:
         for name in ('eat','stay','care','visit','citypass'):
             expect(svc.locator(f'.yalla-services-grid [data-v={name}]')).to_be_visible()
         pg.evaluate('YallaApp.render()'); assert svc.evaluate('e => e.open')
-        pg.locator('.nav > button[data-v=tools]').click(); expect(pg.locator('body')).to_have_attribute('data-view','tools')
+        # Jan 2027: Travel tools moved from the phone bottom bar into More (side menu keeps it on desktop)
+        pg.locator('.nav > button[data-v=help]').click(); pg.locator('main .mo9r[data-v=tools]').click(); expect(pg.locator('body')).to_have_attribute('data-view','tools')
         expect(pg.locator('#tl9-q')).to_be_visible(); contains_page(pg,w)
-        expect(pg.locator('.nav [aria-current=page][data-v=tools]')).to_be_visible()
+        if w >= 1024: expect(pg.locator('.nav [aria-current=page][data-v=tools]')).to_be_visible()
         assert pg.locator('.tl9bookmarks .tl9c[data-v=rates]').count() == 1
         pg.locator('#tl9-q').fill('airport'); expect(pg.locator('.tl9qb[data-v=arrival]')).to_be_visible()
         pg.locator('.nav > button[data-v=help]').click(); expect(pg.locator('body')).to_have_attribute('data-view','help')

@@ -1,5 +1,14 @@
 # Changelog
 
+## Redesign: photo-led Home, new bottom bar, More menu (1 Jan 2027, branch feat/fixes-jan)
+- Design approved by the owner in Figma ("Yalla app redesign", page 2). Signature shape: the temple arch.
+- Home: the photo fills the top of the phone screen (top bar floats on it), headline "Egypt, made simple.", Arabic welcome line, Holiday / Treatment / Study switch, photo tiles (My Trip, Getting around, Fair prices, SOS), arch-framed sights for the visitor's city with fee, Arabic name and hours, "Say it like a local" card (bikam?), city arches.
+- Bottom bar on phones: dark floating bar with Home, Explore, SOS (raised, hold 3 s as before), My Trip, More. Travel tools moved into More (still in the desktop side menu).
+- Help became More: SOS and the emergency numbers stay first; then photo-icon rows grouped On the ground / Your visit / App and account.
+- Explore: city tabs with arch photos; place cards as a photo mosaic with Arabic names. Place page: taller photo, Arabic name, fact bar (entry, hours with open/closed, step-free access), "Plan your visit" (best time, ride fare from the fair-price list, gate warning).
+- Fair prices opens with the "bikam?" card. Sharper owner-provided Sharm El-Sheikh Museum image.
+- New texts in 6 languages; tests: 426 unit, all browser checks, axe 0 on 96 checks; golden 648 re-recorded. No database change.
+
 ## Pictures for Kom Ombo and Sharm El-Sheikh Museum; team two-factor enforced (1 Jan 2027, branch feat/fixes-jan)
 - Kom Ombo Temple and Sharm El-Sheikh Museum get owner-provided images made with ChatGPT, labelled "Illustration" (not photos of the real scene). Every place card now has a picture.
 - Production database: migration 20270101_01_admin_mfa applied on 1 Jan 2027 at the owner's request; read-only check passed (team powers only after the second factor; anon cannot call is_admin_account).
