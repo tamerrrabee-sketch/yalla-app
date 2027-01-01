@@ -41,3 +41,21 @@ describe('live content, no samples', () => {
     }
   });
 });
+
+describe('about screen', () => {
+  test('About Yalla opens from Settings and Help in six languages, with its links', async () => {
+    for (const lang of ['en', 'ar', 'fr', 'de', 'ru', 'zh']) {
+      const a = await boot({ lang });
+      a.api.go('settings', {}); await settle();
+      expect(a.html(), lang).toContain('data-v="about"');
+      a.api.go('help', {}); await settle();
+      expect(a.html(), lang).toContain('data-v="about"');
+      a.api.go('about', {}); await settle();
+      const h = a.html();
+      expect(h, lang).toContain(a.api.t('ab9T'));
+      expect(h, lang).toContain(a.api.t('ab9Prom'));
+      for (const v of ['help', 'join', 'privacy', 'terms']) expect(h, lang + ' ' + v).toContain(`data-v="${v}"`);
+      expect(h, lang).not.toMatch(/ab9[A-Z]\w*/);
+    }
+  });
+});

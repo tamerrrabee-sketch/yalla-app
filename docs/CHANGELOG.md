@@ -1,5 +1,9 @@
 # Changelog
 
+## About Yalla screen (1 Jan 2027, branch feat/fixes-jan)
+- New screen "About Yalla" (web/src/views/about.js, loaded on first use), opened from Settings and Help: what Yalla is, the no-invented-data promise, that it is independent and not a government website, free and live since 24 December 2026, how it is made and tested, and where photos, maps and rides come from (no fees taken). Links to Help and contact, the provider application, Privacy and Terms.
+- 17 new texts in 6 languages; new "info" icon; web/test/live-content.test.ts extended; golden render re-recorded (about, help, settings). No database change.
+
 ## No sample content on the live service (1 Jan 2027, sw yalla-v85 with a new build hash, branch feat/fixes-jan)
 - Guides: the bundled sample profiles are no longer shown. Only guides loaded from the database are listed. Until the first ones are verified, the screen explains how to hire a licensed guide safely: the Ministry of Tourism and Antiquities licence card, booking through the hotel or a licensed agency with the terms in writing, and the ministry's minimum fees (EGP 1,800 for a full day, EGP 1,100 for 4 hours). It links to the provider application. Checked January 2027.
 - Getting around: the list of invented ride prices is removed. Uber, Careem and Google Maps links stay.
