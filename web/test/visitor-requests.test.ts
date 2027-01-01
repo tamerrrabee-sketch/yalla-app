@@ -22,12 +22,29 @@ describe('restaurants', () => {
     expect(a.html()).toContain('300–1,250 EGP');
     expect(a.html()).toContain(a.api.t('e9MenuD'));
   });
-  test('the bundled restaurant list is still labelled as sample data', async () => {
+  test('well-known places are real, per city and meal, with a map link and no invented ratings or prices', async () => {
     const a = await boot({ lang: 'en' });
-    a.api.go('eat', {});
+    a.api.go('eat', { id: 'cairo', m: 'bf' });
     await settle();
-    expect(a.html()).toContain(a.api.t('e9Ex'));
-    expect(a.html()).toContain(a.api.t('demo'));
+    let h = a.html();
+    expect(h).toContain('Felfela');
+    expect(h).toContain('Mahrous Ful');
+    expect(h).not.toContain('Abou El Sid');            // dinner only
+    expect(h).not.toContain('★');
+    expect(h).not.toContain(a.api.t('demo'));
+    expect(h).toContain('https://www.google.com/maps/search/?api=1&amp;query=Felfela');
+    expect(h).toContain(a.api.t('kp9Chk'));
+    a.api.go('eat', { id: 'sinai', m: 'bf' });
+    await settle();
+    expect(a.html()).toContain('No well-known places listed for this meal in Sinai &amp; Red Sea');
+  });
+  test('Stay lists famous real hotels for the chosen city only', async () => {
+    const a = await boot({ lang: 'ar' });
+    a.api.go('stay', { id: 'luxor' });
+    await settle();
+    expect(a.html()).toContain('سوفيتيل وينتر بالاس الأقصر');
+    expect(a.html()).not.toContain('ماريوت مينا هاوس');
+    expect(a.html()).not.toContain('★');
   });
 });
 

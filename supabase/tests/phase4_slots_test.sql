@@ -27,7 +27,7 @@ delete from public.availability_slots where provider_id in ('t_slot1', 't_slot2'
 delete from public.provider_services where provider_id in ('t_slot1', 't_slot2');
 create temp table t5 (k text primary key, v text);
 grant all on t5 to anon, authenticated;
-create temp table t5_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email)::text as claims
+create temp table t5_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email)::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000042%';
 grant select on t5_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$

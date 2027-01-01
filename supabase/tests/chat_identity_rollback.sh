@@ -38,7 +38,7 @@ FAILS=0; ok() { echo "  ok   $1"; }; bad() { echo "  FAIL $1"; FAILS=$((FAILS+1)
 expect() { [[ "$2" == "$3" ]] && ok "$1 ($2)" || bad "$1: got '$2', want '$3'"; }
 V=00000000-0000-0000-0000-00000000c1d1; ADMIN=00000000-0000-0000-0000-00000000c1d2
 A=aaaaaaaa-1111-4111-8111-00000000c1d1; B=bbbbbbbb-1111-4111-8111-00000000c1d2
-claims() { echo "{\"sub\":\"$1\",\"role\":\"authenticated\",\"email\":\"$2\",\"is_anonymous\":false}"; }
+claims() { echo "{\"sub\":\"$1\",\"role\":\"authenticated\",\"aal\":\"aal2\",\"email\":\"$2\",\"is_anonymous\":false}"; }
 asv() { $P -c "set role authenticated" -c "select set_config('request.jwt.claims','$(claims $V ids-visitor@test.local)',false)" -c "$1" 2>/dev/null | tail -1; }
 ast() { $P -c "set role authenticated" -c "select set_config('request.jwt.claims','$(claims $ADMIN ids-team@test.local)',false)" -c "$1" 2>/dev/null | tail -1; }
 counts() { $P -c "select (select count(*) from public.support_messages where thread_user='$V') || '/' || (select count(*) from net.calls) || '/' || (select count(*) from public.audit_log where action like 'chat.%')"; }

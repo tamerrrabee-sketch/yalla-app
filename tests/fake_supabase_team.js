@@ -52,6 +52,7 @@ function missing(docs, kind) {
 function rpc(name, a) {
   calls.push(['rpc', name, a]);
   const fr = (db.failRpc || {})[name] || (name === 'team_thread_page' && (db.failRpc || {}).team_thread); if (fr) return failed(fr, name);   // a thread read fails the same way whichever way it is asked
+  if (name === 'is_admin_account') return db.noAccountRpc ? Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.is_admin_account' } }) : ok(isAdmin());
   if (name === 'is_admin') return ok(isAdmin());
   if (!isAdmin() && name !== 'is_admin') return ok('not_team');
   // Phase 10 team chat (rules proven by supabase/tests/phase10_chat_test.sql)
@@ -194,6 +195,17 @@ export function createClient() {
       getSession: () => ok({ session: db.signedIn === false ? null : { user } }),
       signInWithPassword: () => { db.signedIn = true; return Promise.resolve({ error: null }); },
       signOut: () => { db.signedIn = false; return Promise.resolve({ error: null }); },
+      // Two-factor sign-in: db.aal (default 'aal2', so older checks start signed in), db.factors = [{id, factor_type, status}]
+      mfa: {
+        getAuthenticatorAssuranceLevel: () => { calls.push(['mfa', 'aal']); return ok({ currentLevel: db.aal || 'aal2', nextLevel: (db.factors || []).some(f => f.status === 'verified') ? 'aal2' : (db.aal || 'aal2') }); },
+        listFactors: () => { const all = db.factors || []; return ok({ all, totp: all.filter(f => f.factor_type === 'totp') }); },
+        unenroll: ({ factorId }) => { calls.push(['mfa', 'unenroll', factorId]); db.factors = (db.factors || []).filter(f => f.id !== factorId); return ok({ id: factorId }); },
+        enroll: () => { calls.push(['mfa', 'enroll']); const f = { id: 'f-new', factor_type: 'totp', status: 'unverified' }; db.factors = [...(db.factors || []), f];
+          return ok({ id: f.id, type: 'totp', totp: { qr_code: 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Yalla' } }); },
+        challengeAndVerify: ({ factorId, code }) => { calls.push(['mfa', 'verify', factorId, code]);
+          if (code !== '123456') return Promise.resolve({ data: null, error: { message: 'Invalid TOTP code entered' } });
+          db.aal = 'aal2'; db.factors = (db.factors || []).map(f => f.id === factorId ? { ...f, status: 'verified' } : f); return ok({}); },
+      },
     },
     from: query,
     storage: { from(bucket) { return { createSignedUrl(path, secs) {

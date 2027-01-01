@@ -64,7 +64,7 @@ async def main():
         await ctx.close()
         S2 = A['SEED']
         # A1 team access check unanswered: not signed out, not called "not on the team"
-        ctx, pg = await A['open_page'](b, seed={**S2, 'failRpc': {'is_admin': 'net'}})
+        ctx, pg = await A['open_page'](b, seed={**S2, 'failRpc': {'is_admin': 'net', 'is_admin_account': 'net'}})
         t = await pg.evaluate("document.body.innerText")
         check('Could not check team access' in t and 'not on the Yalla team list' not in t and await pg.evaluate("__fakeDb.signedIn !== false"), f'unanswered team check is not a refusal ({t[:160]!r})')
         await ctx.close()

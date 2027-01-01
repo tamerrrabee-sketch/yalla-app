@@ -28,7 +28,7 @@ on conflict (id) do update set active = true;
 insert into public.provider_private (provider_id, login_email) values ('t_del1', 'del-guide@test.local')
 on conflict (provider_id) do update set login_email = excluded.login_email;
 create temp table t14_claims as select id::text as uid,
-  json_build_object('sub', id, 'role', 'authenticated', 'email', email, 'is_anonymous', coalesce(is_anonymous, false))::text as claims
+  json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email, 'is_anonymous', coalesce(is_anonymous, false))::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000070%';
 grant select on t14_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$

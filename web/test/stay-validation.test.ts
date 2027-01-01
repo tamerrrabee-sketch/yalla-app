@@ -56,7 +56,7 @@ describe('Stay selected-value validation', () => {
     expect(anchor('s9-airbnb').href).toContain('https://www.airbnb.com/s/Aswan--Egypt/homes?');
     expect(anchor('s9-booking').href).toContain('https://www.booking.com/searchresults.html?ss=Aswan%2C%20Egypt');
     expect(new URL(anchor('s9-booking').href).searchParams.get('no_rooms')).toBe('1');
-    expect(a.html()).toContain(a.api.t('sampleData'));
+    expect(a.html()).toContain('Sofitel Legend Old Cataract');
     expect(a.html()).toContain(a.api.t('s9N'));
   });
 

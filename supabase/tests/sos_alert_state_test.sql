@@ -9,7 +9,7 @@ insert into auth.users (id, email, email_confirmed_at, is_anonymous) values
   ('00000000-0000-0000-0000-000000000f02', 'h3-team@test.local', now(), false) on conflict do nothing;
 insert into public.admins (email) values ('h3-team@test.local') on conflict do nothing;
 create temp table h3_claims as select id::text as uid,
-  json_build_object('sub', id, 'role', 'authenticated', 'email', email, 'is_anonymous', false)::text as claims
+  json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email, 'is_anonymous', false)::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-000000000f0%';
 grant select on h3_claims to authenticated;
 create temp table h3_cases (who text, setting text, ev uuid, expect text);

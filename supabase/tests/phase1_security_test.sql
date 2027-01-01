@@ -23,7 +23,7 @@ create temp table t_state (k text primary key, v text);
 grant all on t_state to anon, authenticated;
 
 -- claims for each test user are prepared by the owner, because signed-in roles cannot read auth.users
-create temp table t_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email, 'is_anonymous', is_anonymous)::text as claims from auth.users;
+create temp table t_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email, 'is_anonymous', is_anonymous)::text as claims from auth.users;
 grant select on t_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$
   select set_config('request.jwt.claims', (select claims from t_claims where uid = p_uid), false)

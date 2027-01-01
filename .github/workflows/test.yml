@@ -49,6 +49,7 @@ jobs:
           python tests/redesign_check.py
           python tests/provider_check.py
           python tests/admin_check.py
+          python tests/admin_mfa_check.py
           python tests/phase10_check.py
           python tests/phase11_check.py
           python tests/phase12_check.py

@@ -30,7 +30,7 @@ insert into public.provider_applications (user_id, name, phone, kind, status) va
   ('00000000-0000-0000-0000-000000000435', 'Doc Rejected', '+201000000435', 'guide', 'rejected');
 create temp table t6 (k text primary key, v text);
 grant all on t6 to anon, authenticated;
-create temp table t6_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email)::text as claims
+create temp table t6_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email)::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000043%';
 grant select on t6_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$

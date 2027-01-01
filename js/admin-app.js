@@ -166,13 +166,71 @@ function accessUnknown(email) {
   document.getElementById('acc-retry').onclick = () => start();
   document.getElementById('acc-out').onclick = async () => { await sb.auth.signOut(); login(); };
 }
+// Two-factor sign-in (Supabase MFA, authenticator app codes). Returns true when this session is already at aal2;
+// otherwise shows the code screen (a factor is set up) or the set-up screen (QR code + key) and returns false.
+async function secondFactor(u) {
+  const lvl = await sb.auth.mfa.getAuthenticatorAssuranceLevel().then(x => x, e => ({ data: null, error: e || {} }));
+  if (lvl.error || !lvl.data) { accessUnknown(u.email); return false; }
+  if (lvl.data.currentLevel === 'aal2') return true;
+  const fl = await sb.auth.mfa.listFactors().then(x => x, e => ({ data: null, error: e || {} }));
+  if (fl.error || !fl.data) { accessUnknown(u.email); return false; }
+  const verified = (fl.data.totp || []).find(f => f.status === 'verified');
+  if (verified) mfaCode(u, verified.id); else mfaSetup(u, (fl.data.all || []).filter(f => f.factor_type === 'totp' && f.status !== 'verified'));
+  return false;
+}
+function codeForm(id) { return `<label>6-digit code<input id="${id}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" style="letter-spacing:.3em;font-size:20px"></label>`; }
+async function mfaVerify(factorId, input, msg, button) {
+  const code = input.value.replace(/\D/g, '');
+  if (code.length !== 6) { msg.textContent = 'Enter the 6 digits shown in your authenticator app.'; input.focus(); return; }
+  button.disabled = true; button.textContent = 'Checking…';
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code }).then(x => x, e => ({ error: e || {} }));
+  if (error) { button.disabled = false; button.textContent = 'Verify'; msg.textContent = 'That code did not work. Codes change every 30 seconds: try the current one.'; input.select(); return; }
+  start();
+}
+function mfaCode(u, factorId) {
+  root.innerHTML = `<main><div class="login"><h2>Two-factor sign-in</h2><div class="muted xs">Open your authenticator app and enter the code for <b>Yalla team</b> (${esc(u.email)}).</div>
+  ${codeForm('mfa-code')}<button class="btn" id="mfa-go" style="width:100%;margin-top:14px">Verify</button><div class="msg" id="mfa-msg" role="alert"></div>
+  <button class="btn sec" id="mfa-out" style="width:100%;margin-top:10px">Sign out</button></div></main>`;
+  const i = document.getElementById('mfa-code'), m = document.getElementById('mfa-msg'), b = document.getElementById('mfa-go');
+  b.onclick = () => mfaVerify(factorId, i, m, b); i.onkeydown = e => { if (e.key === 'Enter') b.click(); };
+  document.getElementById('mfa-out').onclick = async () => { await sb.auth.signOut(); login(); };
+  i.focus();
+}
+async function mfaSetup(u, stale) {
+  root.innerHTML = `<main><div class="login"><h2>Set up two-factor sign-in</h2><div class="muted xs">Preparing…</div></div></main>`;
+  for (const f of stale) await sb.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});   // an earlier set-up that was never finished
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Yalla team' }).then(x => x, e => ({ data: null, error: e || {} }));
+  if (error || !data || !data.totp) {
+    root.innerHTML = `<main><section class="panel" role="alert" style="max-width:560px;margin:40px auto"><h2>Could not start two-factor set-up</h2><p>${esc((error && error.message) || 'No answer from the server.')}</p><div class="row"><button class="btn" id="mfa-retry">Try again</button><button class="btn sec" id="mfa-out">Sign out</button></div></section></main>`;
+    document.getElementById('mfa-retry').onclick = () => start(); document.getElementById('mfa-out').onclick = async () => { await sb.auth.signOut(); login(); };
+    return;
+  }
+  const qr = /^data:image\/svg\+xml/.test(data.totp.qr_code || '') ? data.totp.qr_code : '';
+  root.innerHTML = `<main><div class="login" style="max-width:420px"><h2>Set up two-factor sign-in</h2>
+  <div class="muted xs">The team dashboard now needs a code from an authenticator app (for example Google Authenticator, Microsoft Authenticator or 1Password) as well as your password.</div>
+  <ol class="xs" style="padding-inline-start:18px;line-height:1.6"><li>In the app, add an account and scan this code.</li><li>Then type the 6-digit code it shows.</li></ol>
+  ${qr ? `<img id="mfa-qr" src="${esc(qr)}" alt="QR code for the authenticator app" width="200" height="200" style="display:block;margin:8px auto;background:#fff;padding:8px;border-radius:12px">` : ''}
+  <div class="xs">Can't scan? Enter this key in the app: <code id="mfa-secret" style="word-break:break-all">${esc(data.totp.secret || '')}</code></div>
+  ${codeForm('mfa-code')}<button class="btn" id="mfa-go" style="width:100%;margin-top:14px">Verify</button><div class="msg" id="mfa-msg" role="alert"></div>
+  <button class="btn sec" id="mfa-out" style="width:100%;margin-top:10px">Sign out</button></div></main>`;
+  const i = document.getElementById('mfa-code'), m = document.getElementById('mfa-msg'), b = document.getElementById('mfa-go');
+  b.onclick = () => mfaVerify(data.id, i, m, b); i.onkeydown = e => { if (e.key === 'Enter') b.click(); };
+  document.getElementById('mfa-out').onclick = async () => { await sb.auth.signOut(); login(); };
+  i.focus();
+}
 async function start() {
   const { data } = await sb.auth.getSession();
   const u = data.session && data.session.user;
   if (!u || u.is_anonymous) return login();
-  const { data: ok, error: aerr } = await sb.rpc('is_admin').then(x => x, e => ({ data: null, error: e || {} }));
+  // Jan 2027: team access needs two-factor sign-in. is_admin_account says whether this account is on the team list
+  // (whatever the sign-in level); is_admin, which every team rule uses, is true only after the second factor (aal2).
+  // Before the database change is applied, is_admin_account does not exist yet and is_admin answers as before.
+  const rpc = n => sb.rpc(n).then(x => x, e => ({ data: null, error: e || {} }));
+  let { data: ok, error: aerr } = await rpc('is_admin_account');
+  if (aerr && /is_admin_account|PGRST202|42883|does not exist|Could not find/i.test(String(aerr.message || '') + ' ' + String(aerr.code || ''))) ({ data: ok, error: aerr } = await rpc('is_admin'));
   if (aerr || (ok !== true && ok !== false)) return accessUnknown(u.email);   // H5: a failed check is not a "no"
   if (!ok) { await sb.auth.signOut(); return login(`${u.email} is not on the Yalla team list yet. Ask the project owner to add it in Supabase (table: admins).`); }
+  if (!(await secondFactor(u))) return;   // shows the set-up or code screen and comes back to start() when done
   document.getElementById('who').textContent = u.email; const out = document.getElementById('out'); out.hidden = false; out.onclick = async () => { dropDrafts(); chat = newChat(null); await sb.auth.signOut(); login(); };
   STAFF = u.id;   // drafts are kept per staff account
   try { const th = sessionStorage.getItem(OPEN + STAFF); if (th) { tab = 'msgs'; chat = newChat(th); paused = true; } } catch (_) {}

@@ -878,3 +878,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .vs9bar{margin-top:12px}
 img.pav9{object-fit:cover;border-radius:50%;padding:0}
 #ph9-file:focus-visible+label{outline:3px solid #C99A43;outline-offset:2px}
+
+/* Jan 2027: real well-known restaurants and hotels (no ratings or prices) */
+.kp9 .thumb{background:var(--teal,#073F3D)}
+.kp9 .pill{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit;white-space:nowrap;flex:none}

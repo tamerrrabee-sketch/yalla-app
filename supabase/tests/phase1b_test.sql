@@ -39,7 +39,7 @@ end $$;
 -- C12: a visitor cannot file a complaint as 'refunded' or an SOS as 'closed'
 grant usage on schema auth to authenticated;
 set role authenticated;
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","email":"sos@test.local"}', false);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2","email":"sos@test.local"}', false);
 insert into public.reports (case_no, type, status) values ('C12-TEST-' || extract(epoch from now())::bigint, 'r_other', 'refunded');
 insert into public.sos_events (status, acknowledged_at) values ('closed', now());
 reset role;

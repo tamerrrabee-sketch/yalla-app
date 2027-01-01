@@ -11,7 +11,7 @@ SLOT=$($P -c "delete from public.bookings where client_ref like 'race-%';
   insert into public.availability_slots (provider_id, starts_at, ends_at, capacity)
   values ('t_slot2', date_trunc('hour', now()) + interval '9 days', date_trunc('hour', now()) + interval '9 days 2 hours', 1) returning id")
 SLOT=$(echo "$SLOT" | grep -E '^[0-9a-f-]{36}$')
-claims() { echo "{\"sub\":\"$1\",\"role\":\"authenticated\",\"email\":\"$2\"}"; }
+claims() { echo "{\"sub\":\"$1\",\"role\":\"authenticated\",\"aal\":\"aal2\",\"email\":\"$2\"}"; }
 book() {  # uid email ref hold_seconds
   $P 2>&1 <<SQL
 begin;

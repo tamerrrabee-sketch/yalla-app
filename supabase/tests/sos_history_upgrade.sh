@@ -30,7 +30,7 @@ create table public.hist_expect (name text primary key, ev uuid, state text, his
 SQL
 # one visitor SOS per case, stored by the pre-fix code (force_initial_status of 20261214_03 stamps last_alert_at on every insert)
 visitor_sos() { $P -Atc "select public.hist_setting('$2');" -c "set role authenticated;" \
-  -c "select set_config('request.jwt.claims','{\"sub\":\"00000000-0000-0000-0000-00000000e501\",\"role\":\"authenticated\",\"email\":\"hist@test.local\",\"is_anonymous\":false}',false);" \
+  -c "select set_config('request.jwt.claims','{\"sub\":\"00000000-0000-0000-0000-00000000e501\",\"role\":\"authenticated\",\"aal\":\"aal2\",\"email\":\"hist@test.local\",\"is_anonymous\":false}',false);" \
   -c "insert into public.sos_events (id, user_id) values ('$1', auth.uid());" >/dev/null; }
 visitor_sos 00000000-0000-0000-0000-0000000e5a01 disabled
 visitor_sos 00000000-0000-0000-0000-0000000e5a02 not_configured

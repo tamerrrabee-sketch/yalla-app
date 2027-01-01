@@ -35,7 +35,7 @@ create temp table t9 (k text primary key, v text);
 grant all on t9 to anon, authenticated;
 insert into t9 select 'app_' || right(user_id::text, 3), id::text from public.provider_applications
   where user_id::text like '00000000-0000-0000-0000-00000000049%';
-create temp table t9_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email,
+create temp table t9_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email,
   'is_anonymous', coalesce(is_anonymous, false))::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000049%';
 grant select on t9_claims to anon, authenticated;

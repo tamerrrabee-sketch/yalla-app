@@ -25,7 +25,7 @@ insert into public.availability_slots (provider_id, starts_at, ends_at, capacity
 select 't_loy1', date_trunc('hour', now()) + interval '4 days' + (n || ' hours')::interval,
        date_trunc('hour', now()) + interval '4 days' + ((n + 1) || ' hours')::interval, 5
 from generate_series(0, 2) n;
-create temp table t10_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email)::text as claims
+create temp table t10_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email)::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000061%';
 grant select on t10_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$

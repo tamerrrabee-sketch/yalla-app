@@ -17,7 +17,7 @@ on conflict do nothing;
 insert into public.admins (email) values ('tp-team@test.local') on conflict do nothing;
 delete from public.community_tips where user_id::text like '00000000-0000-0000-0000-00000000063%';
 create temp table t12_claims as select id::text as uid,
-  json_build_object('sub', id, 'role', 'authenticated', 'email', email, 'is_anonymous', coalesce(is_anonymous, false))::text as claims
+  json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email, 'is_anonymous', coalesce(is_anonymous, false))::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000063%';
 grant select on t12_claims to anon, authenticated;
 create temp table t12_ids (k text primary key, id bigint);

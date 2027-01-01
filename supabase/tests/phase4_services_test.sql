@@ -24,7 +24,7 @@ delete from public.bookings where user_id = '00000000-0000-0000-0000-00000000041
 delete from public.provider_services where provider_id in ('t_svc1', 't_svc2');
 create temp table t4 (k text primary key, v text);
 grant all on t4 to anon, authenticated;
-create temp table t4_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email)::text as claims
+create temp table t4_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email)::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000041%';
 grant select on t4_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$

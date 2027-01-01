@@ -10,7 +10,7 @@ on conflict do nothing;
 insert into public.admins (email) values ('ci-team@test.local') on conflict do nothing;
 delete from public.support_messages where thread_user::text like '00000000-0000-0000-0000-000000000f9%';
 create temp table ci_claims as select id::text as uid,
-  json_build_object('sub', id, 'role', 'authenticated', 'email', email, 'is_anonymous', coalesce(is_anonymous, false))::text as claims
+  json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email, 'is_anonymous', coalesce(is_anonymous, false))::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-000000000f9%';
 grant select on ci_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$

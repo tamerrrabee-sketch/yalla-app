@@ -10,7 +10,7 @@ insert into public.admins (email) values ('pages-team@test.local') on conflict d
 delete from public.support_messages where thread_user::text like '00000000-0000-0000-0000-000000000e9%';
 insert into public.support_messages (thread_user, sender, topic, body, created_at)
   select '00000000-0000-0000-0000-000000000e91', case when g % 4 = 0 then 'team' else 'visitor' end, 'trip', 'm' || g, now() - interval '2 days' + g * interval '1 second' from generate_series(1, 650) g;
-create temp table pg_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email, 'is_anonymous', false)::text as claims
+create temp table pg_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email, 'is_anonymous', false)::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-000000000e9%';
 grant select on pg_claims to authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$ select set_config('request.jwt.claims', (select claims from pg_claims where uid = p_uid), false) $$;

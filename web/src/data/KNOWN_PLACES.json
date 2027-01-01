@@ -1,0 +1,31 @@
+{
+  "checked": "2027-01",
+  "eat": [
+    {"c":"cairo","en":"Koshary Abou Tarek","ar":"كشري أبو طارق","area":{"en":"Downtown","ar":"وسط البلد"},"k":"egy","m":["lu","di"],"q":"Koshary Abou Tarek Cairo"},
+    {"c":"cairo","en":"Felfela","ar":"فلفلة","area":{"en":"Downtown","ar":"وسط البلد"},"k":"egy","m":["bf","lu","di"],"q":"Felfela restaurant Downtown Cairo"},
+    {"c":"cairo","en":"Mahrous Ful","ar":"فول محروس","area":{"en":"Garden City","ar":"جاردن سيتي"},"k":"veg","m":["bf"],"q":"Mahrous Ful Garden City Cairo"},
+    {"c":"cairo","en":"Zööba","ar":"زووبا","area":{"en":"Zamalek","ar":"الزمالك"},"k":"egy","m":["bf","lu","di"],"q":"Zooba Zamalek Cairo"},
+    {"c":"cairo","en":"Naguib Mahfouz Café","ar":"مقهى نجيب محفوظ","area":{"en":"Khan el-Khalili","ar":"خان الخليلي"},"k":"egy","m":["lu","di"],"q":"Naguib Mahfouz Cafe Khan el-Khalili"},
+    {"c":"cairo","en":"Abou El Sid","ar":"أبو السيد","area":{"en":"Zamalek","ar":"الزمالك"},"k":"egy","m":["di"],"q":"Abou El Sid Zamalek Cairo"},
+    {"c":"cairo","en":"Makino","ar":"ماكينو","area":{"en":"Zamalek","ar":"الزمالك"},"k":"asi","m":["di"],"q":"Makino Japanese restaurant Zamalek"},
+    {"c":"luxor","en":"Sofra Restaurant & Café","ar":"مطعم سفرة","area":{"en":"Downtown Luxor","ar":"وسط الأقصر"},"k":"egy","m":["lu","di"],"q":"Sofra Restaurant Luxor"},
+    {"c":"luxor","en":"1886 Restaurant, Winter Palace","ar":"مطعم 1886، وينتر بالاس","area":{"en":"Corniche","ar":"الكورنيش"},"k":"int","m":["di"],"q":"1886 Restaurant Winter Palace Luxor"},
+    {"c":"aswan","en":"1902 Restaurant, Old Cataract","ar":"مطعم 1902، أولد كتراكت","area":{"en":"Aswan South","ar":"جنوب أسوان"},"k":"int","m":["di"],"q":"1902 Restaurant Old Cataract Aswan"},
+    {"c":"aswan","en":"The Panorama, Mövenpick","ar":"بانوراما، موفنبيك","area":{"en":"Elephantine Island","ar":"جزيرة الفنتين"},"k":"int","m":["lu","di"],"q":"Panorama restaurant Movenpick Aswan"},
+    {"c":"alex","en":"Mohamed Ahmed","ar":"محمد أحمد","area":{"en":"Downtown Alexandria","ar":"وسط الإسكندرية"},"k":"veg","m":["bf","lu","di"],"q":"Mohamed Ahmed ful Alexandria"},
+    {"c":"alex","en":"Kadoura","ar":"قدورة","area":{"en":"Bahary","ar":"بحري"},"k":"sea","m":["lu","di"],"q":"Kadoura seafood Alexandria"},
+    {"c":"alex","en":"Greek Club","ar":"النادي اليوناني","area":{"en":"Qaitbay","ar":"قايتباي"},"k":"sea","m":["di"],"q":"Greek Club restaurant Alexandria Qaitbay"},
+    {"c":"sinai","en":"Fares Seafood","ar":"فارس للمأكولات البحرية","area":{"en":"Old Market, Sharm El Sheikh","ar":"السوق القديم، شرم الشيخ"},"k":"sea","m":["lu","di"],"q":"Fares Seafood Sharm El Sheikh Old Market"},
+    {"c":"sinai","en":"Sala Thai","ar":"صالا تاي","area":{"en":"Sharm El Sheikh","ar":"شرم الشيخ"},"k":"asi","m":["di"],"q":"Sala Thai Sharm El Sheikh"}
+  ],
+  "stay": [
+    {"c":"cairo","en":"Marriott Mena House","ar":"ماريوت مينا هاوس","area":{"en":"Giza, by the Pyramids","ar":"الجيزة، بجوار الأهرامات"},"q":"Marriott Mena House Giza"},
+    {"c":"cairo","en":"Cairo Marriott Hotel & Omar Khayyam Casino","ar":"فندق ماريوت القاهرة","area":{"en":"Zamalek","ar":"الزمالك"},"q":"Cairo Marriott Hotel Zamalek"},
+    {"c":"cairo","en":"The Nile Ritz-Carlton","ar":"ريتز كارلتون النيل","area":{"en":"Tahrir Square","ar":"ميدان التحرير"},"q":"The Nile Ritz-Carlton Cairo"},
+    {"c":"luxor","en":"Sofitel Winter Palace Luxor","ar":"سوفيتيل وينتر بالاس الأقصر","area":{"en":"Corniche, East Bank","ar":"الكورنيش، البر الشرقي"},"q":"Sofitel Winter Palace Luxor"},
+    {"c":"aswan","en":"Sofitel Legend Old Cataract","ar":"سوفيتيل ليجند أولد كتراكت","area":{"en":"Nile bank","ar":"ضفة النيل"},"q":"Sofitel Legend Old Cataract Aswan"},
+    {"c":"aswan","en":"Mövenpick Resort Aswan","ar":"منتجع موفنبيك أسوان","area":{"en":"Elephantine Island","ar":"جزيرة الفنتين"},"q":"Movenpick Resort Aswan"},
+    {"c":"alex","en":"Steigenberger Cecil Hotel","ar":"فندق شتايجنبرجر سيسيل","area":{"en":"Saad Zaghloul Square","ar":"ميدان سعد زغلول"},"q":"Steigenberger Cecil Hotel Alexandria"},
+    {"c":"alex","en":"Four Seasons Hotel Alexandria","ar":"فور سيزونز الإسكندرية","area":{"en":"San Stefano","ar":"سان ستيفانو"},"q":"Four Seasons Hotel Alexandria San Stefano"}
+  ]
+}

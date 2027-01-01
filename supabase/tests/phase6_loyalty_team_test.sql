@@ -15,7 +15,7 @@ delete from public.loyalty_ledger where user_id::text like '00000000-0000-0000-0
 insert into public.loyalty_ledger (user_id, points, reason, note, created_by, created_at) values
   ('00000000-0000-0000-0000-000000000661', 40, 'team_adjust', 'welcome correction', 'loy6b-team@test.local', now() - interval '2 days'),
   ('00000000-0000-0000-0000-000000000661', -15, 'team_adjust', 'double entry removed', 'loy6b-team@test.local', now() - interval '1 day');
-create temp table t13_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'email', email)::text as claims
+create temp table t13_claims as select id::text as uid, json_build_object('sub', id, 'role', 'authenticated', 'aal', 'aal2', 'email', email)::text as claims
   from auth.users where id::text like '00000000-0000-0000-0000-00000000066%';
 grant select on t13_claims to anon, authenticated;
 create or replace function pg_temp.as_user(p_uid text) returns void language sql as $$

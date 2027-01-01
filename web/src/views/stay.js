@@ -2,7 +2,9 @@
    Google Hotels (lists one hotel from many booking sites, so the cheapest shows), Airbnb and Booking.com open in a new
    tab with the city, dates and guests filled in. Yalla takes no fee and sees no booking; an automatic price finder inside
    Yalla would need a price-data partner and is not claimed. The bundled hotel list stays labelled as sample data. */
-import { CITY_KEYS, L, S, STAYS, V, demoTag, esc, ic, t, topbar, view } from '../legacy/app.js';
+import { CITY_KEYS, L, S, V, esc, ic, t, topbar, view } from '../legacy/app.js';
+import KNOWN from '../data/KNOWN_PLACES.json';
+const mapsQ = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const CITY_EN = { cairo: 'Cairo', luxor: 'Luxor', aswan: 'Aswan', alex: 'Alexandria', sinai: 'Sharm El Sheikh' };
 const AIRBNB = { cairo: 'Cairo--Egypt', luxor: 'Luxor--Egypt', aswan: 'Aswan--Egypt', alex: 'Alexandria--Egypt', sinai: 'Sharm-El-Sheikh--Egypt' };
 const GUESTS = { solo: 1, couple: 2, family: 4, group: 6 };
@@ -110,5 +112,7 @@ V.stay=()=>{const pl=plan(),{errors,message}=validation(pl),l=message?null:links
  <a class="btn" id="s9-google" ${attrs('google')}>${t('s9G')}</a>
  <div class="r9btns"><a class="btn sec" id="s9-airbnb" ${attrs('airbnb')}>${t('s9A')}</a><a class="btn sec" id="s9-booking" ${attrs('booking')}>${t('s9B')}</a></div>
  <div class="xs muted">${t('s9N')}</div></section>
- <div class="row">${demoTag()}<span class="xs muted">${t('sampleData')}</span></div>${STAYS.map(x=>`<div class="list-item"><div class="thumb" style="background:${x.c}">${ic('bed','#fff')}</div><div style="flex:1"><div class="b">${L(x)}</div><div class="xs muted">${L(x.area)} · ★ ${x.r} · ${x.price}</div></div>${x.access?`<span class="tag">${t('accessible')}</span>`:''}</div>`).join('')}</main>`};
+ <section class="stack" aria-labelledby="kp9s"><h2 id="kp9s" class="sec-title" style="margin:4px 0 0">${t('kp9Stay',{c:t('city_'+pl.c)})}</h2><p class="xs muted" style="margin:0">${t('kp9StayD')}</p>
+ ${(()=>{const h=KNOWN.stay.filter(x=>x.c===pl.c);return h.length?h.map(x=>`<article class="list-item kp9"><div class="thumb">${ic('bed','#fff')}</div><div style="flex:1;min-width:0"><div class="b">${esc(L(x))}</div><div class="xs muted">${esc(L(x.area))}</div></div><a class="pill" href="${esc(mapsQ(x.q))}" target="_blank" rel="noopener">${ic('pin','currentColor',16)} ${t('kp9Map')}</a></article>`).join(''):`<div class="card small">${t('kp9StayNone',{c:t('city_'+pl.c)})}</div>`})()}
+ <div class="xs muted">${t('kp9Chk')}</div></section></main>`};
 }
