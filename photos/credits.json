@@ -225,5 +225,17 @@
   "lic": "Owner confirmed the right to use, 17 Dec 2026",
   "src": "owner upload",
   "ill": true
+ },
+ "komombo": {
+  "by": "Yalla team (owner-provided, made with ChatGPT)",
+  "lic": "Owner confirmed the right to use, 1 Jan 2027",
+  "src": "owner upload",
+  "ill": true
+ },
+ "sharmmuseum": {
+  "by": "Yalla team (owner-provided, made with ChatGPT)",
+  "lic": "Owner confirmed the right to use, 1 Jan 2027",
+  "src": "owner upload",
+  "ill": true
  }
 }

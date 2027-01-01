@@ -1,5 +1,9 @@
 # Changelog
 
+## Pictures for Kom Ombo and Sharm El-Sheikh Museum; team two-factor enforced (1 Jan 2027, branch feat/fixes-jan)
+- Kom Ombo Temple and Sharm El-Sheikh Museum get owner-provided images made with ChatGPT, labelled "Illustration" (not photos of the real scene). Every place card now has a picture.
+- Production database: migration 20270101_01_admin_mfa applied on 1 Jan 2027 at the owner's request; read-only check passed (team powers only after the second factor; anon cannot call is_admin_account).
+
 ## Visual audit fixes (1 Jan 2027, branch feat/fixes-jan)
 - Audit of 20 main screens at phone size (ui-ux-pro-max rules). Fixed:
 - Your visit: photo cards to pick Holiday, Medical or Study right on the screen (before: a line pointing to Settings).

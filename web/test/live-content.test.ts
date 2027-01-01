@@ -71,7 +71,8 @@ describe('explore: real places and photos only', () => {
       expect(h, lang).toContain('data-v="nearby"');
       expect(h, lang).toContain('photos/koshary.webp');
       expect(h, lang).toContain('class="pill8ill"');
-      expect((h.match(/class="pic"/g) || []).length, lang).toBeLessThanOrEqual(2); // Kom Ombo and Sharm museum await licensed photos
+      expect(h, lang).not.toContain('class="pic"'); // every place card has a picture
+      expect(h, lang).toContain('photos/komombo.webp');
       a.api.go('explore', { cat: 'useful' }); await settle();
       expect(a.html(), lang).toContain('class="hn9"');
     }
