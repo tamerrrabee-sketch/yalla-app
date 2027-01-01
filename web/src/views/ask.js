@@ -111,12 +111,12 @@ const staffLine = () => `<p class="xs muted">${t('ask9Staff')}</p><div class="as
 
 // Ask-only copy: navigation inside the app, not a live search, availability check or booking.
 const SEARCH_REPLY = {
-  en: ['Open Restaurants to choose a city, meal and cuisine, then search on Google Maps. Bundled examples are sample data.', 'Open Stay to compare hotels on external sites. Yalla does not book hotels or show live hotel prices here.'],
-  ar: ['افتح المطاعم لاختيار المدينة والوجبة ونوع المطبخ، ثم ابحث على خرائط Google. الأمثلة المرفقة بيانات تجريبية.', 'افتح الإقامة لمقارنة الفنادق على مواقع خارجية. يلا لا تحجز الفنادق ولا تعرض أسعار الفنادق المباشرة هنا.'],
-  fr: ['Ouvrez Restaurants pour choisir une ville, un repas et une cuisine, puis chercher sur Google Maps. Les exemples inclus sont des données de démonstration.', 'Ouvrez Hébergement pour comparer les hôtels sur des sites externes. Yalla ne réserve pas d’hôtels et n’affiche pas de prix hôteliers en direct ici.'],
-  de: ['Öffnen Sie Restaurants, wählen Sie Stadt, Mahlzeit und Küche und suchen Sie dann auf Google Maps. Die enthaltenen Beispiele sind Demodaten.', 'Öffnen Sie Unterkünfte, um Hotels auf externen Seiten zu vergleichen. Yalla bucht keine Hotels und zeigt hier keine aktuellen Hotelpreise.'],
-  ru: ['Откройте Рестораны, выберите город, приём пищи и кухню, затем ищите на Google Maps. Встроенные примеры — демонстрационные данные.', 'Откройте Проживание для сравнения отелей на внешних сайтах. Yalla не бронирует отели и не показывает здесь цены отелей в реальном времени.'],
-  zh: ['打开餐厅页面，选择城市、餐次和菜系，然后在 Google 地图上搜索。内置示例仅为演示数据。', '打开住宿页面，在外部网站比较酒店。Yalla 不预订酒店，也不在这里显示实时酒店价格。'],
+  en: ['Open Restaurants to choose a city, meal and cuisine, then search on Google Maps. Well-known places are listed for each city.', 'Open Stay to compare hotels on external sites. Yalla does not book hotels or show live hotel prices here.'],
+  ar: ['افتح المطاعم لاختيار المدينة والوجبة ونوع المطبخ، ثم ابحث على خرائط Google. ستجد أماكن معروفة لكل مدينة.', 'افتح الإقامة لمقارنة الفنادق على مواقع خارجية. يلا لا تحجز الفنادق ولا تعرض أسعار الفنادق المباشرة هنا.'],
+  fr: ['Ouvrez Restaurants pour choisir une ville, un repas et une cuisine, puis chercher sur Google Maps. Des adresses connues sont listées pour chaque ville.', 'Ouvrez Hébergement pour comparer les hôtels sur des sites externes. Yalla ne réserve pas d’hôtels et n’affiche pas de prix hôteliers en direct ici.'],
+  de: ['Öffnen Sie Restaurants, wählen Sie Stadt, Mahlzeit und Küche und suchen Sie dann auf Google Maps. Für jede Stadt sind bekannte Lokale aufgeführt.', 'Öffnen Sie Unterkünfte, um Hotels auf externen Seiten zu vergleichen. Yalla bucht keine Hotels und zeigt hier keine aktuellen Hotelpreise.'],
+  ru: ['Откройте Рестораны, выберите город, приём пищи и кухню, затем ищите на Google Maps. Для каждого города указаны известные места.', 'Откройте Проживание для сравнения отелей на внешних сайтах. Yalla не бронирует отели и не показывает здесь цены отелей в реальном времени.'],
+  zh: ['打开餐厅页面，选择城市、餐次和菜系，然后在 Google 地图上搜索。每个城市都列出了知名餐厅。', '打开住宿页面，在外部网站比较酒店。Yalla 不预订酒店，也不在这里显示实时酒店价格。'],
 };
 
 function answer(q) {

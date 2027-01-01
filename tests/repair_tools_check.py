@@ -35,7 +35,7 @@ async def main():
         check(await pg.input_value('#cv-amt') == '0', f'amount 0 stays 0 after a redraw ({await pg.input_value("#cv-amt")})')
         # Getting around keeps the pair
         await go(pg, 'move'); await pg.select_option('#r-from', 'airport'); await pg.select_option('#r-to', 'khan')
-        await pg.click('[data-act=searchRides]'); await pg.wait_for_timeout(2500)
+        await pg.evaluate('YallaApp.render()'); await pg.wait_for_timeout(300)
         pair = await pg.evaluate("[document.getElementById('r-from').value, document.getElementById('r-to').value]")
         check(pair == ['airport', 'khan'], f'Getting around keeps the chosen pair {pair}')
         await ctx.close()

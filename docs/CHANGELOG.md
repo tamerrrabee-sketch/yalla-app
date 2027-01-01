@@ -1,5 +1,18 @@
 # Changelog
 
+## No sample content on the live service (1 Jan 2027, sw yalla-v85 with a new build hash, branch feat/fixes-jan)
+- Guides: the bundled sample profiles are no longer shown. Only guides loaded from the database are listed. Until the first ones are verified, the screen explains how to hire a licensed guide safely: the Ministry of Tourism and Antiquities licence card, booking through the hotel or a licensed agency with the terms in writing, and the ministry's minimum fees (EGP 1,800 for a full day, EGP 1,100 for 4 hours). It links to the provider application. Checked January 2027.
+- Getting around: the list of invented ride prices is removed. Uber, Careem and Google Maps links stay.
+- Fair prices and tips: ranges updated from 2026 travel guides and dated (January 2027); the "sample" labels are gone.
+- Visa: USD 30 single entry (USD 33 expected from January 2027), USD 65 multiple, dated with official and news sources; label now "Likely visa option for your nationality".
+- Ask Yalla: the restaurant answer no longer calls the lists sample data.
+- 12 texts changed or added in 6 languages; web/test/live-content.test.ts; golden render re-recorded (guides, move, price, visa, bookings). No database change.
+
+## Real places, faster start-up, team two-factor sign-in (1 Jan 2027, release 7ebd174)
+- Eat and Stay: sample lists replaced by real well-known restaurants and hotels per city (web/src/data/KNOWN_PLACES.json), each with a Google Maps link, no ratings or prices.
+- Start-up download split into two files that load in parallel (index + appdata); no size warning.
+- Team dashboard asks for an authenticator-app code (Supabase MFA); migration 20270101_01_admin_mfa makes team powers require it in the database (rollback in supabase/rollbacks/).
+
 ## Visitor requests (30 Dec 2026, sw yalla-v85 with a new build hash, branch feat/visitor-requests)
 - Restaurants: every city has a restaurants view (also from each city page) with breakfast / lunch / dinner and 7 cuisines; "Find" opens Google Maps with the city, meal and cuisine filled in (real places, menus and hours). A dated EGP price table per meal (December 2026 price guides). The bundled list stays labelled as sample data.
 - Getting around: "Book a real ride" opens Uber with the destination set, Careem (start screen; Careem publishes no link that sets a destination) and Google Maps directions. Prices and payment stay in those apps.

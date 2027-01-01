@@ -113,12 +113,12 @@ describe('Ask Yalla', () => {
   });
 
   const localized = [
-    { lang: 'en', greeting: 'Hello', eat: ['Where can I eat?', 'Find restaurants near Karnak', 'How much is dinner?'], stay: ['Where to stay?', 'Can I book a hotel near the pyramids?', 'Hotel prices'], urgent: 'urgent', eatCopy: 'Bundled examples are sample data.', stayCopy: 'Yalla does not book hotels' },
-    { lang: 'ar', greeting: 'أهلاً', eat: ['فين مطاعم كويسة؟', 'عايز آكل', 'بكام الغداء؟', 'بالمطعم'], stay: ['عايز فندق', 'ممكن أحجز إقامة؟', 'أسعار الفنادق', 'بالفندق'], urgent: 'طوارئ', eatCopy: 'الأمثلة المرفقة بيانات تجريبية.', stayCopy: 'يلا لا تحجز الفنادق' },
-    { lang: 'fr', greeting: 'Bonjour', eat: ['Où manger ?', 'Des restaurants à Louxor', 'Combien coûte le dîner ?'], stay: ['Où dormir ?', 'Réserver un hôtel', 'Prix des hébergements'], urgent: 'urgence', eatCopy: 'Les exemples inclus sont des données de démonstration.', stayCopy: 'Yalla ne réserve pas d’hôtels' },
-    { lang: 'de', greeting: 'Hallo', eat: ['Wo kann ich essen?', 'Restaurants in Kairo', 'Wie viel kostet das Frühstück?'], stay: ['Eine Unterkunft finden', 'Ein Hotel buchen', 'Hotelpreise'], urgent: 'Notfall', eatCopy: 'Die enthaltenen Beispiele sind Demodaten.', stayCopy: 'Yalla bucht keine Hotels' },
-    { lang: 'ru', greeting: 'Привет', eat: ['Где поесть?', 'Найти рестораны', 'Сколько стоит ужин?'], stay: ['Где остановиться?', 'Можно забронировать отель?', 'Цены гостиниц'], urgent: 'помогите', eatCopy: 'Встроенные примеры — демонстрационные данные.', stayCopy: 'Yalla не бронирует отели' },
-    { lang: 'zh', greeting: '你好', eat: ['哪里可以吃饭', '找餐厅', '晚餐多少钱'], stay: ['住哪里', '可以预订酒店吗', '住宿价格'], urgent: '紧急', eatCopy: '内置示例仅为演示数据。', stayCopy: 'Yalla 不预订酒店' },
+    { lang: 'en', greeting: 'Hello', eat: ['Where can I eat?', 'Find restaurants near Karnak', 'How much is dinner?'], stay: ['Where to stay?', 'Can I book a hotel near the pyramids?', 'Hotel prices'], urgent: 'urgent', eatCopy: 'Well-known places are listed for each city.', stayCopy: 'Yalla does not book hotels' },
+    { lang: 'ar', greeting: 'أهلاً', eat: ['فين مطاعم كويسة؟', 'عايز آكل', 'بكام الغداء؟', 'بالمطعم'], stay: ['عايز فندق', 'ممكن أحجز إقامة؟', 'أسعار الفنادق', 'بالفندق'], urgent: 'طوارئ', eatCopy: 'ستجد أماكن معروفة لكل مدينة.', stayCopy: 'يلا لا تحجز الفنادق' },
+    { lang: 'fr', greeting: 'Bonjour', eat: ['Où manger ?', 'Des restaurants à Louxor', 'Combien coûte le dîner ?'], stay: ['Où dormir ?', 'Réserver un hôtel', 'Prix des hébergements'], urgent: 'urgence', eatCopy: 'Des adresses connues sont listées pour chaque ville.', stayCopy: 'Yalla ne réserve pas d’hôtels' },
+    { lang: 'de', greeting: 'Hallo', eat: ['Wo kann ich essen?', 'Restaurants in Kairo', 'Wie viel kostet das Frühstück?'], stay: ['Eine Unterkunft finden', 'Ein Hotel buchen', 'Hotelpreise'], urgent: 'Notfall', eatCopy: 'Für jede Stadt sind bekannte Lokale aufgeführt.', stayCopy: 'Yalla bucht keine Hotels' },
+    { lang: 'ru', greeting: 'Привет', eat: ['Где поесть?', 'Найти рестораны', 'Сколько стоит ужин?'], stay: ['Где остановиться?', 'Можно забронировать отель?', 'Цены гостиниц'], urgent: 'помогите', eatCopy: 'Для каждого города указаны известные места.', stayCopy: 'Yalla не бронирует отели' },
+    { lang: 'zh', greeting: '你好', eat: ['哪里可以吃饭', '找餐厅', '晚餐多少钱'], stay: ['住哪里', '可以预订酒店吗', '住宿价格'], urgent: '紧急', eatCopy: '每个城市都列出了知名餐厅。', stayCopy: 'Yalla 不预订酒店' },
   ];
   test.each(localized)('$lang: dining and lodging replies are localized, honest internal links', async row => {
     await setLang(row.lang);
