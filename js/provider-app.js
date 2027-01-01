@@ -137,7 +137,7 @@ function card(b) {
     : b.status === 'accepted' ? `<label>${t('codeAsk')}<input id="c-${b.id}" class="code" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn" style="flex:2" data-a="started" data-id="${b.id}">${t('start')}</button><button class="btn bad" style="flex:1" data-a="declined" data-id="${b.id}">${t('decline')}</button></div>`
     : b.status === 'started' ? `<button class="btn ok" style="width:100%;margin-top:10px" data-a="completed" data-id="${b.id}">${t('complete')}</button>` : '';
   return `<div class="card"><div class="row between"><div class="b">${esc(b.title)}</div><span class="tag ${b.status}">${t('st_' + b.status)}</span></div><div class="xs muted" style="margin-top:2px">${esc(b.subtitle || '')}</div>
-  <div class="small" style="margin-top:10px;line-height:1.7">${t('when')}: <b>${when(b.scheduled_for)}</b><br>${b.visitor_name ? `${t('visitor')}: <b>${esc(b.visitor_name)}</b><br>` : ''}${b.meeting_point ? `${t('meet')}: <b>${esc(b.meeting_point)}</b><br>` : ''}${t('price')}: <b class="ltr">${egp(b.total_egp)}</b>${b.provider_note ? `<br><span class="xs muted">“${esc(b.provider_note)}”</span>` : ''}</div>${acts}</div>`;
+  <div class="small" style="margin-top:10px;line-height:1.7">${t('when')}: <b>${when(b.scheduled_for)}</b><br>${b.visitor_name ? `${t('visitor')}: <b>${esc(b.visitor_name)}</b><br>` : ''}${b.meeting_point ? `${t('meet')}: <b>${esc(b.meeting_point)}</b><br>` : ''}${t('price')}: <b class="ltr">${egp(b.total_egp)}</b>${b.provider_note ? `<br><span class="xs muted">“${esc(b.provider_note)}”</span>` : ''}</div>${acts}${payOn() && ['accepted', 'started', 'completed'].includes(b.status) ? `<button class="btn sec" style="width:100%;margin-top:10px" data-payqr="${b.id}">${t('payQr')}</button><div id="pq-${b.id}" class="payqr"></div>` : ''}</div>`;
 }
 
 function requestsView() {
@@ -325,7 +325,20 @@ async function saveSlot(e) {
 }
 
 root.addEventListener('submit', e => { const f = { svcf: saveService, slotf: saveSlot, docf: uploadDoc, appf: sendApplication }[e.target.id]; if (f) f(e); });
+// Jan 2027: get paid by QR (kept ready; on only when config.js says payments: 'paymob' and the Edge Function is deployed).
+// The visitor scans the code with their phone camera and pays with Apple Pay, a card or a wallet on Paymob's page.
+const payOn = () => cfg.payments === 'paymob';
+async function showPayQr(id) {
+  const box = document.getElementById('pq-' + id); if (!box) return;
+  box.textContent = t('payQrWait');
+  let r; try { const { data, error } = await sb.functions.invoke('create_payment', { body: { booking_id: id } }); r = error ? null : data; } catch (_) { r = null; }
+  if (!r || r.code !== 'ok' || !/^https:\/\/accept\.paymob\.com\//.test(r.url || '')) { box.textContent = t(r && r.code === 'already_paid' ? 'payQrPaid' : 'payQrFail'); return; }
+  const { default: qrcode } = await import('https://esm.sh/qrcode-generator@1.4.4');
+  const q = qrcode(0, 'M'); q.addData(r.url, 'Byte'); q.make();
+  box.innerHTML = q.createSvgTag({ cellSize: 5, margin: 16, scalable: true, alt: { text: t('payQr') } }) + `<div class="small" style="margin-top:6px">${t('payQrHint')} <b class="ltr">${egp(r.amount_egp)}</b></div>`;
+}
 root.addEventListener('click', async e => {
+  const pq = e.target.closest('[data-payqr]'); if (pq) { pq.disabled = true; await showPayQr(pq.dataset.payqr); pq.disabled = false; return; }
   if (e.target.closest('[data-reload]')) { e.target.disabled = true; await (ME ? load() : loadDocs()); ME ? render() : renderApplicant(); return; }
   const sc = e.target.closest('[data-sect]'); if (sc) { sect = sc.dataset.sect; editSvc = editSlot = null; render(); return; }
   const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); return; }

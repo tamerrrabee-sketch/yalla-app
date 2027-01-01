@@ -44,10 +44,14 @@ SEED = {
     'provider_documents': [
         {'id': 'd1', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'passport', 'status': 'accepted', 'file_name': 'passport.pdf', 'storage_path': 'u-sara/passport-1.pdf', 'size_bytes': 812000, 'reviewed_by': 'team@example.com', 'reviewed_at': T0 + '2T10:00:00Z', 'created_at': T0 + '1T09:00:00Z'},
         {'id': 'd2', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'guide_licence', 'status': 'pending', 'file_name': 'licence-scan.jpg', 'storage_path': 'u-sara/guide_licence-2.jpg', 'size_bytes': 2400000, 'created_at': T0 + '1T09:05:00Z'},
+        {'id': 'd7', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'syndicate_card', 'status': 'accepted', 'file_name': 'syndicate.pdf', 'storage_path': 'u-sara/syndicate_card-7.pdf', 'size_bytes': 90000, 'created_at': T0 + '1T09:06:00Z'},
+        {'id': 'd8', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'profile_photo', 'status': 'accepted', 'file_name': 'photo.jpg', 'storage_path': 'u-sara/profile_photo-8.jpg', 'size_bytes': 90000, 'created_at': T0 + '1T09:07:00Z'},
         {'id': 'd3', 'user_id': 'u-sara', 'application_id': 'a1aa0000', 'kind': 'insurance', 'status': 'pending', 'file_name': 'شهادة-تأمين.pdf', 'storage_path': 'u-sara/insurance-3.pdf', 'size_bytes': 51000, 'created_at': T0 + '3T09:05:00Z'},
         {'id': 'd4', 'user_id': 'u-hany', 'application_id': 'a3cc0000', 'kind': 'national_id', 'status': 'accepted', 'file_name': 'id.png', 'storage_path': 'u-hany/national_id-4.png', 'size_bytes': 400000, 'created_at': T0 + '2T09:30:00Z'},
         {'id': 'd5', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'passport', 'status': 'accepted', 'file_name': 'p.pdf', 'storage_path': 'u-mona/passport-5.pdf', 'size_bytes': 300000, 'created_at': T0 + '0T09:30:00Z'},
-        {'id': 'd6', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'guide_licence', 'status': 'accepted', 'file_name': 'l.pdf', 'storage_path': 'u-mona/guide_licence-6.pdf', 'size_bytes': 300000, 'created_at': T0 + '0T09:31:00Z'}],
+        {'id': 'd6', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'guide_licence', 'status': 'accepted', 'file_name': 'l.pdf', 'storage_path': 'u-mona/guide_licence-6.pdf', 'size_bytes': 300000, 'created_at': T0 + '0T09:31:00Z'},
+        {'id': 'd9', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'syndicate_card', 'status': 'accepted', 'file_name': 's.pdf', 'storage_path': 'u-mona/syndicate_card-9.pdf', 'size_bytes': 300000, 'created_at': T0 + '0T09:32:00Z'},
+        {'id': 'd10', 'user_id': 'u-mona', 'provider_id': 'mona-guide', 'kind': 'profile_photo', 'status': 'accepted', 'file_name': 'p.jpg', 'storage_path': 'u-mona/profile_photo-10.jpg', 'size_bytes': 300000, 'created_at': T0 + '0T09:33:00Z'}],
     'bookings': [{'id': 'b1', 'title': 'Airport ride', 'subtitle': 'Omar Driver', 'total_egp': 1500, 'status': 'confirmed', 'provider_id': 'omar-driver', 'scheduled_for': T0 + '6T07:00:00Z', 'created_at': T0 + '4T07:00:00Z'},
                  {'id': 'b2', 'title': 'Pyramids walk', 'subtitle': 'Sample Guide', 'total_egp': 900, 'status': 'cancelled', 'provider_id': 'p-sample', 'scheduled_for': None, 'created_at': T0 + '4T06:00:00Z'}],
     'community_tips': [
@@ -193,6 +197,11 @@ async def main():
         check('Provider id' in await pg.inner_text('#pn-msg') and not await rpcs(pg, 'approve_provider_application'), 'bad id refused before sending')
         n_axe += await axe(pg, 'approve form with error')
         if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-approve-1280.png'), full_page=True)
+        # Jan 2027: a guide needs the recorded checks; without them nothing is approved
+        await pg.fill('#ap-id', 'sara-luxor'); await pg.click('#ap-ok'); await pg.wait_for_timeout(200)
+        msg9 = await pg.inner_text('#pn-msg'); check(any(w in msg9 for w in ('licence number', 'video call')) and not await rpcs(pg, 'approve_provider_application'), f'guide checks required before approval: {msg9!r}')
+        await pg.fill('#gc-no', 'G-55120'); await pg.select_option('#gc-by', index=2); await pg.check('#gc-face'); await pg.check('#gc-syn')
+        n_axe += await axe(pg, 'approve form with guide checks')
         await pg.fill('#ap-id', 'mona-guide'); await pg.click('#ap-ok'); await pg.wait_for_timeout(200)
         check('already used' in await pg.inner_text('#pn-msg'), 'server refusal id_taken shown as text')
         await pg.fill('#ap-id', 'sara-luxor'); await pg.fill('#ap-ar', 'مرشدة في الأقصر'); await pg.click('#ap-ok'); await pg.wait_for_timeout(300)
@@ -244,6 +253,14 @@ async def main():
         if SHOTS: await pg.screenshot(path=str(SHOTS / 'admin-providers-after-1280.png'), full_page=True)
         # ---------- visitor tips ----------
         check('Tips to check 2' in ' '.join((await pg.inner_text('.kpis')).split()), 'KPI tips to check = 2')
+        # Jan 2027: Team & community tab (responders, community review, badges) renders and is accessible
+        await pg.evaluate("__fakeDb.responders=[{id:1,display_name:'Ahmed',phone_e164:'+966500000001',shift_start:0,shift_end:4,active:true,on_duty:true}];__fakeDb.qa=[{id:5,parent_id:null,place_id:'pyramids',lang:'en',body:'Is the inside open?',status:'pending',created_at:'2026-12-20T08:00:00Z',author_email:'v@x.test'}]")
+        await pg.click('#rf'); await pg.wait_for_timeout(300); await tabto(pg, 'team9')
+        tv9 = await pg.inner_text('#tv')
+        check('On duty now: Ahmed' in tv9 and 'Is the inside open?' in tv9 and 'No badges yet.' in tv9, f'team tab content: {tv9[:300]!r}')
+        n_axe += await axe(pg, 'team and community tab')
+        await pg.click('[data-qaok="5"]'); await pg.wait_for_timeout(250)
+        check((await rpcs(pg, 'team_review_qa'))[-1:] == [{'p_id': 5, 'p_decision': 'approve', 'p_note': None}], 'approve community post args')
         await tabto(pg, 'tips')
         tv = await pg.inner_text('#tv')
         ids = await pg.evaluate("[...document.querySelectorAll('[data-tipok]')].map(b=>b.dataset.tipok)")

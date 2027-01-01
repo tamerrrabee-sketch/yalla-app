@@ -10,7 +10,7 @@ export const serverKind = k => { const v = String(k || '').trim().toLowerCase();
 export const listable = k => !['hotel', 'clinic', 'other'].includes(String(k || '').trim().toLowerCase());
 
 // Same as required_document_kinds() plus 'identity' (national ID or passport) for everyone (D-014).
-export const requiredDocs = k => ['identity', ...({ guide: ['guide_licence'], driver: ['driving_licence'], clinic: ['medical_licence'] }[serverKind(k)] || [])];
+export const requiredDocs = k => ['identity', ...({ guide: ['guide_licence', 'syndicate_card', 'profile_photo'], driver: ['driving_licence'], clinic: ['medical_licence'] }[serverKind(k)] || [])];
 
 // Required kinds not yet ACCEPTED among a person's documents (same as missing_documents()).
 export function missingDocs(docs, kind) {
@@ -19,7 +19,7 @@ export function missingDocs(docs, kind) {
 }
 
 export const DOC_LABEL = {
-  identity: 'ID or passport', national_id: 'National ID', passport: 'Passport', guide_licence: 'Guide licence', tourism_permit: 'Tourism permit',
+  identity: 'ID or passport', national_id: 'National ID', passport: 'Passport', guide_licence: 'Guide licence (front and back)', syndicate_card: 'Syndicate card', profile_photo: 'Profile photo', tourism_permit: 'Tourism permit',
   driving_licence: 'Driving licence', vehicle_licence: 'Vehicle licence', medical_licence: 'Medical licence', insurance: 'Insurance', other: 'Other document',
 };
 
@@ -50,7 +50,7 @@ export function checkPct(raw) {
   return null;
 }
 
-const DOC_NAMES = { identity: 'ID or passport', guide_licence: 'guide licence', driving_licence: 'driving licence', medical_licence: 'medical licence' };
+const DOC_NAMES = { identity: 'ID or passport', guide_licence: 'guide licence', syndicate_card: 'syndicate card', profile_photo: 'profile photo', driving_licence: 'driving licence', medical_licence: 'medical licence' };
 const CODES = {
   not_team: 'Your account is not on the team list.', not_found: 'Not found — it may have been changed. Refresh.', closed: 'This application is already decided.',
   no_account: 'The applicant has no sign-in account. Ask them to apply from provider.html.', account_unconfirmed: 'The applicant has not confirmed their email yet.',
@@ -196,3 +196,16 @@ export function csvCell(v) {
   if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d[\d.,]*%?$/.test(s)) s = "'" + s;   // plain numbers such as -50 stay numbers
   return '"' + s.replace(/"/g, '""') + '"';
 }
+
+// ---------- Jan 2027: guide checks, SOS responders, community (migrations 20270102_01..03) ----------
+// The people who review guide applications and do the video calls (names only; no numbers here).
+export const GUIDE_REVIEWERS = ['Tamer Rabee Mohamed Mousa', 'Ahmed Abd El Daem Moussa', 'Mohamed Ismail Awad Mohamed', 'Asmaa Hamdy Abdo El Sayed', 'Fatma El Zahraa Hamdy Mohamed', 'Mohamed Mahmoud Abd El Moti Ahmed'];
+const TEAM9_CODES = {
+  guide_check_missing: 'Record the guide checks first (licence number, video call, face matches the ID).', bad_licence_no: 'Enter the licence number (3–40 characters).',
+  bad_reviewer: 'Choose who did the video call.', face_not_matched: 'Approve only if the face on the video call matches the ID.', not_a_guide: 'Checks are only for guide applications.',
+  bad_phone: 'Phone must be in international form, for example +966 50 123 4567.', bad_shift: 'Shift hours must be 0–24 and end after they start.', bad_name: 'Name must be 2–40 characters.',
+  bad_badge: 'Unknown badge.', bad_label: 'Badge label must be 2–60 characters.', no_account: 'No confirmed account with this email. The person must sign up and confirm their email first.',
+  note_required: 'Write a reason of at least 3 characters.', bad_decision: 'Unknown decision.', not_found: 'Not found (already reviewed or deleted). Refresh.', not_allowed: 'Your sign-in cannot do this. Sign in with the two-factor code.',
+};
+export const team9Code = code => TEAM9_CODES[String(code || '')] || codeText(code);
+export const hourRange = (a, b) => String(a).padStart(2, '0') + ':00–' + String(b).padStart(2, '0') + ':00';

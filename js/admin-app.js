@@ -11,7 +11,7 @@
 // day, the same problem grouped (numbers/ids/build hash removed), by app version, screen and browser, newest rows.
 // Team-only page, English only (see DECISIONS D-016).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0';
-import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct, LANG_NAME, tipCode, tipQueues, checkLookup, checkAdjust, signedPoints, ledgerWhy, pointsCode, errorStats, browserOf, csvCell } from './admin-lib.js';
+import { requiredDocs, missingDocs, serverKind, listable, providerIdFor, codeText, DOC_LABEL, fileSize, checkApprove, checkPct, LANG_NAME, tipCode, tipQueues, checkLookup, checkAdjust, signedPoints, ledgerWhy, pointsCode, errorStats, browserOf, csvCell, GUIDE_REVIEWERS, team9Code, hourRange } from './admin-lib.js';
 
 const cfg = window.YALLA_CONFIG || {};
 const root = document.getElementById('root');
@@ -35,14 +35,14 @@ const sosAlert = x => {
   else if (x.last_queued_at) h += ` <span class="muted">· earlier alert queued ${when(x.last_queued_at)} (not proof of delivery)</span>`;
   return h;
 };
-let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [], care: [], providers: [], errors: [], docs: [], comms: [], tips: [], owners: [], alerts: [], threads: [] };
+let D = { sos: [], reports: [], bookings: [], apps: [], reviews: [], care: [], providers: [], errors: [], docs: [], comms: [], tips: [], owners: [], alerts: [], threads: [], responders: [], qa: [], badges: [] };
 // H5: what each list last loaded. A failed refresh keeps the rows already shown and says so; a list that never loaded
 // shows an error, never "none". LS.ok[key] = time of the last good read; LS.fail / LS.denied = keys whose last read failed.
 const LS = { at: 0, ok: {}, fail: {}, denied: {}, pending: {} };
 const isDenied = e => !!e && (['42501', 'PGRST301', 'PGRST302'].includes(e.code) || [401, 403].includes(e.status) || /jwt|permission denied|not authori[sz]ed/i.test(e.message || ''));
 const hhmm = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const LIST_NAME = { sos: 'SOS', reports: 'complaints', bookings: 'bookings', apps: 'provider applications', reviews: 'reviews', care: 'care requests', providers: 'providers', errors: 'app errors', docs: 'documents', comms: 'commissions', tips: 'visitor tips', owners: 'case owners', alerts: 'alerts', threads: 'messages' };
-const TAB_KEYS = { sos: ['sos'], sosmap: ['sos'], reports: ['reports'], bookings: ['bookings', 'comms'], apps: ['apps'], docs: ['docs'], tips: ['tips'], msgs: ['threads'], care: ['care'], providers: ['providers'], errors: ['errors'], reviews: ['reviews'], alerts: ['alerts'] };
+const LIST_NAME = { sos: 'SOS', reports: 'complaints', bookings: 'bookings', apps: 'provider applications', reviews: 'reviews', care: 'care requests', providers: 'providers', errors: 'app errors', docs: 'documents', comms: 'commissions', tips: 'visitor tips', owners: 'case owners', alerts: 'alerts', threads: 'messages', responders: 'SOS responders', qa: 'community questions', badges: 'badges' };
+const TAB_KEYS = { sos: ['sos'], sosmap: ['sos'], reports: ['reports'], bookings: ['bookings', 'comms'], apps: ['apps'], docs: ['docs'], tips: ['tips'], msgs: ['threads'], care: ['care'], providers: ['providers'], errors: ['errors'], reviews: ['reviews'], alerts: ['alerts'], team9: ['responders', 'qa', 'badges'] };
 const ERR_LIMIT = 2000;   // rows of client_errors read for App health (last 14 days); the page says when there were more
 let tab = 'sos', range = 30, paused = false, filterQ = '';
 // Open panel (reason box or approve form). While one is open, auto-refresh does not re-render (typing is kept).
@@ -255,7 +255,8 @@ async function load(onEach) {
   const lists = { sos: q('sos_events'), reports: q('reports'), bookings: q('bookings'), apps: q('provider_applications'), reviews: q('reviews'), care: q('care_requests'),
     errors: settle(sb.from('client_errors').select('*').gte('created_at', new Date(Date.now() - 14 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(ERR_LIMIT)),
     docs: q('provider_documents', 'created_at', 500), comms: q('booking_commissions', 'created_at', 500), tips: q('community_tips', 'created_at', 500),
-    threads: settle(sb.rpc('team_threads')), owners: settle(sb.from('case_owners').select('*')), alerts: settle(sb.rpc('team_alerts_list')) };
+    threads: settle(sb.rpc('team_threads')), owners: settle(sb.from('case_owners').select('*')), alerts: settle(sb.rpc('team_alerts_list')),
+    responders: settle(sb.rpc('team_sos_responders')), qa: settle(sb.rpc('team_list_qa', { p_status: 'pending' })), badges: settle(sb.rpc('team_list_badges')) };
   Object.keys(lists).concat('providers').forEach(k => { LS.pending[k] = 1; });
   const provs = Promise.all([settle(sb.from('providers').select('*').order('name')), settle(sb.from('provider_private').select('*'))]).then(([p, pp]) => {
     const oldPriv = Object.fromEntries((D.providers || []).map(x => [x.id, x]));
@@ -295,6 +296,10 @@ function approvePanel(a) {
   <div><label for="ap-egp">Starting price, EGP (from the applicant)</label><input id="ap-egp" type="number" inputmode="numeric" min="1" max="1000000" step="1"></div>
   <div><label for="ap-en">Service name in English</label><input id="ap-en" maxlength="120" value="${esc(((a.kind || 'guide').replace(/^./, c => c.toUpperCase())) + (a.city ? ' · ' + a.city : ''))}"></div>
   <div><label for="ap-ar">Service name in Arabic (optional)</label><input id="ap-ar" maxlength="120" dir="rtl"></div></div>
+  ${k === 'guide' ? `<fieldset class="panel" style="margin:10px 0"><legend><b>Guide checks (required)</b></legend><ol class="xs" style="margin:0 0 8px;padding-inline-start:18px;line-height:1.6"><li>Documents accepted: Ministry guide licence (front and back), Syndicate card, national ID or passport, profile photo.</li><li>10-minute video call: the face matches the ID; ask for the licence number.</li><li>In any doubt, call the Tourist Guides Syndicate to confirm the licence number.</li><li>Re-check every year (the date is set automatically).</li></ol>
+  <div class="grid"><div><label for="gc-no">Licence number</label><input id="gc-no" maxlength="40" dir="ltr" value="${esc(a.licence_no || '')}"></div><div><label for="gc-by">Video call done by</label><select id="gc-by"><option value="">Choose…</option>${GUIDE_REVIEWERS.map(n => `<option>${esc(n)}</option>`).join('')}</select></div></div>
+  <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="gc-face"> The face on the video call matches the ID</label><label class="row" style="gap:6px"><input type="checkbox" id="gc-syn"> Licence number confirmed with the Syndicate</label>
+  <label for="gc-note">Note (optional)</label><input id="gc-note" maxlength="300"></fieldset>` : ''}
   <div class="row"><button class="btn" id="ap-ok">Approve and verify</button><button class="btn sec" id="pn-no">Cancel</button></div><div class="msg" id="pn-msg" role="alert"></div></section>`;
 }
 
@@ -333,6 +338,24 @@ const ALERT_LEVEL = { info: 'Information', warning: 'Warning', closure: 'Closure
 const CITIES = ['', 'cairo', 'giza', 'luxor', 'aswan', 'alexandria', 'hurghada', 'sharm', 'siwa'];
 const ALERT_CODE = { not_allowed: 'Not allowed: your account is not on the team list.', bad_level: 'Choose a type.', bad_title: 'Title: 3 to 90 characters (Arabic too, if you fill it).', bad_body: 'Message: 3 to 400 characters (Arabic too, if you fill it).', bad_hours: 'Choose how long it shows.', bad_place: 'Place id: lowercase letters, numbers, - or _ (e.g. pyramids).', bad_city: 'Choose a city from the list.', rate_limited: 'Too many alerts in the last hour (30). Wait a little.', not_found: 'Already withdrawn.' };
 const VIEWS = {
+  team9: () => {
+    const R = D.responders || [], Q = D.qa || [], B = D.badges || [];
+    const p = panel && panel.type === 'rejectQa' ? Q.find(q => String(q.id) === panel.id) : null;
+    const top = p ? reasonPanel('Not approve this post', 'The author sees this reason under “My questions”. It is never shown to other visitors.', 'Send — not approved') : '';
+    const duty = R.find(r => r.on_duty);
+    return top + `<h2 class="h">SOS responders</h2><p class="xs muted">Shifts in Riyadh time. A visitor who records an SOS sees only “Yalla team (name)” and a WhatsApp button for the person on duty; the number is never shown in the app (WhatsApp itself shows it once the chat opens). Alerts also reach the ntfy app.</p>
+      ${duty ? `<p class="panel" style="margin:8px 0" role="status"><b>On duty now:</b> ${esc(duty.display_name)} (${hourRange(duty.shift_start, duty.shift_end)})</p>` : '<div class="empty">No responders set yet.</div>'}
+      ${R.length ? `<table class="docs"><tr><th>Name shown</th><th>Shift (Riyadh)</th><th>Phone</th><th>State</th></tr>${R.map(r => `<tr><td><b>${esc(r.display_name)}</b></td><td>${hourRange(r.shift_start, r.shift_end)}</td><td><a href="tel:${esc(r.phone_e164)}" dir="ltr">${esc(r.phone_e164)}</a></td><td>${r.on_duty ? tag('on duty') : r.active ? tag('active') : tag('off')}</td></tr>`).join('')}</table>` : ''}
+      <form id="rs-form" class="panel" style="margin:12px 0"><div class="grid"><div><label for="rs-n">Name shown to visitors</label><input id="rs-n" maxlength="40"></div><div><label for="rs-p">Phone (international)</label><input id="rs-p" inputmode="tel" dir="ltr" maxlength="20" placeholder="+966 50 123 4567"></div>
+      <div><label for="rs-a">Shift starts (hour 0–23)</label><input id="rs-a" type="number" min="0" max="23"></div><div><label for="rs-b">Shift ends (hour 1–24)</label><input id="rs-b" type="number" min="1" max="24"></div></div>
+      <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="rs-on" checked> Active</label><div class="row"><button class="btn" type="submit">Save responder</button></div><div class="msg" id="rs-msg" role="alert"></div></form>
+      <h2 class="h">Community questions and answers waiting (${Q.length})</h2><p class="xs muted">Approve practical, polite questions and answers about visiting. Not approve: advertising, phone numbers or links, guides offering themselves without the Licensed guide badge, medical or safety claims, anything rude. Posts by accounts with a badge appear at once.</p>
+      ${Q.length ? `<table class="docs"><tr><th>Sent</th><th>Post</th><th>Place · language</th><th class="acts">Actions</th></tr>${Q.map(q => `<tr><td>${when(q.created_at)}</td><td>${q.parent_id ? `<div class="xs muted">Answer to: ${esc((q.parent_body || '').slice(0, 120))}</div>` : '<div class="xs muted">Question</div>'}<div dir="auto" lang="${esc(q.lang)}" style="white-space:pre-wrap">${esc(q.body)}</div></td><td><bdi dir="ltr">${esc(q.place_id)}</bdi><div class="xs muted">${esc(LANG_NAME[q.lang] || q.lang)} · ${esc(q.author_email || '')}</div></td><td class="acts"><button class="btn sm" data-qaok="${esc(q.id)}">Approve</button><button class="btn sec sm" data-rejqa="${esc(q.id)}">Not approve…</button></td></tr>`).join('')}</table>` : '<div class="empty">Nothing waiting.</div>'}
+      <h2 class="h">Badges</h2><p class="xs muted">“Yalla team” for the owner's team; “Licensed guide” is given automatically when a guide is approved after the checks. The label is what visitors see next to an answer.</p>
+      ${B.length ? `<table class="docs"><tr><th>Account</th><th>Badge</th><th>Label shown</th><th>Given</th></tr>${B.map(b => `<tr><td>${esc(b.email)}</td><td>${tag(b.badge === 'yalla_team' ? 'Yalla team' : 'Licensed guide')}</td><td>${esc(b.label)}</td><td>${when(b.granted_at)}<div class="xs muted">${esc(b.granted_by || '')}</div></td></tr>`).join('')}</table>` : '<div class="empty">No badges yet.</div>'}
+      <form id="bg-form" class="panel" style="margin:12px 0"><div class="grid"><div><label for="bg-e">Account email (confirmed)</label><input id="bg-e" type="email" maxlength="320" autocomplete="off"></div><div><label for="bg-b">Badge</label><select id="bg-b"><option value="yalla_team">Yalla team</option><option value="">Remove badge</option></select></div><div><label for="bg-l">Label shown to visitors</label><input id="bg-l" maxlength="60" placeholder="Tamer · Yalla team"></div></div>
+      <div class="row"><button class="btn" type="submit">Save badge</button></div><div class="msg" id="bg-msg" role="alert"></div></form>`;
+  },
   alerts: () => {
     const A = D.alerts || [], now = Date.now();
     const on = a => !a.withdrawn_at && new Date(a.ends_at).getTime() > now;
@@ -493,7 +516,7 @@ function render() {
     const aria = unk ? `${label}: ${LS.pending[src] ? 'loading' : 'unknown, the list did not load'}` : old ? `${label}: ${v}, as of ${hhmm(LS.ok[src])}; the last refresh of this list failed` : '';
     return `<button class="kpi ${alert && !unk ? 'alert' : ''}" data-tab="${id}"${aria ? ` aria-label="${esc(aria)}"` : ''}><span class="l">${label}</span><span class="n">${v}</span>${old ? `<span class="xs muted">as of ${hhmm(LS.ok[src])}</span>` : ''}</button>`; };
   root.innerHTML = `<main><p class="xs muted" id="rfst" role="status" aria-live="polite" aria-busy="${refreshing ? 'true' : 'false'}" style="margin:0 0 6px;min-height:1.2em">${refreshing ? 'Refreshing… figures and rows stay as they were until each list answers.' : ''}</p><div class="kpis">${k('sos', 'Open SOS alerts', n.sos, n.sos > 0)}${k('reports', 'Open complaints', n.reports, n.reports > 0)}${k('bookings', 'Bookings', D.bookings.filter(x => x.status !== 'cancelled').length)}${k('care', 'New care requests', D.care.filter(x => x.status === 'new').length, D.care.some(x => x.status === 'new'))}${k('apps', 'New provider applications', n.apps)}${k('docs', 'Documents to check', n.docs)}${k('tips', 'Tips to check', n.tips)}${k('msgs', 'Unread visitor messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0), (D.threads || []).some(x => x.unread), 'threads')}${k('reviews', 'Average rating', rev)}</div>
-  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['msgs', 'Messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0)], ['alerts', 'Alerts for visitors', (D.alerts || []).filter(a => !a.withdrawn_at && new Date(a.ends_at) > new Date()).length], ['points', 'Loyalty points'], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
+  <div class="tabs">${[['overview', 'Overview'], ['sos', 'SOS', n.sos], ['sosmap', 'SOS map'], ['reports', 'Complaints', n.reports], ['care', 'Care requests', D.care.filter(x => x.status === 'new').length], ['bookings', 'Bookings'], ['apps', 'Provider applications', n.apps], ['docs', 'Documents', n.docs], ['tips', 'Visitor tips', n.tips], ['team9', 'Team & community', (D.qa || []).length], ['msgs', 'Messages', (D.threads || []).reduce((a, x) => a + (x.unread || 0), 0)], ['alerts', 'Alerts for visitors', (D.alerts || []).filter(a => !a.withdrawn_at && new Date(a.ends_at) > new Date()).length], ['points', 'Loyalty points'], ['providers', 'Providers'], ['reviews', 'Ratings'], ['errors', 'App errors', D.errors.filter(x => Date.now() - new Date(x.created_at) < 86400000).length]].map(([id, l, c]) => `<button class="tab ${tab === id ? 'on' : ''}" data-tab="${id}" aria-pressed="${tab === id}">${l}${c ? ` (${c})` : ''}</button>`).join('')}<button class="tab" id="rf">↻ Refresh</button></div>
   <div class="tabs" style="margin-top:0"><input id="fq" placeholder="Filter this table…" aria-label="Filter this table" value="${esc(filterQ)}" class="filter"><button class="tab" id="csv">⬇ CSV</button><button class="tab" id="prt">Print</button><button class="tab ${paused ? 'on' : ''}" id="pz">${paused ? '▶ Resume auto-refresh' : 'Pause auto-refresh'}</button></div>
   ${lateCases() ? `<p class="latebar" role="alert">${lateCases()} case${lateCases() > 1 ? 's are' : ' is'} past the reply-by time (complaints, care requests, messages). Assign an owner and reply.</p>` : ''}${staleBar()}<div id="tv">${tabBody()}</div><p class="xs muted" style="margin-top:14px">${LS.full && !Object.keys(LS.fail).length ? `All lists checked ${hhmm(LS.full)}. ` : LS.at ? `Some lists did not refresh; each one shows its own time. ` : ''}Keys: R refresh. Updates every 30 seconds unless paused or a form is open. New SOS alerts appear instantly while this page is open, and as phone notifications in the ntfy app.</p></main>`;
   afterRender();
@@ -552,8 +575,13 @@ async function submitPanel() {
     const v = { id: document.getElementById('ap-id').value.trim(), egp: document.getElementById('ap-egp').value.trim(), en: document.getElementById('ap-en').value.trim(), ar: document.getElementById('ap-ar').value.trim() };
     const bad = checkApprove(v); if (bad) return pmsg(codeText(bad));
     const btn = document.getElementById('ap-ok'); btn.disabled = true;
+    if (document.getElementById('gc-no')) {
+      const g = await rpcCode('team_record_guide_check', { p_app: p.id, p_licence_no: document.getElementById('gc-no').value.trim(), p_video_call_by: document.getElementById('gc-by').value,
+        p_face_matches: document.getElementById('gc-face').checked, p_syndicate_confirmed: document.getElementById('gc-syn').checked, p_note: document.getElementById('gc-note').value.trim() || null });
+      if (g !== 'ok') { btn.disabled = false; return pmsg(team9Code(g)); }
+    }
     const r = await rpcCode('approve_provider_application', { p_app: p.id, p_provider_id: v.id, p_price_egp: Number(v.egp), p_service_en: v.en, p_service_ar: v.ar || null });
-    if (!r.startsWith('ok:')) { btn.disabled = false; return pmsg(codeText(r)); }
+    if (!r.startsWith('ok:')) { btn.disabled = false; return pmsg(/guide_check_missing/.test(r) ? team9Code('guide_check_missing') : codeText(r)); }
     panel = null; toast(`Approved: provider ${r.slice(3)} created, verified and hidden. List it once it has services and free times.`);
   } else {
     const note = document.getElementById('rn').value.trim();
@@ -561,10 +589,11 @@ async function submitPanel() {
     const btn = document.getElementById('rn-ok'); btn.disabled = true;
     const r = p.type === 'rejectDoc' ? await rpcCode('review_provider_document', { p_id: p.id, p_decision: 'rejected', p_note: note })
       : p.type === 'rejectApp' ? await rpcCode('reject_provider_application', { p_app: p.id, p_reason: note })
+      : p.type === 'rejectQa' ? await rpcCode('team_review_qa', { p_id: Number(p.id), p_decision: 'reject', p_note: note })
       : p.type === 'rejectTip' || p.type === 'hideTip' ? await rpcCode('review_tip', { p_id: Number(p.id), p_decision: p.type === 'rejectTip' ? 'reject' : 'hide', p_note: note })
       : await rpcCode('admin_set_provider_verified', { p_provider: p.id, p_verified: false, p_note: note });
-    if (r !== 'ok') { btn.disabled = false; return pmsg(p.type.endsWith('Tip') ? tipCode(r) : codeText(r)); }
-    panel = null; toast(p.type === 'rejectTip' ? 'Saved: not approved. The author sees your reason.' : p.type === 'hideTip' ? 'Hidden from place pages. The author sees your reason.' : p.type === 'rejectDoc' ? 'Saved: not accepted. The person sees your reason.' : p.type === 'rejectApp' ? 'Saved: not approved. The applicant sees your reason.' : 'Saved: no longer verified.');
+    if (r !== 'ok') { btn.disabled = false; return pmsg(p.type.endsWith('Tip') ? tipCode(r) : p.type === 'rejectQa' ? team9Code(r) : codeText(r)); }
+    panel = null; toast(p.type === 'rejectQa' ? 'Saved: not approved. The author sees your reason.' : p.type === 'rejectTip' ? 'Saved: not approved. The author sees your reason.' : p.type === 'hideTip' ? 'Hidden from place pages. The author sees your reason.' : p.type === 'rejectDoc' ? 'Saved: not accepted. The person sees your reason.' : p.type === 'rejectApp' ? 'Saved: not approved. The applicant sees your reason.' : 'Saved: no longer verified.');
   }
   await load(); render();
 }
@@ -577,6 +606,14 @@ function wire() {
   root.addEventListener('input', e => { if (e.target.id === 'fq') { filterQ = e.target.value; afterRender(); } if (e.target.id === 'lq') pts.q = e.target.value; if (e.target.id === 'msg-reply' && chat.open) { chat.draft = e.target.value.slice(0, 1000); putDraft(chat.open, chat.draft); } });   // H8B: every keystroke is kept
   root.addEventListener('submit', async e => {
     if (e.target.id === 'lf') { e.preventDefault(); lookup(document.getElementById('lq').value); return; }
+    if (e.target.id === 'rs-form' || e.target.id === 'bg-form') {
+      e.preventDefault(); const v = id => (document.getElementById(id) || {}).value || ''; const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+      const r = e.target.id === 'rs-form'
+        ? await rpcCode('team_set_sos_responder', { p_name: v('rs-n').trim(), p_phone: v('rs-p').trim(), p_start: Number(v('rs-a')), p_end: Number(v('rs-b')), p_active: document.getElementById('rs-on').checked })
+        : await rpcCode('team_set_badge', { p_email: v('bg-e').trim(), p_badge: v('bg-b') || null, p_label: v('bg-l').trim() });
+      if (r !== 'ok') { btn.disabled = false; const m = document.getElementById(e.target.id === 'rs-form' ? 'rs-msg' : 'bg-msg'); if (m) m.textContent = team9Code(r); return; }
+      toast(e.target.id === 'rs-form' ? 'Responder saved.' : 'Badge saved.'); await load(); render(); return;
+    }
     if (e.target.id === 'al-form') {
       e.preventDefault(); const v = id => (document.getElementById(id) || {}).value || '';
       const b = document.getElementById('al-ok'); b.disabled = true;
@@ -707,6 +744,9 @@ function wire() {
     const rt = e.target.closest('[data-rejtip]'); if (rt) { panel = { type: 'rejectTip', id: rt.dataset.rejtip }; render(); return; }
     const ht = e.target.closest('[data-hidetip]'); if (ht) { panel = { type: 'hideTip', id: ht.dataset.hidetip }; render(); return; }
     const ap = e.target.closest('[data-approve]'); if (ap) { panel = { type: 'approve', id: ap.dataset.approve }; render(); return; }
+    const qo = e.target.closest('[data-qaok]');
+    if (qo) { qo.disabled = true; const r = await rpcCode('team_review_qa', { p_id: Number(qo.dataset.qaok), p_decision: 'approve', p_note: null }); toast(r === 'ok' ? 'Approved: shown on the place page.' : team9Code(r)); await load(); render(); return; }
+    const rq = e.target.closest('[data-rejqa]'); if (rq) { panel = { type: 'rejectQa', id: rq.dataset.rejqa }; render(); return; }
   });
 }
 

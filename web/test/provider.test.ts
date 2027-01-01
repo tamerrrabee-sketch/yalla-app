@@ -84,7 +84,7 @@ describe('slot places and server codes', () => {
 
 describe('documents and applications', () => {
   test('every document kind and application kind has a text; kinds match the database lists', () => {
-    expect(P.DOC_KINDS).toEqual(['national_id', 'passport', 'guide_licence', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other']);
+    expect(P.DOC_KINDS).toEqual(['national_id', 'passport', 'guide_licence', 'syndicate_card', 'profile_photo', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other']);
     expect(P.APP_KINDS).toEqual(['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other']);
     for (const k of P.DOC_KINDS) expect(P.TX['dk_' + k], k).toBeTruthy();
     for (const k of P.APP_KINDS) expect(P.TX['k_' + k], k).toBeTruthy();

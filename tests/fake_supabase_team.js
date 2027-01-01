@@ -45,7 +45,7 @@ function query(table) {
 const KIND = k => { const v = String(k || '').trim().toLowerCase(); return ['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other'].includes(v) ? v : 'guide'; };
 function missing(docs, kind) {
   const acc = docs.filter(d => d.status === 'accepted').map(d => d.kind);
-  const req = ['identity', ...(kind === 'guide' ? ['guide_licence'] : kind === 'driver' ? ['driving_licence'] : kind === 'clinic' ? ['medical_licence'] : [])];
+  const req = ['identity', ...(kind === 'guide' ? ['guide_licence', 'syndicate_card', 'profile_photo'] : kind === 'driver' ? ['driving_licence'] : kind === 'clinic' ? ['medical_licence'] : [])];
   return req.filter(k => k === 'identity' ? !acc.some(x => x === 'national_id' || x === 'passport') : !acc.includes(k));
 }
 
@@ -129,6 +129,19 @@ function rpc(name, a) {
     Object.assign(x, { status: 'rejected', decision_note: a.p_reason, reviewed_by: 'team@example.com', reviewed_at: new Date().toISOString() });
     return ok('ok');
   }
+  // Jan 2027 (rules proven by supabase/tests/community_sos_test.sql and phase4_approval_test.sql)
+  if (name === 'team_sos_responders') return ok(db.responders || []);
+  if (name === 'team_list_qa') return ok(db.qa || []);
+  if (name === 'team_list_badges') return ok(db.badges || []);
+  if (name === 'team_review_qa') { const q = (db.qa || []).find(x => x.id === a.p_id); if (!q) return ok('not_found'); db.qa = db.qa.filter(x => x !== q); return ok('ok'); }
+  if (name === 'team_record_guide_check') {
+    const x = db.provider_applications.find(y => y.id === a.p_app); if (!x) return ok('not_found');
+    if (KIND(x.kind) !== 'guide') return ok('not_a_guide');
+    const no = String(a.p_licence_no || '').trim(); if (no.length < 3 || no.length > 40) return ok('bad_licence_no');
+    if (String(a.p_video_call_by || '').trim().length < 2) return ok('bad_reviewer');
+    if (!a.p_face_matches) return ok('face_not_matched');
+    db.guide_checks = Object.assign(db.guide_checks || {}, { [a.p_app]: { ...a } }); return ok('ok');
+  }
   if (name === 'approve_provider_application') {
     const x = db.provider_applications.find(y => y.id === a.p_app); if (!x) return ok('not_found');
     if (['approved', 'rejected'].includes(x.status)) return ok('closed');
@@ -138,6 +151,7 @@ function rpc(name, a) {
     if (!(a.p_price_egp >= 1 && a.p_price_egp <= 1000000)) return ok('bad_price');
     const kind = KIND(x.kind); const m = missing(db.provider_documents.filter(d => d.user_id === x.user_id), kind);
     if (m.length) return ok('documents_incomplete:' + m.join(','));
+    if (kind === 'guide' && !(db.guide_checks || {})[a.p_app]) return ok('error:guide_check_missing');
     db.providers.push({ id: a.p_provider_id, name: x.name, kind, languages: [], price_egp: a.p_price_egp, service_en: a.p_service_en, verified: true, active: false, is_demo: false, rating: 0, reviews_count: 0 });
     Object.assign(x, { status: 'approved', provider_id: a.p_provider_id, reviewed_by: 'team@example.com', reviewed_at: new Date().toISOString() });
     return ok('ok:' + a.p_provider_id);

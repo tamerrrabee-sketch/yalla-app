@@ -236,7 +236,14 @@ export const TX = {
   withdraw: ['Withdraw', 'اسحب', 'Retirer', 'Zurückziehen', 'Отозвать', '撤回'],
   dk_national_id: ['National ID', 'بطاقة الرقم القومي', 'Carte d’identité nationale', 'Personalausweis', 'Национальное удостоверение личности', '身份证'],
   dk_passport: ['Passport', 'باسبور', 'Passeport', 'Reisepass', 'Паспорт', '护照'],
-  dk_guide_licence: ['Tour guide licence', 'رخصة مرشد سياحي', 'Carte de guide touristique', 'Reiseleiterlizenz', 'Лицензия гида', '导游证'],
+  dk_guide_licence: ['Tour guide licence (front and back)', 'رخصة مرشد سياحي (الوجهان)', 'Carte de guide touristique (recto verso)', 'Reiseleiterlizenz (Vorder- und Rückseite)', 'Лицензия гида (обе стороны)', '导游证（正反面）'],
+  payQr: ['Show payment QR', 'اعرض رمز الدفع', 'Afficher le QR de paiement', 'Zahlungs-QR zeigen', 'Показать QR для оплаты', '显示付款二维码'],
+  payQrWait: ['Preparing the payment…', 'جارٍ تجهيز الدفع…', 'Préparation du paiement…', 'Zahlung wird vorbereitet…', 'Готовим оплату…', '正在准备付款…'],
+  payQrHint: ['The visitor scans this with the phone camera and pays with Apple Pay, a card or a wallet:', 'يمسح الزائر الرمز بكاميرا الهاتف ويدفع بـ Apple Pay أو بطاقة أو محفظة:', 'Le visiteur scanne avec l’appareil photo et paie avec Apple Pay, une carte ou un portefeuille :', 'Der Gast scannt mit der Kamera und zahlt mit Apple Pay, Karte oder Wallet:', 'Посетитель сканирует камерой и платит через Apple Pay, картой или кошельком:', '访客用手机相机扫码，可用 Apple Pay、银行卡或钱包付款：'],
+  payQrPaid: ['This booking is already paid.', 'هذا الحجز مدفوع بالفعل.', 'Cette réservation est déjà payée.', 'Diese Buchung ist bereits bezahlt.', 'Это бронирование уже оплачено.', '此预订已付款。'],
+  payQrFail: ['Online payment is not available right now. Take payment in person.', 'الدفع الإلكتروني غير متاح الآن. استلم المبلغ نقدًا.', 'Le paiement en ligne n’est pas disponible. Encaissez sur place.', 'Online-Zahlung gerade nicht verfügbar. Bitte vor Ort kassieren.', 'Онлайн-оплата сейчас недоступна. Примите оплату на месте.', '在线付款暂不可用，请当面收款。'],
+  dk_syndicate_card: ['Tourist Guides Syndicate card', 'كارنيه نقابة المرشدين السياحيين', 'Carte du syndicat des guides', 'Ausweis der Reiseleitergewerkschaft', 'Удостоверение синдиката гидов', '导游工会会员证'],
+  dk_profile_photo: ['Profile photo (your face, clear)', 'صورة شخصية واضحة للوجه', 'Photo de profil (visage net)', 'Profilfoto (Gesicht gut erkennbar)', 'Фото профиля (чётко видно лицо)', '个人照片（面部清晰）'],
   dk_tourism_permit: ['Tourism permit', 'تصريح سياحة', 'Autorisation touristique', 'Tourismusgenehmigung', 'Туристическое разрешение', '旅游经营许可'],
   dk_driving_licence: ['Driving licence', 'رخصة قيادة', 'Permis de conduire', 'Führerschein', 'Водительское удостоверение', '驾驶证'],
   dk_vehicle_licence: ['Vehicle licence', 'رخصة العربية', 'Carte grise', 'Fahrzeugschein', 'Свидетельство о регистрации ТС', '车辆行驶证'],
@@ -257,7 +264,7 @@ export const TX = {
 };
 
 export const APP_KINDS = ['guide', 'driver', 'camel', 'felucca', 'hotel', 'clinic', 'other'];
-export const DOC_KINDS = ['national_id', 'passport', 'guide_licence', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other'];
+export const DOC_KINDS = ['national_id', 'passport', 'guide_licence', 'syndicate_card', 'profile_photo', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other'];
 export const DOC_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 export const DOC_MAX = 10485760;
 

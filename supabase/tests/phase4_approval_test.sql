@@ -19,6 +19,7 @@ insert into public.admins (email) values ('apr-team@test.local') on conflict do 
 -- re-runnable: clear what an earlier run of this file left behind
 select set_config('yalla.approval_flow', 'on', false);
 delete from public.provider_documents where user_id::text like '00000000-0000-0000-0000-00000000044%';
+do $cleanup2$ begin delete from public.user_badges where user_id::text like '00000000-0000-0000-0000-00000000044%'; exception when undefined_table then null; end $cleanup2$;
 -- real Supabase forbids direct deletes from storage tables (storage.protect_delete); cleanup is best-effort there
 do $cleanup$ begin delete from storage.objects where bucket_id = 'provider-docs' and name like '00000000-0000-0000-0000-00000000044%'; exception when insufficient_privilege then null; end $cleanup$;
 delete from public.provider_applications where user_id::text like '00000000-0000-0000-0000-00000000044%';
@@ -129,7 +130,7 @@ do $$ declare j jsonb; begin
   insert into t7 values ('id441', pg_temp.doc('passport', 'passport.pdf')::text), ('lic441', pg_temp.doc('guide_licence', 'licence.pdf')::text);
   j := public.my_provider_application();
   assert j ->> 'status' = 'vetting', 'A4a own status not shown: ' || j::text;
-  assert j -> 'missing' = '["identity","guide_licence"]'::jsonb, 'A4b missing list wrong: ' || (j -> 'missing')::text;
+  assert j -> 'missing' = (case when to_regclass('public.guide_checks') is null then '["identity","guide_licence"]' else '["identity","guide_licence","syndicate_card","profile_photo"]' end)::jsonb, 'A4b missing list wrong: ' || (j -> 'missing')::text;
   assert jsonb_array_length(j -> 'documents') = 2, 'A4c own documents not listed';
   assert j ->> 'reason' is null, 'A4d reason before decision';
 end $$;
@@ -138,19 +139,22 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000444');
 do $$ declare r text; begin
   r := public.approve_provider_application(pg_temp.app('441'), 't_apr_new', 1200, 'Giza & Saqqara day', 'يوم الجيزة وسقارة');
-  assert r = 'documents_incomplete:identity,guide_licence', 'A4e approved without documents: ' || r;
+  assert r = 'documents_incomplete:identity,guide_licence' || (case when to_regclass('public.guide_checks') is null then '' else ',syndicate_card,profile_photo' end), 'A4e approved without documents: ' || r;
   assert public.review_provider_document((select v from t7 where k = 'id441')::uuid, 'accepted') = 'ok', 'A4f accept id';
   r := public.approve_provider_application(pg_temp.app('441'), 't_apr_new', 1200, 'Giza & Saqqara day');
-  assert r = 'documents_incomplete:guide_licence', 'A4g approved without licence: ' || r;
+  assert r = 'documents_incomplete:guide_licence' || (case when to_regclass('public.guide_checks') is null then '' else ',syndicate_card,profile_photo' end), 'A4g approved without licence: ' || r;
   assert public.review_provider_document((select v from t7 where k = 'lic441')::uuid, 'rejected', 'Licence expired') = 'ok', 'A4h reject lic';
   r := public.approve_provider_application(pg_temp.app('441'), 't_apr_new', 1200, 'Giza & Saqqara day');
-  assert r = 'documents_incomplete:guide_licence', 'A4i rejected licence counted: ' || r;
+  assert r = 'documents_incomplete:guide_licence' || (case when to_regclass('public.guide_checks') is null then '' else ',syndicate_card,profile_photo' end), 'A4i rejected licence counted: ' || r;
   raise notice 'A4 ok';
 end $$;
 reset role;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000441');
-do $$ begin insert into t7 values ('lic441b', pg_temp.doc('guide_licence', 'licence-2026.pdf')::text); end $$;
+do $$ begin insert into t7 values ('lic441b', pg_temp.doc('guide_licence', 'licence-2026.pdf')::text);
+  if to_regclass('public.guide_checks') is not null then
+    insert into t7 values ('syn441', pg_temp.doc('syndicate_card', 'syndicate.pdf')::text), ('pho441', pg_temp.doc('profile_photo', 'photo.pdf')::text);
+  end if; end $$;
 reset role;
 
 -- ===== A5 bad inputs, then a real approval =====
@@ -158,6 +162,16 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000444');
 do $$ declare r text; begin
   assert public.review_provider_document((select v from t7 where k = 'lic441b')::uuid, 'accepted') = 'ok', 'A5a accept new licence';
+  if to_regclass('public.guide_checks') is not null then
+    assert public.review_provider_document((select v from t7 where k = 'syn441')::uuid, 'accepted') = 'ok', 'A5a2 accept syndicate card';
+    assert public.review_provider_document((select v from t7 where k = 'pho441')::uuid, 'accepted') = 'ok', 'A5a3 accept photo';
+    -- Jan 2027: a guide cannot be approved until the team records the checks (licence number, video call, face matches ID)
+    begin perform public.approve_provider_application(pg_temp.app('441'), 't_apr_new', 1200, 'Giza & Saqqara day');
+      assert false, 'A5a4 guide approved without checks'; exception when others then assert sqlerrm = 'guide_check_missing', 'A5a4 ' || sqlerrm; end;
+    assert public.team_record_guide_check(pg_temp.app('441'), '', 'Ahmed', true) = 'bad_licence_no', 'A5a5 empty licence number';
+    assert public.team_record_guide_check(pg_temp.app('441'), 'G-12345', 'Ahmed', false) = 'face_not_matched', 'A5a6 face not matched';
+    assert public.team_record_guide_check(pg_temp.app('441'), 'G-12345', 'Ahmed Abdeldayem', true, true) = 'ok', 'A5a7 record checks';
+  end if;
   assert public.approve_provider_application(gen_random_uuid(), 't_apr_new', 1200, 'Tour') = 'not_found', 'A5b unknown app';
   assert public.approve_provider_application(pg_temp.app('441'), 'Bad Id!', 1200, 'Tour') = 'bad_id', 'A5c bad id';
   assert public.approve_provider_application(pg_temp.app('441'), 't_apr_old', 1200, 'Tour') = 'id_taken', 'A5d id taken';
@@ -174,19 +188,24 @@ do $$ declare r text; begin
   raise notice 'A5 ok';
 end $$;
 reset role;
-do $$ begin
+do $$ declare v_ok boolean; begin
   assert (select verified and not active and not is_demo and kind = 'guide' and price_egp = 1200 and rating = 0 and reviews_count = 0
             and languages = '{EN,DE}' and name = 'Apr Guide' and service_ar = 'يوم الجيزة وسقارة'
           from public.providers where id = 't_apr_new'), 'A5m provider row wrong';
   assert (select login_email from public.provider_private where provider_id = 't_apr_new') = 'apr-guide@test.local', 'A5n not linked to applicant';
   assert (select status = 'approved' and provider_id = 't_apr_new' and reviewed_by = 'apr-team@test.local' and reviewed_at is not null
           from public.provider_applications where id = pg_temp.app('441')), 'A5o application not closed';
-  assert (select count(*) from public.provider_documents where user_id = '00000000-0000-0000-0000-000000000441' and provider_id = 't_apr_new') = 3,
+  assert (select count(*) from public.provider_documents where user_id = '00000000-0000-0000-0000-000000000441' and provider_id = 't_apr_new') = case when to_regclass('public.guide_checks') is null then 3 else 5 end,
     'A5p documents not linked to the provider';
   assert exists (select 1 from public.audit_log where action = 'application.approve' and entity_id = pg_temp.app('441')::text
                  and actor = '00000000-0000-0000-0000-000000000444'), 'A5q approval not audited';
   assert exists (select 1 from public.audit_log where action = 'provider.verify' and entity_id = 't_apr_new'
-                 and detail -> 'documents' = '["guide_licence","passport"]'::jsonb), 'A5r verification not audited with documents';
+                 and detail -> 'documents' = (case when to_regclass('public.guide_checks') is null then '["guide_licence","passport"]' else '["guide_licence","passport","profile_photo","syndicate_card"]' end)::jsonb), 'A5r verification not audited with documents';
+  if to_regclass('public.guide_checks') is null then return; end if;
+  assert (select badge = 'licensed_guide' and label = 'Apr Guide · Licensed guide' from public.user_badges
+          where user_id = '00000000-0000-0000-0000-000000000441'), 'A5r2 approved guide has no Licensed guide badge';
+  execute 'select licence_no = ''G-12345'' and syndicate_confirmed from public.guide_checks where application_id = $1' into strict v_ok using pg_temp.app('441');
+  assert v_ok, 'A5r3 checks not kept';
 end $$;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000441');
@@ -238,7 +257,7 @@ do $$ declare r text; begin
   assert public.admin_set_provider_verified('mona', true) = 'demo_provider', 'A7a sample provider verified';
   assert public.admin_set_provider_verified('nobody', true) = 'not_found', 'A7b unknown provider';
   r := public.admin_set_provider_verified('t_apr_old', true);
-  assert r = 'documents_incomplete:identity,guide_licence', 'A7c verified without documents: ' || r;
+  assert r = 'documents_incomplete:identity,guide_licence' || (case when to_regclass('public.guide_checks') is null then '' else ',syndicate_card,profile_photo' end), 'A7c verified without documents: ' || r;
   assert public.admin_set_provider_verified('t_apr_new', false) = 'note_required', 'A7d unverify without reason';
   assert public.admin_set_provider_verified('t_apr_new', false, 'Licence under review by the ministry') = 'ok', 'A7e unverify';
   assert (select not verified from public.providers where id = 't_apr_new'), 'A7f still verified';
@@ -249,7 +268,9 @@ reset role;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000446');
 do $$ begin
-  insert into t7 values ('id446', pg_temp.doc('national_id', 'id.pdf')::text), ('lic446', pg_temp.doc('guide_licence', 'lic.pdf')::text);
+  insert into t7 values ('id446', pg_temp.doc('national_id', 'id.pdf')::text), ('lic446', pg_temp.doc('guide_licence', 'lic.pdf')::text),
+    ('syn446', case when to_regclass('public.guide_checks') is null then pg_temp.doc('other', 'syn.pdf') else pg_temp.doc('syndicate_card', 'syn.pdf') end::text),
+    ('pho446', case when to_regclass('public.guide_checks') is null then pg_temp.doc('other', 'pho.pdf') else pg_temp.doc('profile_photo', 'pho.pdf') end::text);
 end $$;
 reset role;
 set role authenticated;
@@ -258,6 +279,8 @@ do $$ begin
   assert public.admin_set_provider_verified('t_apr_old', true) like 'documents_incomplete:%', 'A7h verified on pending documents';
   perform public.review_provider_document((select v from t7 where k = 'id446')::uuid, 'accepted');
   perform public.review_provider_document((select v from t7 where k = 'lic446')::uuid, 'accepted');
+  perform public.review_provider_document((select v from t7 where k = 'syn446')::uuid, 'accepted');
+  perform public.review_provider_document((select v from t7 where k = 'pho446')::uuid, 'accepted');
   assert public.admin_set_provider_verified('t_apr_old', true) = 'ok', 'A7i verify existing provider';
   raise notice 'A7 ok';
 end $$;

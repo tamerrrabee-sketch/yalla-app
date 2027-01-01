@@ -1,5 +1,12 @@
 # Changelog
 
+## Guide checks, SOS responders, community Q&A, payment QR, Google/phone sign-in (1 Jan 2027, sw yalla-v85 with a new build hash, branch feat/fixes-jan)
+- Guides upload licence (front and back), syndicate card and profile photo; the team records licence number, video call (by one of the six named reviewers), face match and syndicate check before approval. The database refuses a guide approval without it and gives the approved guide a "Licensed guide" badge. Checklist: docs/GUIDE_VERIFICATION.md.
+- SOS: six named responders in 4-hour shifts (Riyadh time). After an SOS a signed-in visitor sees "Yalla team (name)" with a WhatsApp button for the responder on duty; numbers are kept only in the database and never shown. Team tab "Team & community" lists responders and the on-duty person.
+- Community: questions and answers on each place, checked by the team before they appear; "Yalla team" and "Licensed guide" badges (the owner's account has "Tamer · Yalla team"). Links refused, 5 posts a day.
+- Ready but off until configured: payment QR on the provider page (Paymob, needs the owner's account and keys), Google and phone sign-in buttons (appear once turned on in Supabase). docs/PAYMENTS_QR.md, docs/SIGN_IN_SETUP.md.
+- Database: 20270102_01..03 applied on staging and production after an in-database backup (backup_20270102). Tests: 61 database, 433 unit, all browser checks, golden 648 unchanged.
+
 ## Redesign: photo-led Home, new bottom bar, More menu (1 Jan 2027, branch feat/fixes-jan)
 - Design approved by the owner in Figma ("Yalla app redesign", page 2). Signature shape: the temple arch.
 - Home: the photo fills the top of the phone screen (top bar floats on it), headline "Egypt, made simple.", Arabic welcome line, Holiday / Treatment / Study switch, photo tiles (My Trip, Getting around, Fair prices, SOS), arch-framed sights for the visitor's city with fee, Arabic name and hours, "Say it like a local" card (bikam?), city arches.

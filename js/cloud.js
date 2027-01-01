@@ -62,7 +62,7 @@ YC.freeTimes = async pid => {
   if (sl.error || sv.error) throw sl.error || sv.error;
   return { slots: sl.data || [], services: sv.data || [] };
 };
-Object.assign(YC, { renewCode: async () => null, logError: () => {}, saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendReport: async () => ({ ok: false, code: 'not_connected' }), sendSOS: noop, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
+Object.assign(YC, { renewCode: async () => null, logError: () => {}, saveCare: noop, cancelBooking: noop, saveReview: noop, saveApplication: noop, saveBooking: noop, saveReport: noop, sendReport: async () => ({ ok: false, code: 'not_connected' }), sendSOS: noop, sosContact: async () => null, authProviders: async () => ({}), qaFor: async () => ({ ok: false }), qaMine: async () => ({ ok: true, rows: [] }), qaSubmit: async () => ({ ok: false, code: 'not_connected' }), canPost: () => false, saveProfile: noop, signIn: noop, signUp: noop, signOut: noop });
 
 if (!(cfg.supabaseUrl && cfg.supabaseAnonKey && !cfg.supabaseUrl.includes('YOUR-'))) sbReady(null);
 else {
@@ -334,6 +334,51 @@ else {
     if (!jbUser()) return { ok: false };
     const { data, error } = await sb.rpc('delete_my_tip', { p_id: id });
     return { ok: !error && data === 'ok' };
+  };
+
+  // ---- Jan 2027: community questions and answers (migration 20270102_02): approved posts for everyone, author shown
+  // only as a badge label; a new post waits for the team unless the author has a badge ----
+  YC.qaFor = async place => {
+    const { data, error } = await sb.rpc('list_qa', { p_place: place });
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.qaMine = async place => {
+    if (!jbUser()) return { ok: true, rows: [] };
+    const { data, error } = await sb.rpc('my_qa', { p_place: place });
+    return error ? { ok: false } : { ok: true, rows: data || [] };
+  };
+  YC.qaSubmit = async (place, body, lang, parent) => {
+    if (!jbUser()) return { ok: false, code: 'sign_in_required' };
+    const { data, error } = await sb.rpc('submit_qa', { p_place: place, p_body: body, p_lang: lang, p_parent: parent || null });
+    if (error) return { ok: false, code: 'error' };
+    const s = String(data || '');
+    return s.startsWith('ok:') ? { ok: true, pending: true } : s.startsWith('published:') ? { ok: true, pending: false } : { ok: false, code: s };
+  };
+  YC.canPost = () => !!jbUser();
+
+  // ---- Jan 2027: the SOS responder on duty (migration 20270102_01). Answers only after this visitor recorded an SOS;
+  // the number is used only for the WhatsApp link, never shown as text ----
+  YC.sosContact = async () => {
+    try { const { data, error } = await sb.rpc('sos_contact'); if (error || !Array.isArray(data) || !data[0]) return null;
+      const r = data[0]; return /^[0-9]{8,15}$/.test(r.whatsapp || '') ? { name: String(r.display_name || ''), wa: r.whatsapp } : null; } catch (_) { return null; }
+  };
+
+  // ---- Jan 2027: sign-in with Google and phone codes, shown only when switched on in Supabase (Auth providers) ----
+  YC.authProviders = async () => {
+    try { const r = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/auth/v1/settings', { headers: { apikey: cfg.supabaseAnonKey } });
+      if (!r.ok) return {}; const j = await r.json(); return { google: !!(j.external && j.external.google), phone: !!(j.external && j.external.phone) }; } catch (_) { return {}; }
+  };
+  YC.signInGoogle = async () => {
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    return error ? { ok: false } : { ok: true };
+  };
+  YC.phoneCode = async phone => {
+    const { error } = await sb.auth.signInWithOtp({ phone, options: { captchaToken: await captcha() } });
+    return error ? { ok: false, code: /rate|seconds/i.test(error.message || '') ? 'rate_limited' : 'error' } : { ok: true };
+  };
+  YC.phoneVerify = async (phone, token) => {
+    const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' });
+    return error ? { ok: false } : { ok: true };
   };
 
   // ---- Yalla's own place ratings (Phase 10, migration 20261217_02, D-035): summary from 3+ ratings, own rating ----

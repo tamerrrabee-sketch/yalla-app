@@ -61,7 +61,7 @@ do $$ begin
   assert public.application_provider_kind(null) = 'guide', 'K1f empty kind not treated as guide';
   assert public.required_document_kinds('clinic') = array['medical_licence'], 'K1g clinic needs a medical licence';
   assert public.required_document_kinds('hotel') = array[]::text[], 'K1h hotel needs identity only';
-  assert public.required_document_kinds('guide') = array['guide_licence'], 'K1i guide rule changed';
+  assert public.required_document_kinds('guide') = case when to_regclass('public.guide_checks') is null then array['guide_licence'] else array['guide_licence', 'syndicate_card', 'profile_photo'] end, 'K1i guide rule changed';
   assert public.required_document_kinds('driver') = array['driving_licence'], 'K1j driver rule changed';
   raise notice 'K1 ok';
 end $$;
@@ -84,7 +84,7 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000495');
 do $$ declare j jsonb; begin
   j := public.my_provider_application();
-  assert j ->> 'kind' = 'guide' and j -> 'required' = '["identity","guide_licence"]'::jsonb, 'K2f unknown kind ' || j::text;
+  assert j ->> 'kind' = 'guide' and j -> 'required' = (case when to_regclass('public.guide_checks') is null then '["identity","guide_licence"]' else '["identity","guide_licence","syndicate_card","profile_photo"]' end)::jsonb, 'K2f unknown kind ' || j::text;
   raise notice 'K2 ok';
 end $$;
 -- documents: hotel passport; clinic passport + medical licence; camel national id
@@ -110,7 +110,7 @@ do $$ declare r text; begin
   r := public.approve_provider_application(pg_temp.app('496'), 't_knd_camel', 400, 'Camel ride at the pyramids');
   assert r = 'ok:t_knd_camel', 'K3c camel not approved: ' || r;
   r := public.approve_provider_application(pg_temp.app('495'), 't_knd_unknown', 900, 'Tour');
-  assert r = 'documents_incomplete:identity,guide_licence', 'K3d unknown kind skipped the guide rule: ' || r;
+  assert r = 'documents_incomplete:identity,guide_licence' || (case when to_regclass('public.guide_checks') is null then '' else ',syndicate_card,profile_photo' end), 'K3d unknown kind skipped the guide rule: ' || r;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000492');
 do $$ begin insert into t9 values ('ml492', pg_temp.doc('medical_licence', 'm.pdf')::text); end $$;

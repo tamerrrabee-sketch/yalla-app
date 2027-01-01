@@ -18,22 +18,22 @@ describe('documents needed (same as required_document_kinds / missing_documents)
     expect(A.codeText('error:kind_not_listable')).toMatch(/cannot be listed/);
   });
   test('required per kind', () => {
-    expect(A.requiredDocs('guide')).toEqual(['identity', 'guide_licence']);
+    expect(A.requiredDocs('guide')).toEqual(['identity', 'guide_licence', 'syndicate_card', 'profile_photo']);
     expect(A.requiredDocs('driver')).toEqual(['identity', 'driving_licence']);
     expect(A.requiredDocs('camel')).toEqual(['identity']);
     expect(A.requiredDocs('clinic')).toEqual(['identity', 'medical_licence']);
     expect(A.requiredDocs('hotel')).toEqual(['identity']);
   });
   test('only ACCEPTED documents count; passport or national ID is identity', () => {
-    expect(A.missingDocs([], 'guide')).toEqual(['identity', 'guide_licence']);
-    expect(A.missingDocs([doc('passport'), doc('guide_licence', 'pending')], 'guide')).toEqual(['guide_licence']);
-    expect(A.missingDocs([doc('national_id'), doc('guide_licence')], 'guide')).toEqual([]);
+    expect(A.missingDocs([], 'guide')).toEqual(['identity', 'guide_licence', 'syndicate_card', 'profile_photo']);
+    expect(A.missingDocs([doc('passport'), doc('guide_licence', 'pending'), doc('syndicate_card'), doc('profile_photo')], 'guide')).toEqual(['guide_licence']);
+    expect(A.missingDocs([doc('national_id'), doc('guide_licence'), doc('syndicate_card'), doc('profile_photo')], 'guide')).toEqual([]);
     expect(A.missingDocs([doc('passport', 'rejected'), doc('driving_licence')], 'driver')).toEqual(['identity']);
     expect(A.missingDocs([doc('passport', 'withdrawn')], 'felucca')).toEqual(['identity']);
     expect(A.missingDocs([doc('national_id')], 'felucca')).toEqual([]);
   });
   test('every database document kind has a label', () => {
-    for (const k of ['national_id', 'passport', 'guide_licence', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other', 'identity'])
+    for (const k of ['national_id', 'passport', 'guide_licence', 'syndicate_card', 'profile_photo', 'tourism_permit', 'driving_licence', 'vehicle_licence', 'medical_licence', 'insurance', 'other', 'identity'])
       expect(A.DOC_LABEL[k]).toBeTruthy();
   });
 });

@@ -178,3 +178,18 @@ html.dark .pl9plan{background:#162A2F}html.dark .pl9plan h2,html.dark .pl9st b{c
 .vs9pick{border-radius:28px!important;overflow:hidden}
 
 @media(prefers-reduced-motion:reduce){.hm9t img,.hm9ap img{transition:none}.hm9t:hover img,.hm9a:hover .hm9ap img{transform:none}}
+
+/* ---------- community questions (Jan 2027) ---------- */
+.qa9list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.qa9q{border:1px solid var(--r9-line);border-radius:16px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.qa9q p{margin:0;font-size:14.5px;line-height:1.5}
+.qa9a{margin-inline-start:12px;padding-inline-start:12px;border-inline-start:3px solid var(--r9-sand)}
+.qa9meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qa9b{font-size:12px;font-weight:700;border-radius:10px;padding:3px 8px}
+.qa9b.team{background:var(--r9-nile);color:#FAF8F3}
+.qa9b.guide{background:#F1E2C2;color:#5E4412}
+.qa9v{font-size:12px;font-weight:600;color:#56636A}
+.qa9mine{background:var(--r9-sand);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.sos-wa{background:#1F7A4D!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+html.dark .qa9q{background:#13222A;border-color:rgba(255,255,255,.08)}html.dark .qa9b.guide{background:#3A2E14;color:#F1D79A}html.dark .qa9mine{background:#162A2F}html.dark .qa9v{color:#A9B4B8}
+.auth9or{display:flex;align-items:center;gap:10px;margin:4px 0}.auth9or::before,.auth9or::after{content:'';flex:1;height:1px;background:var(--r9-line)}
