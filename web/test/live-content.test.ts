@@ -83,3 +83,23 @@ describe('explore: real places and photos only', () => {
     expect(a.html()).toContain('Wikimedia Commons');
   });
 });
+
+describe('visual audit fixes', () => {
+  test('Your visit offers photo cards to pick the purpose; no sample wording; accessible icon instead of emoji', async () => {
+    const a = await boot({ lang: 'en', profile: { name: '', nationality: 'DE', purpose: '', who: 'solo', budget: 'mid', access: false, arrive: '', days: 3, interests: ['history'] } });
+    a.api.go('visit', {}); await settle();
+    let h = a.html();
+    expect(h).toContain('class="vs9pick');
+    expect(h).toContain('data-v="medical"');
+    expect(h).toContain('photos/bibalex.webp');
+    expect(h).not.toContain(a.api.t('vs9Other'));
+    a.api.go('trip', {}); await settle();
+    expect(a.html()).not.toMatch(/sample plan/i);
+    a.api.go('bookings', {}); await settle();
+    expect(a.html()).not.toMatch(/example guides/i);
+    a.api.go('explore', {}); await settle();
+    h = a.html();
+    expect(h).not.toContain('♿');
+    expect(h).toContain('data-i="access"');
+  });
+});

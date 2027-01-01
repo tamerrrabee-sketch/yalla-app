@@ -50,9 +50,16 @@ function study() {
   <div class="xs muted">${t('x9Src')}</div></section>`;
 }
 export function install_visit_1() {
+  // Jan 2027: photo cards to pick the visit purpose right here, instead of a pointer to Settings.
+  const card = (img, alt, title, desc, attrs, on) => `<button class="vs9pick${on ? ' on' : ''}" ${attrs} aria-pressed="${on ? 'true' : 'false'}">${img ? `<img src="photos/${img}.webp" alt="${esc(alt)}" loading="lazy" width="900" height="600">` : `<span class="vs9ph" aria-hidden="true">${ic('cross', '#fff', 40)}</span>`}<span class="vs9g" aria-hidden="true"></span><span class="vs9pt"><b>${title}</b><small>${desc}</small></span></button>`;
+  const chooser = p => `<section class="stack" aria-labelledby="vs9q"><h2 id="vs9q" class="sec-title" style="margin:0">${t('vs9Pick')}</h2><p class="small muted" style="margin:0">${t('vs9PickD')}</p>
+   ${card('pyramids', 'Pyramids of Giza', t('vs9Tour'), t('vs9TourD'), 'data-act="setP" data-k="purpose" data-v="ancient"', ['ancient', 'sea', 'family', 'business'].includes(p))}
+   ${card('', '', t('purpose_medical'), t('vs9MedShort'), 'data-act="setP" data-k="purpose" data-v="medical"', false)}
+   ${card('bibalex', 'Bibliotheca Alexandrina', t('purpose_study'), t('vs9StuShort'), 'data-act="setP" data-k="purpose" data-v="study"', false)}
+   ${['ancient', 'sea', 'family', 'business'].includes(p) ? `<button class="btn" data-act="nav" data-v="explore">${t('exploreT')}</button>` : ''}</section>`;
   V.visit = () => {
     const p = S.profile.purpose;
-    const body = p === 'medical' ? medical() : p === 'study' ? study() : `<div class="card small">${t('vs9Other')}</div>`;
+    const body = p === 'medical' ? medical() : p === 'study' ? study() : chooser(p);
     return topbar(t('vs9T')) + `<main class="stack vs9">${body}<button class="btn sec" data-act="redoOb">${t('chTrip')}</button></main>`;
   };
 }

@@ -895,3 +895,15 @@ img.pav9{object-fit:cover;border-radius:50%;padding:0}
 [dir=rtl] .hn9c{right:auto;left:12px}
 .pill8ill{position:absolute;right:10px;bottom:10px;z-index:2;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(16,36,43,.7);color:#FAF8F3}
 [dir=rtl] .pill8ill{right:auto;left:10px}
+
+/* Jan 2027: visit-purpose photo cards; accessible icon tag */
+.vs9pick{position:relative;display:flex;align-items:flex-end;width:100%;min-height:150px;padding:0;border:0;border-radius:20px;overflow:hidden;background:#073F3D;text-align:start;cursor:pointer;color:#FAF8F3}
+.vs9pick img,.vs9ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vs9ph{display:grid;place-items:center;background:linear-gradient(135deg,#0E6E6B,#10242B)}
+.vs9g{position:absolute;inset:0;background:linear-gradient(to top,rgba(16,36,43,.9),rgba(16,36,43,.1) 70%)}
+.vs9pt{position:relative;display:grid;gap:2px;padding:16px 18px}
+.vs9pt b{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:21px}
+.vs9pt small{font-size:13.5px;color:#E6EEEC}
+.vs9pick.on{outline:3px solid #C99A43;outline-offset:2px}
+.vs9pick:focus-visible{outline:3px solid #C99A43;outline-offset:3px}
+.ptag.pacc{display:inline-flex;align-items:center}

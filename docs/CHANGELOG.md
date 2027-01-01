@@ -1,5 +1,12 @@
 # Changelog
 
+## Visual audit fixes (1 Jan 2027, branch feat/fixes-jan)
+- Audit of 20 main screens at phone size (ui-ux-pro-max rules). Fixed:
+- Your visit: photo cards to pick Holiday, Medical or Study right on the screen (before: a line pointing to Settings).
+- Wheelchair emoji on place cards replaced by a line icon with a screen-reader label.
+- "Reset sample plan" -> "Start over with the suggested plan"; "See example guides" / "See guides (coming soon)" -> "Find a licensed guide".
+- Texts in 6 languages; tests extended; golden render re-recorded. No database change.
+
 ## Explore: real places with pictures only (1 Jan 2027, branch feat/fixes-jan)
 - The made-up "24h pharmacy", "International hospital" and "Bank ATM" cards are removed. In their place a photo banner ("Need a pharmacy, hospital or ATM?") opens the Nearby tool, which shows real places from OpenStreetMap; it also shows on the "Useful" filter.
 - "Koshary corner" becomes the real Koshary Abou Tarek (Downtown, near Tahrir Square), with the owner-provided Egyptian dishes picture, clearly labelled "Illustration". No invented hours or accessibility.
