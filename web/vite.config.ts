@@ -13,7 +13,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 // Data files imported by the core (src/legacy/app.js), read from its import lines.
 const CORE_DATA = new Set([...readFileSync(resolve(HERE, 'src/legacy/app.js'), 'utf8').matchAll(/^import \w+ from '\.\.\/data\/([\w.-]+\.json)';/gm)].map(m => m[1]));
-export const STATIC = ['config.js', 'sw.js', 'manifest.webmanifest', 'provider.html', 'admin.html', 'css', 'js', 'lang', 'icons', 'photos'];
+export const STATIC = ['config.js', 'sw.js', 'manifest.webmanifest', 'provider.html', 'admin.html', 'privacy.html', 'terms.html', 'css', 'js', 'lang', 'icons', 'photos'];
 
 function copyStatic(): Plugin {
   let emitted: string[] = [];

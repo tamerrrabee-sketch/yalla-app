@@ -75,9 +75,10 @@ jobs:
 
       - name: Check the build output and collect the site
         run: |
-          for f in index.html admin.html provider.html config.js manifest.webmanifest sw.js js/cloud.js css/portal8.css lang icons photos; do
+          for f in index.html admin.html provider.html privacy.html terms.html config.js manifest.webmanifest sw.js js/cloud.js css/portal8.css lang icons photos; do
             test -e "web/dist/$f" || { echo "missing in build: $f"; exit 1; }
           done
+          python3 tools/make_legal_pages.py >/dev/null && git diff --exit-code -- privacy.html terms.html || { echo "privacy.html/terms.html are out of date: run python3 tools/make_legal_pages.py"; exit 1; }
           grep -q "const VERSION = 'yalla-v" web/dist/sw.js
           grep -Eq 'index-[A-Za-z0-9_-]+\.js' web/dist/sw.js || { echo "bundle not precached in sw.js"; exit 1; }
           mkdir -p site
