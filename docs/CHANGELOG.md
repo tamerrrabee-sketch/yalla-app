@@ -1,5 +1,8 @@
 # Changelog
 
+## Staging payment test page (2 Jan 2027)
+- `js/staging-pay.html`: provider page wired to the staging database and Paymob test mode for testing the payment QR. Not linked anywhere; remove after testing. Live app unchanged.
+
 ## Guide checks, SOS responders, community Q&A, payment QR, Google/phone sign-in (1 Jan 2027, sw yalla-v85 with a new build hash, branch feat/fixes-jan)
 - Guides upload licence (front and back), syndicate card and profile photo; the team records licence number, video call (by one of the six named reviewers), face match and syndicate check before approval. The database refuses a guide approval without it and gives the approved guide a "Licensed guide" badge. Checklist: docs/GUIDE_VERIFICATION.md.
 - SOS: six named responders in 4-hour shifts (Riyadh time). After an SOS a signed-in visitor sees "Yalla team (name)" with a WhatsApp button for the responder on duty; numbers are kept only in the database and never shown. Team tab "Team & community" lists responders and the on-duty person.
