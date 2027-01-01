@@ -59,3 +59,27 @@ describe('about screen', () => {
     }
   });
 });
+
+describe('explore: real places and photos only', () => {
+  test('no invented pharmacy, hospital or ATM cards; a photo banner opens the live nearby map; koshary is a real place with a labelled picture', async () => {
+    for (const lang of ['en', 'ar']) {
+      const a = await boot({ lang });
+      a.api.go('explore', {}); await settle();
+      const h = a.html();
+      for (const id of ['pharmacy', 'hospital', 'atm']) expect(h, lang + id).not.toContain(`data-id="${id}"`);
+      expect(h, lang).toContain('class="hn9"');
+      expect(h, lang).toContain('data-v="nearby"');
+      expect(h, lang).toContain('photos/koshary.webp');
+      expect(h, lang).toContain('class="pill8ill"');
+      expect((h.match(/class="pic"/g) || []).length, lang).toBeLessThanOrEqual(2); // Kom Ombo and Sharm museum await licensed photos
+      a.api.go('explore', { cat: 'useful' }); await settle();
+      expect(a.html(), lang).toContain('class="hn9"');
+    }
+    const a = await boot({ lang: 'en' });
+    a.api.go('place', { id: 'koshary' }); await settle();
+    expect(a.html()).toContain('Koshary Abou Tarek');
+    expect(a.html()).toContain('Illustration, not a photo of a real scene');
+    a.api.go('place', { id: 'karnak' }); await settle();
+    expect(a.html()).toContain('Wikimedia Commons');
+  });
+});

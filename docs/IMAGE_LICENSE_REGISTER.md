@@ -40,3 +40,4 @@ Not used: Unsplash+ (paid), Adobe Stock (paid licence), Higgsfield/AI generation
 
 ## Phase 8b page headers (existing photos, new places they appear)
 Help aswanfelucca · Travel tools gem · My bookings felucca · Guides luxortemple · Passport abusimbel · Ask Yalla nubia · Phrasebook coptic · Saved places siwa · Search citadel · Ready-made plans saqqara · Eat nileview · Stay hurghada · Getting around own-felucca · Fair prices khan · Packing whitedesert · Budget pyramids · Nearby azhar. Credit (photographer + licence) is printed on each header. Owner illustrations (ill: true) are not used.
+| koshary | Yalla team (owner-provided illustration, same file as own-dishes) | Owner confirmed the right to use, 17 Dec 2026 | owner upload | Shown with the label "Illustration" (Jan 2027) |

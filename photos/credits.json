@@ -219,5 +219,11 @@
   "by": "Jean Carlo Emer",
   "lic": "Unsplash License",
   "src": "https://unsplash.com/photos/zqKGH9cHz_s"
+ },
+ "koshary": {
+  "by": "Yalla team (owner-provided)",
+  "lic": "Owner confirmed the right to use, 17 Dec 2026",
+  "src": "owner upload",
+  "ill": true
  }
 }

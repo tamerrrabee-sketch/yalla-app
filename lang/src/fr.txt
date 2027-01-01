@@ -499,4 +499,6 @@ sosRecording=Tentative d’enregistrement de votre événement. N’attendez pas
 @@Use bank ATMs; avoid street money changers.=>Utilisez les distributeurs bancaires ; évitez les changeurs dans la rue.
 @@Zamalek=>Zamalek
 @@Zamalek Boutique=>Zamalek Boutique
+@@Koshary Abou Tarek=>Koshary Abou Tarek
+@@Cairo’s best-known koshary house, near Tahrir Square: rice, lentils, pasta, tomato sauce and crispy onions. Takeaway downstairs, seats upstairs.=>La maison de koshary la plus connue du Caire, près de la place Tahrir : riz, lentilles, pâtes, sauce tomate et oignons croustillants. À emporter au rez-de-chaussée, places assises à l’étage.
 ##Bonjour|Merci|Non, merci|Combien ?|Trop cher|Où est… ?|Toilettes|Eau|Au secours !|Je ne comprends pas|Arrêtez-vous ici, s’il vous plaît|Hôpital|Police|Tout va bien|On y va

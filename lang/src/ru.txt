@@ -499,4 +499,6 @@ sosRecording=Пытаемся зарегистрировать событие. �
 @@Use bank ATMs; avoid street money changers.=>Пользуйтесь банкоматами; избегайте уличных менял.
 @@Zamalek=>Замалек
 @@Zamalek Boutique=>Zamalek Boutique
+@@Koshary Abou Tarek=>Кошари Абу Тарек
+@@Cairo’s best-known koshary house, near Tahrir Square: rice, lentils, pasta, tomato sauce and crispy onions. Takeaway downstairs, seats upstairs.=>Самое известное заведение с кошари в Каире, рядом с площадью Тахрир: рис, чечевица, макароны, томатный соус и хрустящий лук. Навынос на первом этаже, места наверху.
 ##Здравствуйте|Спасибо|Нет, спасибо|Сколько стоит?|Слишком дорого|Где…?|Туалет|Вода|Помогите!|Я не понимаю|Остановите здесь, пожалуйста|Больница|Полиция|Всё хорошо|Поехали

@@ -1,5 +1,12 @@
 # Changelog
 
+## Explore: real places with pictures only (1 Jan 2027, branch feat/fixes-jan)
+- The made-up "24h pharmacy", "International hospital" and "Bank ATM" cards are removed. In their place a photo banner ("Need a pharmacy, hospital or ATM?") opens the Nearby tool, which shows real places from OpenStreetMap; it also shows on the "Useful" filter.
+- "Koshary corner" becomes the real Koshary Abou Tarek (Downtown, near Tahrir Square), with the owner-provided Egyptian dishes picture, clearly labelled "Illustration". No invented hours or accessibility.
+- Place pages credit photos correctly (Wikimedia Commons, Unsplash, Yalla team, or "Illustration, not a photo of a real scene"); before, every photo said Wikimedia Commons.
+- Kom Ombo Temple and Sharm El-Sheikh Museum still have no licensed photo (Wikimedia refused downloads today); they keep the drawn card until one is added.
+- Texts in 6 languages; web/test/live-content.test.ts; golden render re-recorded. No database change.
+
 ## About Yalla screen (1 Jan 2027, branch feat/fixes-jan)
 - New screen "About Yalla" (web/src/views/about.js, loaded on first use), opened from Settings and Help: what Yalla is, the no-invented-data promise, that it is independent and not a government website, free and live since 24 December 2026, how it is made and tested, and where photos, maps and rides come from (no fees taken). Links to Help and contact, the provider application, Privacy and Terms.
 - 17 new texts in 6 languages; new "info" icon; web/test/live-content.test.ts extended; golden render re-recorded (about, help, settings). No database change.

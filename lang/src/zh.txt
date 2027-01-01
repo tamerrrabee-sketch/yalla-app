@@ -499,4 +499,6 @@ sosRecording=正在尝试记录您的事件。如身处危险，请不要在此�
 @@Use bank ATMs; avoid street money changers.=>使用银行 ATM；不要找街头换钱的人。
 @@Zamalek=>扎马雷克
 @@Zamalek Boutique=>Zamalek Boutique
+@@Koshary Abou Tarek=>阿布·塔里克科沙里
+@@Cairo’s best-known koshary house, near Tahrir Square: rice, lentils, pasta, tomato sauce and crispy onions. Takeaway downstairs, seats upstairs.=>开罗最有名的科沙里餐馆，靠近解放广场：米饭、扁豆、意面、番茄酱和酥脆洋葱。楼下外带，楼上有座位。
 ##你好|谢谢|不用了，谢谢|多少钱？|太贵了|……在哪里？|洗手间|水|救命！|我听不懂|请在这里停|医院|警察|一切都好|走吧
